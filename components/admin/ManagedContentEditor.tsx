@@ -223,13 +223,6 @@ function HomepageEditor({
               <div className={styles.fieldQuarter}><InputField label="Default chapter value" value={value.hero.defaultChapter} maxLength={80} onChange={(defaultChapter) => setHero({ ...value.hero, defaultChapter })} /></div>
             </div>
           </Card>
-          <Card title="Hero rule labels">
-            <div className={styles.formGrid}>
-              {value.hero.ruleLabels.map((label, index) => (
-                <div className={styles.fieldQuarter} key={`hero-rule-${index}`}><InputField label={`Label ${index + 1}`} value={label} maxLength={40} onChange={(next) => setHero({ ...value.hero, ruleLabels: replaceAt(value.hero.ruleLabels, index, next) })} /></div>
-              ))}
-            </div>
-          </Card>
         </div>
       </Card>
 

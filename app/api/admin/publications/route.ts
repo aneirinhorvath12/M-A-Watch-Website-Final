@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/audit";
 import { d1LikePattern } from "@/lib/d1-query";
 import { createId, database, privateFiles } from "@/lib/platform";
 import { industryFromStored } from "@/lib/publications/industries";
+import { parseAdvisorList } from "@/lib/publications/advisors";
 import {
   cleanPlainText,
   inspectPdf,
@@ -73,6 +74,8 @@ export async function POST(request: Request) {
   const chapter = cleanPlainText(form.get("chapter"), 180) || null;
   const industryValue = cleanPlainText(form.get("industry"), 60);
   const industry = industryFromStored(industryValue) ?? null;
+  const advisorList = parseAdvisorList(cleanPlainText(form.get("advisors"), 2_000));
+  const advisors = JSON.stringify(advisorList);
   const featured = form.get("featured") === "on" || form.get("featured") === "true";
   const source = form.get("sourcePdf");
 
@@ -117,15 +120,15 @@ export async function POST(request: Request) {
       database()
         .prepare(
           `INSERT INTO publications
-           (id, type, title, slug, summary, publication_date, status, authors, chapter, industry,
+           (id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
             source_pdf_key, web_body, parse_warnings, structured_metadata, featured,
             search_text, created_by, updated_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'uploaded', ?, ?, ?, ?, '[]', ?, '{}', ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, 'uploaded', ?, ?, ?, ?, ?, '[]', ?, '{}', ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
-          id, type, title, slug, summary, publicationDate, JSON.stringify(authors), chapter, industry,
+          id, type, title, slug, summary, publicationDate, JSON.stringify(authors), chapter, industry, advisors,
           key, JSON.stringify(warnings), featured ? 1 : 0,
-          [title, summary, ...authors, chapter ?? ""].join(" "),
+          [title, summary, ...authors, chapter ?? "", ...advisorList].join(" "),
           auth.actor.id, auth.actor.id, now, now,
         ),
       database()

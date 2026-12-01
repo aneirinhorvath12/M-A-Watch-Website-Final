@@ -1,4 +1,5 @@
 import { publicationRecords } from "./data";
+import { collectAdvisors, publicationHasAdvisor } from "./advisors";
 import {
   PUBLICATION_TYPES,
   type ArticleBlock,
@@ -55,6 +56,7 @@ function searchableText(publication: Publication): string {
       publication.summary,
       ...publication.authors,
       publication.chapter ?? "",
+      ...(publication.advisors ?? []),
       ...publication.searchKeywords,
       body,
     ].join(" "),
@@ -144,6 +146,7 @@ export function searchPublishedPublications(
       );
       if (!attributions.includes(by)) return false;
     }
+    if (!publicationHasAdvisor(publication.advisors, query.advisor)) return false;
     return true;
   });
 
@@ -175,7 +178,7 @@ export function getPublicationFilters(type?: PublicationType): PublicationFilter
     ),
   ).sort((a, b) => a.localeCompare(b));
 
-  return { years, attributions };
+  return { years, attributions, advisors: collectAdvisors(publications) };
 }
 
 export function getRelatedPublications(publication: Publication, limit = 3): Publication[] {
@@ -236,6 +239,7 @@ export function parsePublicationSearchParams(
     q: firstParam(params.q),
     year: firstParam(params.year)?.replace(/[^0-9]/g, "").slice(0, 4),
     by: firstParam(params.by),
+    advisor: firstParam(params.advisor),
     type,
     page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
   };
@@ -250,6 +254,7 @@ export function publicationQueryString(
   if (merged.q) params.set("q", merged.q);
   if (merged.year) params.set("year", merged.year);
   if (merged.by) params.set("by", merged.by);
+  if (merged.advisor) params.set("advisor", merged.advisor);
   if (merged.type) params.set("type", merged.type);
   if (merged.page && merged.page > 1) params.set("page", String(merged.page));
   const value = params.toString();

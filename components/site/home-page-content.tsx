@@ -28,12 +28,15 @@ function withContentKeys(values: readonly string[], prefix: string) {
 
 export function HomePageContent({
   featured,
+  tickerPublications = featured,
   heroContent,
   overviewContent,
   editorialContent,
   applicationSettings,
 }: {
   featured: Publication[];
+  /** Newest publications for the hero ticker. */
+  tickerPublications?: Publication[];
   heroContent: BasicPageContent;
   overviewContent: BasicPageContent;
   editorialContent: HomepageEditorialContent;
@@ -111,8 +114,10 @@ export function HomePageContent({
         </div>
         <BrandWave>
           <DealTicker
-            labels={hero.ruleLabels}
-            titles={featured.map((publication) => publication.title)}
+            items={tickerPublications.map((publication) => ({
+              title: publication.title,
+              href: getPublicationHref(publication),
+            }))}
           />
         </BrandWave>
       </section>

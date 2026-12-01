@@ -8,6 +8,7 @@ import { safeJson } from "@/lib/platform";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import type { ArticleBlock, ArticlePublication, MarketsPublication } from "@/lib/publications";
 import { industryFromStored } from "@/lib/publications/industries";
+import { advisorsFromStored } from "@/lib/publications/advisors";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function PublicationPreviewPage({ params }: { params: Promi
     authors: safeJson<string[]>(row.authors, []),
     chapter: row.chapter ?? undefined,
     industry: industryFromStored(row.industry),
+    advisors: advisorsFromStored(row.advisors),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.id),
     pdfUrl: `/api/files/publications/${encodeURIComponent(row.id)}/source`,

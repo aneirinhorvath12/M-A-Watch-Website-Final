@@ -11,6 +11,13 @@ import {
   activeApplicantRetentionSql,
   applicantRetentionRequestTime,
 } from "@/lib/applicant-retention";
+import {
+  financeIndustryLabel,
+  formatDivisions,
+  storedDivisions,
+  storedIndustryPreferences,
+  yearsToGraduationLabel,
+} from "@/lib/application-options";
 
 export const dynamic = "force-dynamic";
 
@@ -63,12 +70,14 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
         ? "failed"
         : scanJob?.status ?? "queued";
   const deletionQueued = Boolean(applicant.deletion_requested_at);
+  const divisions = storedDivisions(applicant.divisions, applicant.division);
+  const industryPreferences = storedIndustryPreferences(applicant.industry_preferences);
   await writeAudit({ actorId: actor.id, action: "applicant.record_viewed", entityType: "applicant", entityId: id });
 
   return (
     <>
       <PageHeader
-        eyebrow={`${titleCaseStatus(applicant.division)} application`}
+        eyebrow={`${formatDivisions(divisions)} application`}
         title={applicant.name}
         description={`Submitted ${formatAdminDate(applicant.submitted_at, true)}. Applicant status changes never trigger an email automatically.`}
         actions={<><StatusBadge value={deletionQueued ? "Deletion queued" : titleCaseStatus(applicant.status)} /><Link className={styles.buttonSecondary} href="/admin/applicants">Back to list</Link></>}
@@ -82,7 +91,14 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
               <dl className={styles.detailList}>
                 <div className={styles.detailItem}><dt>Email</dt><dd><a href={`mailto:${applicant.email}`}>{applicant.email}</a></dd></div>
                 <div className={styles.detailItem}><dt>University</dt><dd>{applicant.university}</dd></div>
-                <div className={styles.detailItem}><dt>Division</dt><dd>{titleCaseStatus(applicant.division)}</dd></div>
+                <div className={styles.detailItem}><dt>{divisions.length > 1 ? "Divisions" : "Division"}</dt><dd>{formatDivisions(divisions)}</dd></div>
+                <div className={styles.detailItem}><dt>Years until graduation</dt><dd>{yearsToGraduationLabel(applicant.years_to_graduation)}</dd></div>
+                {divisions.includes("finance") ? (
+                  <>
+                    <div className={styles.detailItem}><dt>Industry preferences</dt><dd>{industryPreferences.length ? <ol>{industryPreferences.map((slug) => <li key={slug}>{financeIndustryLabel(slug)}</li>)}</ol> : "Not provided"}</dd></div>
+                    <div className={styles.detailItem}><dt>Team lead preference</dt><dd>{applicant.team_lead_preference || "None given"}</dd></div>
+                  </>
+                ) : null}
                 <div className={styles.detailItem}><dt>Submitted</dt><dd>{formatAdminDate(applicant.submitted_at, true)}</dd></div>
                 <div className={styles.detailItem}><dt>Privacy acknowledged</dt><dd>{formatAdminDate(applicant.privacy_acknowledged_at, true)}</dd></div>
                 <div className={styles.detailItem}><dt>Retention date</dt><dd>{formatAdminDate(applicant.retention_expires_at, true)}</dd></div>

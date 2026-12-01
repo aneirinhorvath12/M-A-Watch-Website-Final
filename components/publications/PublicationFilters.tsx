@@ -20,7 +20,7 @@ export function PublicationFilters({
   showType = false,
   showAttribution = true,
 }: PublicationFiltersProps) {
-  const hasFilters = Boolean(query.q || query.year || query.by || query.type);
+  const hasFilters = Boolean(query.q || query.year || query.by || query.advisor || query.type);
   const collection =
     action === "/reports/strategic"
       ? "strategic"
@@ -83,6 +83,19 @@ export function PublicationFilters({
             {filters.attributions.map((attribution) => (
               <option key={attribution} value={attribution}>
                 {attribution}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {filters.advisors.length ? (
+        <label className={styles.selectField}>
+          <span>Advisor</span>
+          <select defaultValue={query.advisor ?? ""} name="advisor">
+            <option value="">All advisors</option>
+            {filters.advisors.map((advisor) => (
+              <option key={advisor} value={advisor}>
+                {advisor}
               </option>
             ))}
           </select>

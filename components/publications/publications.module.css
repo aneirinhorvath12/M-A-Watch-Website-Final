@@ -1733,3 +1733,28 @@
   line-height: 1.06;
   text-wrap: balance;
 }
+
+.dealAdvisors {
+  display: grid;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dealAdvisors a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pub-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.dealAdvisors a:hover {
+  text-decoration-color: var(--pub-accent-deep);
+}
+
+.dealAdvisors a:focus-visible {
+  outline: 3px solid var(--pub-accent-deep);
+  outline-offset: 3px;
+}

@@ -163,6 +163,7 @@ const strategicPublications: ArticlePublication[] = [
     authors: ["Matthew Doel"],
     chapter: "University of Oxford",
     industry: "technology",
+    advisors: ["Example Capital Partners", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: true,
     pdfUrl: "/sample-reports/amd-zt-systems.pdf",
     pdfFilename: "AMD - ZT Systems.pdf",
@@ -213,6 +214,7 @@ const strategicPublications: ArticlePublication[] = [
     authors: ["Jonah Yearwood"],
     chapter: "London School of Economics",
     industry: "consumer-retail",
+    advisors: ["Example Capital Partners", "Sample Advisory Group"], // Placeholder firms for the demo catalogue.
     featured: true,
     pdfUrl: "/sample-reports/celsius-alani-nu.pdf",
     pdfFilename: "Celsius Alani Nu.pdf",
@@ -263,6 +265,7 @@ const strategicPublications: ArticlePublication[] = [
     authors: ["Ben Clarke"],
     chapter: "University of Oxford",
     industry: "media-telecoms",
+    advisors: ["Sample Advisory Group", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: false,
     pdfUrl: "/sample-reports/oxford-pif-ea.pdf",
     pdfFilename: "Oxford-PIF-EA-deal-report-FINAL.pdf",
@@ -388,6 +391,7 @@ const legalPublications: ArticlePublication[] = [
     authors: ["Amelia Hart", "Dylan Shah"],
     chapter: "Cambridge Chapter",
     industry: "technology",
+    advisors: ["Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: false,
     pdfUrl: "/sample-reports/amd-zt-systems.pdf",
     pdfFilename: "Legal briefing - digital markets.pdf",

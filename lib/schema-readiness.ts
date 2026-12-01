@@ -47,6 +47,12 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
   const hasPublicationIndustry = /\bindustry\b/i.test(
     rows.get("publications") ?? "",
   );
+  const hasPublicationAdvisors = /\badvisors\b/i.test(
+    rows.get("publications") ?? "",
+  );
+  const hasApplicantPreferences =
+    /\bdivisions\b/i.test(rows.get("applicants") ?? "") &&
+    /\bindustry_preferences\b/i.test(rows.get("applicants") ?? "");
   return (
     hasRequiredTables &&
     hasSubmissionIdempotency &&
@@ -56,6 +62,8 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     hasAggregateAnalytics &&
     hasFencedJobClaims &&
     hasMaintenanceHeartbeat &&
-    hasPublicationIndustry
+    hasPublicationIndustry &&
+    hasPublicationAdvisors &&
+    hasApplicantPreferences
   );
 }

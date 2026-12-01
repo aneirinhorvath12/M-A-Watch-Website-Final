@@ -5,8 +5,29 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { trackAnalytics } from "./analytics-tracker";
 import { APPLICANT_RETENTION_DAYS } from "@/lib/data-policy";
+import {
+  APPLICATION_DIVISIONS,
+  FINANCE_INDUSTRIES,
+  INDUSTRY_RANKING_ERROR,
+  MAX_TEAM_LEAD_PREFERENCE_LENGTH,
+  YEARS_TO_GRADUATION,
+  industryRankFieldName,
+  parseDivisions,
+  parseIndustryRanking,
+  parseYearsToGraduation,
+  type FinanceIndustry,
+} from "@/lib/application-options";
 
-type FieldName = "name" | "university" | "email" | "division" | "cv" | "privacyConsent";
+type FieldName =
+  | "name"
+  | "university"
+  | "email"
+  | "yearsToGraduation"
+  | "divisions"
+  | "industryRanking"
+  | "teamLeadPreference"
+  | "cv"
+  | "privacyConsent";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -25,6 +46,8 @@ export function ApplicationForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [financeSelected, setFinanceSelected] = useState(false);
+  const [ranks, setRanks] = useState<Partial<Record<FinanceIndustry, string>>>({});
 
   useEffect(() => {
     sessionRef.current ??= {
@@ -42,8 +65,13 @@ export function ApplicationForm() {
     if (value("name").length < 2) next.name = "Enter your full name.";
     if (value("university").length < 2) next.university = "Enter your university.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter a valid email address.";
-    if (!["law", "finance", "markets"].includes(value("division"))) {
-      next.division = "Select Law, Finance or Markets.";
+    if (parseYearsToGraduation(value("yearsToGraduation")) === null) {
+      next.yearsToGraduation = "Select how many years you have until graduation.";
+    }
+    const divisions = parseDivisions(form.getAll("divisions"));
+    if (!divisions.length) next.divisions = "Select at least one division.";
+    if (divisions.includes("finance") && !parseIndustryRanking((field) => form.get(field))) {
+      next.industryRanking = INDUSTRY_RANKING_ERROR;
     }
     if (!(cv instanceof File) || cv.size === 0) {
       next.cv = "Attach your CV as a PDF.";
@@ -63,7 +91,7 @@ export function ApplicationForm() {
     if (!first) return;
     window.requestAnimationFrame(() => {
       formRef.current
-        ?.querySelector<HTMLElement>(`[name="${first}"]`)
+        ?.querySelector<HTMLElement>(`[name="${first}"], [data-error-field="${first}"]`)
         ?.focus();
     });
   };
@@ -173,26 +201,116 @@ export function ApplicationForm() {
         </div>
       </div>
 
+      <fieldset className="form-field division-field choice-field" {...errorProps("yearsToGraduation")}>
+        <legend>Years until graduation</legend>
+        <div className="division-options choice-options--four">
+          {YEARS_TO_GRADUATION.map((option) => (
+            <label key={option.value}>
+              <input type="radio" name="yearsToGraduation" value={option.value} required />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {errors.yearsToGraduation ? <p className="form-error" id="yearsToGraduation-error">{errors.yearsToGraduation}</p> : null}
+      </fieldset>
+
       <div className="form-section-heading">
         <span>02</span>
         <div>
           <h2>Your application</h2>
-          <p>Choose the division that best reflects your interests.</p>
+          <p>Apply to one division, or tick every box to apply to all three.</p>
         </div>
       </div>
 
-      <fieldset className="form-field division-field" {...errorProps("division")}>
-        <legend>Division</legend>
+      <fieldset className="form-field division-field" {...errorProps("divisions")}>
+        <legend>Divisions</legend>
         <div className="division-options">
-          {["Law", "Finance", "Markets"].map((division) => (
-            <label key={division}>
-              <input type="radio" name="division" value={division.toLowerCase()} required />
-              <span>{division}</span>
+          {APPLICATION_DIVISIONS.map((division) => (
+            <label key={division.value}>
+              <input
+                type="checkbox"
+                name="divisions"
+                value={division.value}
+                onChange={
+                  division.value === "finance"
+                    ? (event) => setFinanceSelected(event.currentTarget.checked)
+                    : undefined
+                }
+              />
+              <span>{division.label}</span>
             </label>
           ))}
         </div>
-        {errors.division ? <p className="form-error" id="division-error">{errors.division}</p> : null}
+        {errors.divisions ? <p className="form-error" id="divisions-error">{errors.divisions}</p> : null}
       </fieldset>
+
+      {financeSelected ? (
+        <div className="finance-preferences">
+          <fieldset
+            className="form-field division-field industry-ranking"
+            aria-describedby={errors.industryRanking ? "industryRanking-help industryRanking-error" : "industryRanking-help"}
+          >
+            <legend>Industry preferences (Finance applicants)</legend>
+            <p className="form-hint" id="industryRanking-help">
+              Rank every industry from 1 (most preferred) to 8 (least preferred). Each number can be used once.
+            </p>
+            <ol className="industry-ranking__list">
+              {FINANCE_INDUSTRIES.map((industry, index) => {
+                const fieldName = industryRankFieldName(industry.slug);
+                const taken = new Set(
+                  Object.entries(ranks)
+                    .filter(([slug, rank]) => slug !== industry.slug && rank)
+                    .map(([, rank]) => rank),
+                );
+                return (
+                  <li key={industry.slug}>
+                    <label htmlFor={fieldName}>
+                      <span aria-hidden="true">{industry.letter}.</span> {industry.label}
+                    </label>
+                    <select
+                      id={fieldName}
+                      name={fieldName}
+                      value={ranks[industry.slug] ?? ""}
+                      onChange={(event) => {
+                        const rank = event.currentTarget.value;
+                        setRanks((current) => ({ ...current, [industry.slug]: rank }));
+                      }}
+                      required
+                      data-error-field={index === 0 ? "industryRanking" : undefined}
+                      aria-invalid={errors.industryRanking && !ranks[industry.slug] ? true : undefined}
+                    >
+                      <option value="">Rank</option>
+                      {FINANCE_INDUSTRIES.map((_, rankIndex) => {
+                        const rank = String(rankIndex + 1);
+                        return (
+                          <option key={rank} value={rank} disabled={taken.has(rank)}>
+                            {rank}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </li>
+                );
+              })}
+            </ol>
+            {errors.industryRanking ? <p className="form-error" id="industryRanking-error">{errors.industryRanking}</p> : null}
+          </fieldset>
+
+          <div className="form-field">
+            <label htmlFor="teamLeadPreference">Team lead preference (Finance applicants)</label>
+            <p className="form-hint" id="teamLeadPreference-help">Optional. Tell us if there is a team lead you would particularly like to work with.</p>
+            <input
+              id="teamLeadPreference"
+              name="teamLeadPreference"
+              type="text"
+              maxLength={MAX_TEAM_LEAD_PREFERENCE_LENGTH}
+              aria-describedby={errors.teamLeadPreference ? "teamLeadPreference-help teamLeadPreference-error" : "teamLeadPreference-help"}
+              aria-invalid={errors.teamLeadPreference ? true : undefined}
+            />
+            {errors.teamLeadPreference ? <p className="form-error" id="teamLeadPreference-error">{errors.teamLeadPreference}</p> : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="form-field file-field">
         <label htmlFor="cv">CV</label>

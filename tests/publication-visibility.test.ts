@@ -13,6 +13,11 @@ import {
   industryFromStored,
 } from "../lib/publications/industries";
 import {
+  advisorsFromStored,
+  collectAdvisors,
+  parseAdvisorList,
+} from "../lib/publications/advisors";
+import {
   canAccessDraftPreview,
   getPublicationForDraftPreview,
 } from "../lib/publications/preview";
@@ -113,4 +118,21 @@ test("unclassified reports are grouped last and unknown industries are discarded
   assert.equal(industryFromStored("technology"), "technology");
   assert.equal(industryFromStored("crypto"), undefined);
   assert.equal(industryFromStored(null), undefined);
+});
+
+test("advisor lists are cleaned, de-duplicated and filterable", () => {
+  assert.deepEqual(parseAdvisorList(" Bank A , Law Firm B;\nbank a ,, "), ["Bank A", "Law Firm B"]);
+  assert.deepEqual(advisorsFromStored('["Bank A", 4, "  "]'), ["Bank A"]);
+  assert.deepEqual(advisorsFromStored("not json"), []);
+  assert.deepEqual(
+    collectAdvisors([{ advisors: ["Zeta LLP", "alpha bank"] }, { advisors: ["Alpha Bank"] }, {}]),
+    ["alpha bank", "Zeta LLP"],
+  );
+
+  const [advisor] = collectAdvisors(getPublishedPublications());
+  assert.ok(advisor);
+  const result = searchPublishedPublications({ advisor: advisor.toUpperCase(), pageSize: 24 });
+  assert.ok(result.total > 0);
+  assert.ok(result.items.every((publication) => publication.advisors?.includes(advisor)));
+  assert.equal(searchPublishedPublications({ advisor: "No Such Firm" }).total, 0);
 });

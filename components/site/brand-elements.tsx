@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
@@ -136,38 +137,39 @@ export function MissionVision() {
 }
 
 /**
- * A slow, decorative ticker of research themes and recent publication titles
- * across the wave band. Hidden from assistive technology (the same titles are
- * linked in "Latest research") and static when reduced motion is requested.
+ * A slow ticker of the latest published reports across the wave band. Each
+ * title links to its report; the loop pauses while hovered or focused, and is
+ * static (scrollable) when reduced motion is requested. The second copy only
+ * exists to make the loop seamless, so it is hidden from assistive technology
+ * and removed from the tab order.
  */
+/** How many of the newest reports the home page ticker shows. */
+export const DEAL_TICKER_LIMIT = 8;
+
 export function DealTicker({
-  labels,
-  titles,
+  items,
 }: {
-  labels: readonly string[];
-  titles: readonly string[];
+  items: readonly { title: string; href: string }[];
 }) {
-  const items: string[] = [];
-  const longest = Math.max(labels.length, titles.length);
-  for (let index = 0; index < longest; index += 1) {
-    if (labels[index]) items.push(labels[index]);
-    if (titles[index]) items.push(titles[index]);
-  }
   if (!items.length) return null;
   const sequence = (copy: number) =>
     items.map((item, index) => (
       <li key={`${copy}-${index}`}>
-        <span className="deal-ticker__mark" />
-        {item}
+        <span className="deal-ticker__mark" aria-hidden="true" />
+        <Link href={item.href} tabIndex={copy ? -1 : undefined}>
+          {item.title}
+        </Link>
       </li>
     ));
   return (
-    <div className="deal-ticker" aria-hidden="true">
-      <ul className="deal-ticker__track">
-        {sequence(0)}
-        {sequence(1)}
-      </ul>
-    </div>
+    <nav className="deal-ticker" aria-label="Latest reports">
+      <div className="deal-ticker__track">
+        <ul className="deal-ticker__list">{sequence(0)}</ul>
+        <ul className="deal-ticker__list deal-ticker__list--copy" aria-hidden="true">
+          {sequence(1)}
+        </ul>
+      </div>
+    </nav>
   );
 }
 

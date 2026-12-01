@@ -4,6 +4,7 @@ import { database, safeJson } from "@/lib/platform";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolvePublicationContentMode } from "./content-mode";
 import { industryFromStored } from "./industries";
+import { advisorsFromStored, collectAdvisors, publicationHasAdvisor } from "./advisors";
 import {
   getPublishedPublications,
   getPublicPublication,
@@ -30,6 +31,7 @@ type PublicationRow = {
   authors: string;
   chapter: string | null;
   industry?: string | null;
+  advisors?: string | null;
   cover_image_key: string | null;
   source_pdf_key: string | null;
   web_body: string;
@@ -138,6 +140,7 @@ export async function searchLivePublishedPublications(
     if (by && !normalise([...publication.authors, publication.chapter ?? ""].join(" ")).includes(by)) {
       return false;
     }
+    if (!publicationHasAdvisor(publication.advisors, query.advisor)) return false;
     if (q && !publicationText(publication).includes(q)) return false;
     return true;
   });
@@ -159,6 +162,7 @@ export async function getLivePublicationFilters(
     attributions: Array.from(
       new Set(publications.flatMap((item) => [...item.authors, ...(item.chapter ? [item.chapter] : [])])),
     ).sort((a, b) => a.localeCompare(b)),
+    advisors: collectAdvisors(publications),
   };
 }
 
@@ -214,7 +218,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string): Promise
     : "cover_image_key, NULL AS source_pdf_key, '[]' AS web_body, NULL AS parser_version, '[]' AS parse_warnings";
   const result = await database()
     .prepare(
-      `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry,
+      `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
         ${detailColumns},
         structured_metadata, featured, search_text, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
@@ -239,6 +243,7 @@ function mapRow(row: PublicationRow): Publication {
     authors: safeJson<string[]>(row.authors, []),
     chapter: row.chapter ?? undefined,
     industry: industryFromStored(row.industry),
+    advisors: advisorsFromStored(row.advisors),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.slug),
     pdfUrl: `/api/publications/${encodeURIComponent(row.slug)}/pdf`,
@@ -294,6 +299,7 @@ function publicationText(publication: Publication): string {
     publication.summary,
     ...publication.authors,
     publication.chapter ?? "",
+    ...(publication.advisors ?? []),
     ...publication.searchKeywords,
     blockText,
   ].join(" "));

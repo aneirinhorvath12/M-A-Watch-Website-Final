@@ -122,7 +122,7 @@ test("database readiness requires the migration-owned security fields", () => {
       name === "background_jobs"
         ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
         : name === "publications"
-          ? "CREATE TABLE publications (id TEXT, industry TEXT)"
+          ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   definitions.push(
@@ -136,7 +136,7 @@ test("database readiness requires the migration-owned security fields", () => {
     },
     {
       name: "applicants",
-      sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT NOT NULL, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
+      sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT NOT NULL, divisions TEXT, industry_preferences TEXT, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
     },
     {
       name: "application_settings",

@@ -59,7 +59,7 @@ export function PublicationCollectionPage({
   showTypeFilter = false,
   showAttributionFilter = true,
 }: PublicationCollectionPageProps) {
-  const filtered = Boolean(query.q || query.year || query.by || query.type);
+  const filtered = Boolean(query.q || query.year || query.by || query.advisor || query.type);
 
   return (
     <main className={styles.collectionPage}>

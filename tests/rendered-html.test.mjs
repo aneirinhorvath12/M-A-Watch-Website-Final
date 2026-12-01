@@ -63,6 +63,41 @@ test("server-renders the branded home page", async () => {
   assert.match(html, /src="\/brand\/logo-white-mark-96\.png"/i);
   assert.doesNotMatch(html, /_vinext\/image\?[^"']*logo-(?:black|white)-mark/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|Starter Project/i);
+
+  const ticker = html.match(/<nav class="deal-ticker" aria-label="Latest reports">[\s\S]*?<\/nav>/)?.[0] ?? "";
+  assert.match(ticker, /<a href="\/markets\/markets-briefing-july-2026">Markets briefing — July 2026<\/a>/);
+  assert.match(ticker, /<a href="\/reports\/strategic\/amd-acquisition-zt-systems">/);
+  assert.match(ticker, /<ul class="deal-ticker__list deal-ticker__list--copy" aria-hidden="true">[\s\S]*tabindex="-1"/i);
+  assert.doesNotMatch(ticker, />(?:Strategy|Regulation|Valuation|Execution)</);
+});
+
+test("server-renders Industry Watch, Training and the advisor filter", async () => {
+  const industry = await render("/reports/industry");
+  assert.equal(industry.status, 200);
+  const industryHtml = await industry.text();
+  assert.match(industryHtml, /<h1>Every deal, read by industry\.<\/h1>/);
+  assert.match(industryHtml, /id="industry-technology"/);
+  assert.match(industryHtml, /id="industry-cross-sector"/);
+  assert.doesNotMatch(industryHtml, /European infrastructure transactions: autumn outlook/i);
+
+  const legalOnly = await (await render("/reports/industry?type=legal")).text();
+  assert.doesNotMatch(legalOnly, /Markets briefing — July 2026/);
+
+  const training = await render("/training");
+  assert.equal(training.status, 200);
+  const trainingHtml = await training.text();
+  assert.match(trainingHtml, /most impressive candidates may be selected to join the banker(?:&#x27;|&apos;|')s firm/i);
+  assert.match(trainingHtml, /<a[^>]*class="primary-nav__link"[^>]*aria-current="page"[^>]*>Training<\/a>/);
+
+  const advised = await (await render("/reports?advisor=Sample%20Advisory%20Group")).text();
+  assert.match(advised, /<option value="Sample Advisory Group" selected="">/);
+  assert.match(advised, /Celsius Holdings’ acquisition of Alani Nu/);
+  assert.match(advised, /The PIF-led consortium and Electronic Arts/);
+  assert.doesNotMatch(advised, /AMD’s acquisition of ZT Systems/);
+
+  const report = await (await render("/reports/strategic/amd-acquisition-zt-systems")).text();
+  assert.match(report, /<dt>Advisors<\/dt>/);
+  assert.match(report, /href="\/reports\?advisor=Example%20Capital%20Partners"/);
 });
 
 test("server-renders public publication collections without private statuses", async () => {
@@ -156,7 +191,7 @@ function mockD1(store) {
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
@@ -169,7 +204,7 @@ function mockD1(store) {
   });
   schema.push({
     name: "applicants",
-    sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
+    sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT, divisions TEXT, industry_preferences TEXT, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
   });
   schema.push({
     name: "application_settings",
@@ -311,7 +346,8 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(firstHtml, /Managed empty research message/);
     assert.match(firstHtml, /01 \/ Managed purpose/);
     assert.match(firstHtml, /Managed current thinking/);
-    assert.match(firstHtml, /Managed rule one/);
+    // The hero ticker lists the latest reports, not the managed rule labels.
+    assert.doesNotMatch(firstHtml, /Managed rule one/);
     assert.match(firstHtml, /Research managed in the CMS/);
     assert.match(firstHtml, /Managed chapters/);
     assert.match(firstHtml, /Managed applications closed/);
@@ -343,7 +379,7 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.equal(privacy.status, 200);
     const privacyHtml = await privacy.text();
     assert.match(privacyHtml, /180(?:<!-- -->)? days from submission/i);
-    assert.match(privacyHtml, /version 2026-08-05/i);
+    assert.match(privacyHtml, /version 2026-12-01/i);
     assert.match(privacyHtml, /editorial@mawatch\.org/i);
     assert.doesNotMatch(privacyHtml, /will be confirmed before public launch/i);
 
@@ -462,7 +498,7 @@ function securityD1({
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
@@ -475,7 +511,7 @@ function securityD1({
   });
   schema.push({
     name: "applicants",
-    sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
+    sql: "CREATE TABLE applicants (id TEXT, submission_key TEXT, divisions TEXT, industry_preferences TEXT, retention_expires_at INTEGER, deletion_requested_at INTEGER)",
   });
   schema.push({
     name: "application_settings",
@@ -849,7 +885,7 @@ test("application CV uploads reject oversized streams with missing or false Cont
   const settings = {
     open: 1,
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-08-05",
+    privacy_policy_version: "2026-12-01",
     retention_days: 180,
   };
   const runtime = {
@@ -857,7 +893,7 @@ test("application CV uploads reject oversized streams with missing or false Cont
     APPLICATION_INTAKE_ENABLED: "true",
     MAINTENANCE_SCHEDULER_ENABLED: "true",
     APPROVED_APPLICANT_RETENTION_DAYS: "180",
-    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-08-05",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
     EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
     EMAIL_WEBHOOK_TOKEN: "email-secret",
     MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
@@ -892,7 +928,7 @@ test("closing applications after a CV is staged wins and removes the private obj
   const openSettings = {
     open: 1,
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-08-05",
+    privacy_policy_version: "2026-12-01",
     retention_days: 180,
   };
   let settingsReads = 0;
@@ -907,7 +943,9 @@ test("closing applications after a CV is staged wins and removes the private obj
   form.set("name", "Applicant Example");
   form.set("university", "Example University");
   form.set("email", "applicant@example.test");
+  // The single-choice field from the previous form is still accepted.
   form.set("division", "law");
+  form.set("yearsToGraduation", "1");
   form.set("privacyConsent", "true");
   form.set("formStartedAt", String(Date.now() - 5_000));
   form.set("submissionKey", "closure-race-test");
@@ -927,7 +965,7 @@ test("closing applications after a CV is staged wins and removes the private obj
       APPLICATION_INTAKE_ENABLED: "true",
       MAINTENANCE_SCHEDULER_ENABLED: "true",
       APPROVED_APPLICANT_RETENTION_DAYS: "180",
-      APPROVED_APPLICATION_PRIVACY_VERSION: "2026-08-05",
+      APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
       EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
       EMAIL_WEBHOOK_TOKEN: "email-secret",
       MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
@@ -946,6 +984,103 @@ test("closing applications after a CV is staged wins and removes the private obj
     d1.calls.some((call) => call.sql.includes("INSERT INTO applicants")),
     false,
   );
+});
+
+test("applications store every division, graduation year and Finance preferences", async () => {
+  const settings = {
+    open: 1,
+    notification_recipients: JSON.stringify(["applications@mawatch.test"]),
+    privacy_policy_version: "2026-12-01",
+    retention_days: 180,
+  };
+  const runtime = {
+    NEXT_PUBLIC_SITE_URL: "https://mawatch.test",
+    APPLICATION_INTAKE_ENABLED: "true",
+    MAINTENANCE_SCHEDULER_ENABLED: "true",
+    APPROVED_APPLICANT_RETENTION_DAYS: "180",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
+    EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
+    EMAIL_WEBHOOK_TOKEN: "email-secret",
+    MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
+    MALWARE_SCAN_WEBHOOK_TOKEN: "scanner-secret",
+  };
+  const industries = [
+    "technology", "media-telecoms", "energy-resources", "industrials",
+    "consumer-retail", "healthcare", "financial-institutions", "real-estate",
+  ];
+  const submit = async (fields, key) => {
+    const form = new FormData();
+    form.set("name", "Applicant Example");
+    form.set("university", "Example University");
+    form.set("email", `${key}@example.test`);
+    form.set("privacyConsent", "true");
+    form.set("formStartedAt", String(Date.now() - 5_000));
+    form.set("submissionKey", key);
+    form.set("cv", new File(["%PDF-1.7\nplain fixture"], "candidate.pdf", { type: "application/pdf" }));
+    for (const [name, value] of fields) form.append(name, value);
+    const d1 = securityD1({ applicationSettings: settings });
+    const response = await fetchSecurityRoute("/api/applications", {
+      d1,
+      r2: securityR2(),
+      method: "POST",
+      runtime,
+      headers: { origin: "https://mawatch.test", "sec-fetch-site": "same-origin" },
+      body: form,
+    });
+    const insert = d1.calls.find((call) => call.sql.includes("INSERT INTO applicants"));
+    const emails = d1.calls
+      .filter((call) => call.sql.includes("'email'"))
+      .map((call) => JSON.parse(call.bindings[1]));
+    return { response, insert, emails };
+  };
+  // Industry ranks: real-estate first, technology last.
+  const ranks = industries.map((slug, index) => [`industryRank-${slug}`, String(industries.length - index)]);
+
+  const finance = await submit([
+    ["divisions", "markets"],
+    ["divisions", "finance"],
+    ["yearsToGraduation", "0"],
+    ...ranks,
+    ["teamLeadPreference", "Alex Example"],
+  ], "finance-markets");
+  assert.equal(finance.response.status, 201);
+  assert.equal(finance.insert?.bindings[5], "finance");
+  assert.equal(finance.insert?.bindings[16], JSON.stringify(["finance", "markets"]));
+  assert.equal(finance.insert?.bindings[17], 0);
+  assert.equal(finance.insert?.bindings[18], JSON.stringify([...industries].reverse()));
+  assert.equal(finance.insert?.bindings[19], "Alex Example");
+  const confirmation = finance.emails.find((job) => job.template === "applicant-confirmation");
+  assert.equal(confirmation?.data.division, "Finance and Markets");
+  assert.equal(confirmation?.data.divisionNoun, "divisions");
+
+  const legal = await submit([
+    ["divisions", "law"],
+    ["yearsToGraduation", "3"],
+    ["industryRank-technology", "1"],
+    ["teamLeadPreference", "Ignored for non-Finance applicants"],
+  ], "legal-only");
+  assert.equal(legal.response.status, 201);
+  assert.equal(legal.insert?.bindings[16], JSON.stringify(["law"]));
+  assert.equal(legal.insert?.bindings[18], "[]");
+  assert.equal(legal.insert?.bindings[19], null);
+
+  const unranked = await submit([["divisions", "finance"], ["yearsToGraduation", "1"]], "unranked");
+  assert.equal(unranked.response.status, 422);
+  assert.match((await unranked.response.json()).fields.industryRanking, /Rank every industry/);
+
+  const duplicateRanks = await submit([
+    ["divisions", "finance"],
+    ["yearsToGraduation", "1"],
+    ...industries.map((slug) => [`industryRank-${slug}`, "1"]),
+  ], "duplicate-ranks");
+  assert.equal(duplicateRanks.response.status, 422);
+
+  const incomplete = await submit([["yearsToGraduation", "4"]], "incomplete");
+  assert.equal(incomplete.response.status, 422);
+  const { fields } = await incomplete.response.json();
+  assert.match(fields.divisions, /at least one division/);
+  assert.match(fields.yearsToGraduation, /years you have until graduation/);
+  assert.equal(incomplete.insert, undefined);
 });
 
 test("publication creation stores an extensionless valid source under a safe .pdf key", async () => {
@@ -1091,7 +1226,7 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
   assert.equal(acknowledgeUpdate?.bindings[16], null);
 });
 
-test("an admin can classify a publication for Industry Watch", async () => {
+test("an admin can classify a publication for Industry Watch and record its advisors", async () => {
   const admin = adminRow();
   const publicationId = "publication_46464646-4646-4646-8646-464646464646";
   const publication = {
@@ -1106,6 +1241,7 @@ test("an admin can classify a publication for Industry Watch", async () => {
     authors: JSON.stringify(["M&A Watch"]),
     chapter: null,
     industry: "healthcare",
+    advisors: JSON.stringify(["Example Bank"]),
     cover_image_key: null,
     source_pdf_key: `private/publications/${publicationId}/source.pdf`,
     web_body: JSON.stringify([
@@ -1147,6 +1283,12 @@ test("an admin can classify a publication for Industry Watch", async () => {
   const untouched = await save({ title: "Industry classification report, revised" });
   assert.equal(untouched.response.status, 200);
   assert.equal(untouched.update?.bindings[17], "healthcare");
+  assert.equal(untouched.update?.bindings[18], JSON.stringify(["Example Bank"]));
+
+  const advised = await save({ advisors: "Bank A, Law Firm B LLP; bank a" });
+  assert.equal(advised.response.status, 200);
+  assert.equal(advised.update?.bindings[18], JSON.stringify(["Bank A", "Law Firm B LLP"]));
+  assert.match(advised.update?.bindings[14] ?? "", /Law Firm B LLP/);
 
   const cleared = await save({ industry: "" });
   assert.equal(cleared.response.status, 200);
@@ -1685,7 +1827,7 @@ test("expired applicants are synchronously hidden from every administrative surf
     cv_filename: "expired.pdf",
     cv_size: 100,
     privacy_acknowledged_at: Date.now() - 1_000_000,
-    privacy_policy_version: "2026-08-05",
+    privacy_policy_version: "2026-12-01",
     submitted_at: Date.now() - 181 * 24 * 60 * 60 * 1000,
     retention_expires_at: null,
     deletion_requested_at: null,
@@ -1764,7 +1906,7 @@ test("application intake closes when the persisted maintenance heartbeat is stal
     introduction: "Apply now",
     closed_message: "Closed",
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-08-05",
+    privacy_policy_version: "2026-12-01",
     retention_days: 180,
   };
   const runtime = {
@@ -1772,7 +1914,7 @@ test("application intake closes when the persisted maintenance heartbeat is stal
     APPLICATION_INTAKE_ENABLED: "true",
     MAINTENANCE_SCHEDULER_ENABLED: "true",
     APPROVED_APPLICANT_RETENTION_DAYS: "180",
-    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-08-05",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
     EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
     EMAIL_WEBHOOK_TOKEN: "email-secret",
     MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",

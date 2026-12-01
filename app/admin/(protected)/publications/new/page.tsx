@@ -65,6 +65,11 @@ export default async function NewPublicationPage() {
                 <span className={styles.hint}>Groups the report on Industry Watch.</span>
               </div>
               <div className={styles.fieldWide}>
+                <label className={styles.label} htmlFor="advisors">Advisors</label>
+                <input className={styles.input} id="advisors" name="advisors" maxLength={2000} placeholder="Separate firms with commas" />
+                <span className={styles.hint}>Banks, law firms and other advisers on the deal. Use the same spelling each time so the Advisor filter groups reports together.</span>
+              </div>
+              <div className={styles.fieldWide}>
                 <label className={styles.checkboxRow}><input type="checkbox" name="featured" /> Mark as featured when published</label>
               </div>
             </div>

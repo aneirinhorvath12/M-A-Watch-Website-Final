@@ -153,7 +153,7 @@ export async function ArticlePublicationPage({
               </ol>
             </nav>
           ) : null}
-          {structuredItems.length ? (
+          {structuredItems.length || publication.advisors?.length ? (
             <dl className={styles.dealFacts}>
               {structuredItems.map(([label, value]) => (
                 <div key={label}>
@@ -161,6 +161,20 @@ export async function ArticlePublicationPage({
                   <dd>{value}</dd>
                 </div>
               ))}
+              {publication.advisors?.length ? (
+                <div>
+                  <dt>Advisors</dt>
+                  <dd>
+                    <ul className={styles.dealAdvisors}>
+                      {publication.advisors.map((advisor) => (
+                        <li key={advisor}>
+                          <Link href={`/reports?advisor=${encodeURIComponent(advisor)}`}>{advisor}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           ) : null}
           <div className={styles.sourceCard}>

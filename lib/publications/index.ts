@@ -1,6 +1,7 @@
 export * from "./service";
 export * from "./live";
 export * from "./content-mode";
+export * from "./industries";
 export type {
   ArticleBlock,
   ArticlePublication,

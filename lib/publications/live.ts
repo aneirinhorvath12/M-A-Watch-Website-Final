@@ -3,6 +3,7 @@ import { ensureDatabase } from "@/db/bootstrap";
 import { database, safeJson } from "@/lib/platform";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolvePublicationContentMode } from "./content-mode";
+import { industryFromStored } from "./industries";
 import {
   getPublishedPublications,
   getPublicPublication,
@@ -28,6 +29,7 @@ type PublicationRow = {
   status: "published";
   authors: string;
   chapter: string | null;
+  industry?: string | null;
   cover_image_key: string | null;
   source_pdf_key: string | null;
   web_body: string;
@@ -212,7 +214,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string): Promise
     : "cover_image_key, NULL AS source_pdf_key, '[]' AS web_body, NULL AS parser_version, '[]' AS parse_warnings";
   const result = await database()
     .prepare(
-      `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter,
+      `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry,
         ${detailColumns},
         structured_metadata, featured, search_text, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
@@ -236,6 +238,7 @@ function mapRow(row: PublicationRow): Publication {
     visibility: "enabled" as const,
     authors: safeJson<string[]>(row.authors, []),
     chapter: row.chapter ?? undefined,
+    industry: industryFromStored(row.industry),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.slug),
     pdfUrl: `/api/publications/${encodeURIComponent(row.slug)}/pdf`,

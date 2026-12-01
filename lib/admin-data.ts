@@ -54,6 +54,7 @@ export type PublicationAdminRow = {
   scheduled_at: number | null;
   authors: string;
   chapter: string | null;
+  industry: string | null;
   cover_image_key: string | null;
   source_pdf_key: string | null;
   web_body: string;

@@ -155,7 +155,9 @@ function mockD1(store) {
     name,
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
-      : `CREATE TABLE ${name} (id TEXT)`,
+      : name === "publications"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT)"
+        : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
     name: "analytics_daily",
@@ -459,7 +461,9 @@ function securityD1({
     name,
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
-      : `CREATE TABLE ${name} (id TEXT)`,
+      : name === "publications"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT)"
+        : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
     name: "analytics_daily",
@@ -1085,6 +1089,72 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
   );
   assert.equal(acknowledgeUpdate?.bindings[15], "[]");
   assert.equal(acknowledgeUpdate?.bindings[16], null);
+});
+
+test("an admin can classify a publication for Industry Watch", async () => {
+  const admin = adminRow();
+  const publicationId = "publication_46464646-4646-4646-8646-464646464646";
+  const publication = {
+    id: publicationId,
+    type: "strategic",
+    title: "Industry classification report",
+    slug: "industry-classification-report",
+    summary: "A publication used to verify Industry Watch classification.",
+    publication_date: Date.parse("2026-08-04T12:00:00.000Z"),
+    status: "draft",
+    scheduled_at: null,
+    authors: JSON.stringify(["M&A Watch"]),
+    chapter: null,
+    industry: "healthcare",
+    cover_image_key: null,
+    source_pdf_key: `private/publications/${publicationId}/source.pdf`,
+    web_body: JSON.stringify([
+      { id: "intro", type: "paragraph", content: [{ text: "Classified body." }] },
+    ]),
+    parser_version: "fixture",
+    parse_warnings: "[]",
+    parse_error: null,
+    structured_metadata: "{}",
+    featured: 0,
+    created_at: 1_000,
+    updated_at: 2_000,
+    published_at: null,
+  };
+  const headers = {
+    origin: "https://mawatch.test",
+    "sec-fetch-site": "same-origin",
+    "content-type": "application/json",
+  };
+  const save = async (body) => {
+    const d1 = securityD1({ admins: [admin], publications: [publication] });
+    const response = await fetchSecurityRoute(`/api/admin/publications/${publicationId}`, {
+      d1,
+      identity: admin,
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ intent: "save", ...body }),
+    });
+    const update = d1.calls.find(
+      (call) => call.operation === "run" && call.sql.includes("UPDATE publications SET title = ?"),
+    );
+    return { response, update };
+  };
+
+  const classified = await save({ industry: "technology" });
+  assert.equal(classified.response.status, 200);
+  assert.equal(classified.update?.bindings[17], "technology");
+
+  const untouched = await save({ title: "Industry classification report, revised" });
+  assert.equal(untouched.response.status, 200);
+  assert.equal(untouched.update?.bindings[17], "healthcare");
+
+  const cleared = await save({ industry: "" });
+  assert.equal(cleared.response.status, 200);
+  assert.equal(cleared.update?.bindings[17], null);
+
+  const invalid = await save({ industry: "not-an-industry" });
+  assert.equal(invalid.response.status, 422);
+  assert.equal(invalid.update, undefined);
 });
 
 test("a late terminal parser failure preserves manual recovery but audits a genuine parsing failure", async () => {

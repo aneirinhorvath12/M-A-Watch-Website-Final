@@ -66,6 +66,9 @@ export const publications = sqliteTable(
     parseWarnings: text("parse_warnings").notNull().default("[]"),
     parseError: text("parse_error"),
     structuredMetadata: text("structured_metadata").notNull().default("{}"),
+    // Editorially assigned Industry Watch slug (lib/publications/industries.ts).
+    // Kept out of structured_metadata so parser output never overwrites it.
+    industry: text("industry"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     searchText: text("search_text").notNull().default(""),
     createdBy: text("created_by").references(() => adminUsers.id),

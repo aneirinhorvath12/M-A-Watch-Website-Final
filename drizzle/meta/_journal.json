@@ -50,6 +50,13 @@
       "when": 1785886998696,
       "tag": "0006_tense_red_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796151216208,
+      "tag": "0007_publication_industry",
+      "breakpoints": true
     }
   ]
 }

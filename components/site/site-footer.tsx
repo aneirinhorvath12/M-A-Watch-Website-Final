@@ -12,12 +12,14 @@ const reportLinks = [
   ["Strategic Deal Reports", "/reports/strategic"],
   ["Legal Reports", "/reports/legal"],
   ["Markets", "/markets"],
+  ["Industry Watch", "/reports/industry"],
 ] as const;
 
 const organisationLinks = [
   ["About M&A Watch", "/info"],
   ["Our team", "/team"],
   ["Apply", "/apply"],
+  ["Training", "/training"],
   ["Admin sign in", "/admin/login"],
 ] as const;
 

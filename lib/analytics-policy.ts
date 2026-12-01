@@ -6,11 +6,13 @@ const PAGE_VALUES = [
   "strategic_listing",
   "legal_listing",
   "markets_listing",
+  "industry_listing",
   "report_detail",
   "application",
   "application_confirmation",
   "team",
   "information",
+  "training",
   "privacy",
   "terms",
   "accessibility",
@@ -156,6 +158,7 @@ export function analyticsEventsForPath(pathname: string): AnalyticsClientEvent[]
   else if (pathname === "/reports/strategic") page = "strategic_listing";
   else if (pathname === "/reports/legal") page = "legal_listing";
   else if (pathname === "/markets") page = "markets_listing";
+  else if (pathname === "/reports/industry") page = "industry_listing";
   else if (/^\/reports\/strategic\/[^/]+\/?$/.test(pathname)) {
     page = "report_detail";
     publicationType = "strategic";
@@ -169,6 +172,7 @@ export function analyticsEventsForPath(pathname: string): AnalyticsClientEvent[]
   else if (pathname === "/apply/confirmation") page = "application_confirmation";
   else if (pathname === "/team") page = "team";
   else if (pathname === "/info") page = "information";
+  else if (pathname === "/training") page = "training";
   else if (pathname === "/privacy") page = "privacy";
   else if (pathname === "/terms") page = "terms";
   else if (pathname === "/accessibility") page = "accessibility";

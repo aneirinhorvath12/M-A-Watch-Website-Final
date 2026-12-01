@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { PageHeader, Panel, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
+import { IndustrySelect, PageHeader, Panel, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
 import { PublicationJobStatus } from "@/components/admin/PublicationJobStatus";
 import { StructuredBlockEditor } from "@/components/admin/StructuredBlockEditor";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -199,6 +199,7 @@ export default async function PublicationReviewPage({ params }: { params: Promis
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="publicationDate">Publication date</label><input className={styles.input} id="publicationDate" name="publicationDate" type="date" defaultValue={new Date(publication.publication_date).toISOString().slice(0, 10)} required /></div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="authors">Authors</label><input className={styles.input} id="authors" name="authors" defaultValue={authors.join(", ")} /></div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="chapter">Chapter or team</label><input className={styles.input} id="chapter" name="chapter" defaultValue={publication.chapter ?? ""} /></div>
+              <div className={styles.fieldThird}><label className={styles.label} htmlFor="industry">Industry</label><IndustrySelect id="industry" defaultValue={publication.industry ?? ""} /><span className={styles.hint}>Groups the report on Industry Watch.</span></div>
               <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="featured" value="true" defaultChecked={Boolean(publication.featured)} /> Feature when published</label></div>
             </div>
           </ActionForm>

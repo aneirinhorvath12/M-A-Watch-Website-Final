@@ -1,3 +1,5 @@
+import type { IndustrySlug } from "./industries";
+
 export const PUBLICATION_TYPES = ["strategic", "legal", "markets"] as const;
 
 export type PublicationType = (typeof PUBLICATION_TYPES)[number];
@@ -116,6 +118,8 @@ export interface PublicationBase {
   scheduledFor?: string;
   authors: string[];
   chapter?: string;
+  /** Industry Watch classification; see `industries.ts`. */
+  industry?: IndustrySlug;
   featured: boolean;
   cover?: PublicationCover;
   pdfUrl: string;

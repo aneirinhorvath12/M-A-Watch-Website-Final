@@ -21,6 +21,7 @@ import {
 } from "@/lib/publication-warnings";
 import { managedArticleImageKeys } from "@/lib/managed-images";
 import type { ArticleBlock } from "@/lib/publications/types";
+import { industryFromStored } from "@/lib/publications/industries";
 import {
   inspectPdf,
   MAX_PUBLICATION_BYTES,
@@ -125,6 +126,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   let publicationDate = existing.publication_date;
   let authors = existing.authors;
   let chapter = existing.chapter;
+  let industry = existing.industry ?? null;
   let featured = existing.featured;
   let webBody = existing.web_body;
   let bodyMissingAlt = false;
@@ -149,6 +151,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   if (payload.authors !== undefined) authors = JSON.stringify(splitList(payload.authors));
   if (payload.chapter !== undefined) chapter = stringValue(payload.chapter, 180) || null;
+  if (payload.industry !== undefined) {
+    const industryValue = stringValue(payload.industry, 60);
+    const nextIndustry = industryFromStored(industryValue);
+    if (industryValue && !nextIndustry) return apiError("Choose an industry from the list.", 422);
+    industry = nextIndustry ?? null;
+  }
   if (payload.featuredPresent !== undefined) featured = ["on", "true", true].includes(payload.featured as never) ? 1 : 0;
 
   const parsedBody = parseBody(payload.webBody);
@@ -351,7 +359,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         `UPDATE publications SET title = ?, slug = ?, summary = ?, publication_date = ?,
           authors = ?, chapter = ?, featured = ?, web_body = ?, status = ?, scheduled_at = ?,
           published_at = ?, published_by = COALESCE(?, published_by), updated_by = ?, updated_at = ?,
-          search_text = ?, parse_warnings = ?, parse_error = ?
+          search_text = ?, parse_warnings = ?, parse_error = ?, industry = ?
           WHERE id = ? AND source_pdf_key IS ? AND status = ? AND updated_at = ?`,
       )
       .bind(
@@ -363,6 +371,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         ),
         parseWarnings,
         parseError,
+        industry,
         id,
         existing.source_pdf_key,
         existing.status,

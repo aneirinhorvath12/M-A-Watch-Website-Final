@@ -3,6 +3,7 @@ import { apiError, authorizeAdminRequest, normaliseSlug, splitList } from "@/lib
 import { writeAudit } from "@/lib/audit";
 import { d1LikePattern } from "@/lib/d1-query";
 import { createId, database, privateFiles } from "@/lib/platform";
+import { industryFromStored } from "@/lib/publications/industries";
 import {
   cleanPlainText,
   inspectPdf,
@@ -70,6 +71,8 @@ export async function POST(request: Request) {
   const publicationDate = Date.parse(`${publicationDateValue}T12:00:00.000Z`);
   const authors = splitList(form.get("authors"));
   const chapter = cleanPlainText(form.get("chapter"), 180) || null;
+  const industryValue = cleanPlainText(form.get("industry"), 60);
+  const industry = industryFromStored(industryValue) ?? null;
   const featured = form.get("featured") === "on" || form.get("featured") === "true";
   const source = form.get("sourcePdf");
 
@@ -79,6 +82,7 @@ export async function POST(request: Request) {
   if (!slug) fields.slug = "Enter a valid URL slug.";
   if (!Number.isFinite(publicationDate)) fields.publicationDate = "Choose a valid publication date.";
   if (!(source instanceof File)) fields.sourcePdf = "Attach the source PDF.";
+  if (industryValue && !industry) fields.industry = "Choose an industry from the list.";
   if (Object.keys(fields).length) return apiError("Check the highlighted publication fields.", 422, { fields });
 
   const duplicate = await database()
@@ -113,13 +117,13 @@ export async function POST(request: Request) {
       database()
         .prepare(
           `INSERT INTO publications
-           (id, type, title, slug, summary, publication_date, status, authors, chapter,
+           (id, type, title, slug, summary, publication_date, status, authors, chapter, industry,
             source_pdf_key, web_body, parse_warnings, structured_metadata, featured,
             search_text, created_by, updated_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'uploaded', ?, ?, ?, '[]', ?, '{}', ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, 'uploaded', ?, ?, ?, ?, '[]', ?, '{}', ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
-          id, type, title, slug, summary, publicationDate, JSON.stringify(authors), chapter,
+          id, type, title, slug, summary, publicationDate, JSON.stringify(authors), chapter, industry,
           key, JSON.stringify(warnings), featured ? 1 : 0,
           [title, summary, ...authors, chapter ?? ""].join(" "),
           auth.actor.id, auth.actor.id, now, now,

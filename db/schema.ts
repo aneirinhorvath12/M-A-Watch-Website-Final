@@ -66,6 +66,12 @@ export const publications = sqliteTable(
     parseWarnings: text("parse_warnings").notNull().default("[]"),
     parseError: text("parse_error"),
     structuredMetadata: text("structured_metadata").notNull().default("{}"),
+    // Editorially assigned Industry Watch slug (lib/publications/industries.ts).
+    // Kept out of structured_metadata so parser output never overwrites it.
+    industry: text("industry"),
+    // Editorially assigned advising firms (JSON array of names) for the
+    // reports Advisor filter; also kept out of parser-owned metadata.
+    advisors: text("advisors").notNull().default("[]"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     searchText: text("search_text").notNull().default(""),
     createdBy: text("created_by").references(() => adminUsers.id),
@@ -117,7 +123,15 @@ export const applicants = sqliteTable(
     name: text("name").notNull(),
     university: text("university").notNull(),
     email: text("email").notNull(),
+    // Primary division (first selected), kept for existing filters and
+    // indexes; `divisions` holds every division applied to (JSON array).
     division: text("division", { enum: ["law", "finance", "markets"] }).notNull(),
+    divisions: text("divisions").notNull().default("[]"),
+    // 0 = final year, 1 = penultimate year, then 2 or 3 years to go.
+    yearsToGraduation: integer("years_to_graduation"),
+    // Finance applicants only: industry slugs in preference order (JSON array).
+    industryPreferences: text("industry_preferences").notNull().default("[]"),
+    teamLeadPreference: text("team_lead_preference"),
     cvKey: text("cv_key").notNull(),
     cvFilename: text("cv_filename").notNull(),
     cvSize: integer("cv_size").notNull(),

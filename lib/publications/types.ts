@@ -1,3 +1,5 @@
+import type { IndustrySlug } from "./industries";
+
 export const PUBLICATION_TYPES = ["strategic", "legal", "markets"] as const;
 
 export type PublicationType = (typeof PUBLICATION_TYPES)[number];
@@ -116,6 +118,10 @@ export interface PublicationBase {
   scheduledFor?: string;
   authors: string[];
   chapter?: string;
+  /** Industry Watch classification; see `industries.ts`. */
+  industry?: IndustrySlug;
+  /** Banks, law firms and other advisers on the deal; see `advisors.ts`. */
+  advisors?: string[];
   featured: boolean;
   cover?: PublicationCover;
   pdfUrl: string;
@@ -154,6 +160,7 @@ export interface PublicationQuery {
   q?: string;
   year?: string;
   by?: string;
+  advisor?: string;
   type?: PublicationType;
   page?: number;
   pageSize?: number;
@@ -170,6 +177,7 @@ export interface PublicationSearchResult {
 export interface PublicationFilters {
   years: string[];
   attributions: string[];
+  advisors: string[];
 }
 
 export type PublicationSearchParams = Record<

@@ -44,6 +44,15 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
   const hasMaintenanceHeartbeat = /\blast_completed_at\b/i.test(
     rows.get("maintenance_state") ?? "",
   );
+  const hasPublicationIndustry = /\bindustry\b/i.test(
+    rows.get("publications") ?? "",
+  );
+  const hasPublicationAdvisors = /\badvisors\b/i.test(
+    rows.get("publications") ?? "",
+  );
+  const hasApplicantPreferences =
+    /\bdivisions\b/i.test(rows.get("applicants") ?? "") &&
+    /\bindustry_preferences\b/i.test(rows.get("applicants") ?? "");
   return (
     hasRequiredTables &&
     hasSubmissionIdempotency &&
@@ -52,6 +61,9 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     hasRetentionPolicy &&
     hasAggregateAnalytics &&
     hasFencedJobClaims &&
-    hasMaintenanceHeartbeat
+    hasMaintenanceHeartbeat &&
+    hasPublicationIndustry &&
+    hasPublicationAdvisors &&
+    hasApplicantPreferences
   );
 }

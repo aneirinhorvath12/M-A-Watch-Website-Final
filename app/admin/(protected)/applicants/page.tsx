@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmptyState, PageHeader, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
 import { requireAdmin } from "@/lib/admin-auth";
 import { APPLICANT_STATUSES, formatAdminDate, listApplicants, titleCaseStatus } from "@/lib/admin-data";
+import { APPLICATION_DIVISIONS, formatDivisions, storedDivisions } from "@/lib/application-options";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function ApplicantsPage({
       <form className={styles.filters} method="get" aria-label="Filter applicants">
         <div className={styles.fieldHalf}><label className={styles.label} htmlFor="applicant-search">Search</label><input className={styles.input} id="applicant-search" name="q" defaultValue={filters.q} placeholder="Name, university or email" /></div>
         <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="applicant-status">Status</label><select className={styles.select} id="applicant-status" name="status" defaultValue={filters.status}><option value="">All statuses</option>{APPLICANT_STATUSES.map((item) => <option key={item} value={item}>{titleCaseStatus(item)}</option>)}</select></div>
-        <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="applicant-division">Division</label><select className={styles.select} id="applicant-division" name="division" defaultValue={filters.division}><option value="">All divisions</option><option value="law">Law</option><option value="finance">Finance</option><option value="markets">Markets</option></select></div>
+        <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="applicant-division">Division</label><select className={styles.select} id="applicant-division" name="division" defaultValue={filters.division}><option value="">All divisions</option>{APPLICATION_DIVISIONS.map((division) => <option key={division.value} value={division.value}>{division.label}</option>)}</select></div>
         <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="from">From</label><input className={styles.input} id="from" name="from" type="date" defaultValue={filters.from} /></div>
         <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="to">To</label><input className={styles.input} id="to" name="to" type="date" defaultValue={filters.to} /></div>
         <div className={styles.fieldQuarter}><label className={styles.label} htmlFor="sort">Sort</label><select className={styles.select} id="sort" name="sort" defaultValue={filters.sort}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name</option><option value="university">University</option><option value="status">Status</option></select></div>
@@ -54,7 +55,7 @@ export default async function ApplicantsPage({
                   <tr key={item.id}>
                     <td><Link className={styles.primaryCell} href={`/admin/applicants/${item.id}`}>{item.name}</Link><span className={styles.secondaryCell}>{item.email}</span></td>
                     <td>{item.university}</td>
-                    <td>{titleCaseStatus(item.division)}</td>
+                    <td>{formatDivisions(storedDivisions(item.divisions, item.division))}</td>
                     <td><StatusBadge value={item.deletion_requested_at ? "Deletion queued" : titleCaseStatus(item.status)} /></td>
                     <td>{formatAdminDate(item.submitted_at, true)}</td>
                     <td>{item.duplicate_count > 1 ? <StatusBadge value="Possible duplicate" /> : "No match"}</td>

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Apply",
   description:
-    "Apply to join M&A Watch in Law, Finance or Markets and contribute to student-led deal intelligence.",
+    "Apply to join M&A Watch in Finance, Legal or Markets and contribute to student-led deal intelligence.",
   alternates: { canonical: "/apply" },
 };
 
@@ -31,7 +31,7 @@ export default async function ApplyPage() {
             <p className="section-index">Before you begin</p>
             <h2>One application. Three divisions.</h2>
             <p>
-              Choose the area that best matches your interests. We are looking for
+              Apply to Finance, Legal or Markets, or to all three in one go. We are looking for
               curiosity, clear thinking and a willingness to improve - not prior deal experience.
             </p>
             <dl>

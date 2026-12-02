@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { DEAL_TICKER_LIMIT } from "@/components/site/brand-elements";
 import { HomePageContent } from "@/components/site/home-page-content";
 import { InfoPageContentView } from "@/components/site/info-page-content";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ensureDatabase } from "@/db/bootstrap";
 import { getAdminActor } from "@/lib/admin-auth";
 import { database, safeJson } from "@/lib/platform";
-import { getLiveFeaturedPublications } from "@/lib/publications";
+import { getLiveFeaturedPublications, getLivePublishedPublications } from "@/lib/publications";
 import { getPublicApplicationSettings } from "@/lib/public-content";
 import {
   coerceManagedContent,
@@ -62,8 +63,9 @@ export default async function ContentPreviewPage({
   );
 
   if (page === "homepage") {
-    const [featured, applicationSettings] = await Promise.all([
+    const [featured, published, applicationSettings] = await Promise.all([
       getLiveFeaturedPublications(3),
+      getLivePublishedPublications(),
       getPublicApplicationSettings(),
     ]);
     return (
@@ -71,6 +73,7 @@ export default async function ContentPreviewPage({
         <PreviewBanner page="homepage" />
         <HomePageContent
           featured={featured}
+          tickerPublications={published.slice(0, DEAL_TICKER_LIMIT)}
           heroContent={draft("homepage.hero") as BasicPageContent}
           overviewContent={draft("homepage.overview") as BasicPageContent}
           editorialContent={draft("homepage.editorial") as HomepageEditorialContent}

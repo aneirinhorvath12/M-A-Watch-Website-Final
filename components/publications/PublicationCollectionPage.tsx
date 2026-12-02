@@ -10,6 +10,30 @@ import { PublicationCard } from "./PublicationCard";
 import { PublicationFilters } from "./PublicationFilters";
 import styles from "./publications.module.css";
 
+const COLLECTION_TABS = [
+  { key: "all", href: "/reports", label: "All reports" },
+  { key: "strategic", href: "/reports/strategic", label: "Strategic" },
+  { key: "legal", href: "/reports/legal", label: "Legal" },
+  { key: "markets", href: "/markets", label: "Markets" },
+  { key: "industry", href: "/reports/industry", label: "By industry" },
+] as const;
+
+export function PublicationCollectionTabs({
+  active,
+}: {
+  active: (typeof COLLECTION_TABS)[number]["key"];
+}) {
+  return (
+    <nav className={styles.collectionTabs} aria-label="Publication collections">
+      {COLLECTION_TABS.map((tab) => (
+        <Link aria-current={tab.key === active ? "page" : undefined} href={tab.href} key={tab.key}>
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export interface PublicationCollectionPageProps {
   eyebrow: string;
   title: string;
@@ -35,7 +59,7 @@ export function PublicationCollectionPage({
   showTypeFilter = false,
   showAttributionFilter = true,
 }: PublicationCollectionPageProps) {
-  const filtered = Boolean(query.q || query.year || query.by || query.type);
+  const filtered = Boolean(query.q || query.year || query.by || query.advisor || query.type);
 
   return (
     <main className={styles.collectionPage}>
@@ -53,29 +77,7 @@ export function PublicationCollectionPage({
             </div>
             <p className={styles.collectionIntro}>{introduction}</p>
           </div>
-          <nav className={styles.collectionTabs} aria-label="Publication collections">
-            <Link aria-current={!activeType ? "page" : undefined} href="/reports">
-              All reports
-            </Link>
-            <Link
-              aria-current={activeType === "strategic" ? "page" : undefined}
-              href="/reports/strategic"
-            >
-              Strategic
-            </Link>
-            <Link
-              aria-current={activeType === "legal" ? "page" : undefined}
-              href="/reports/legal"
-            >
-              Legal
-            </Link>
-            <Link
-              aria-current={activeType === "markets" ? "page" : undefined}
-              href="/markets"
-            >
-              Markets
-            </Link>
-          </nav>
+          <PublicationCollectionTabs active={activeType ?? "all"} />
         </div>
       </section>
 

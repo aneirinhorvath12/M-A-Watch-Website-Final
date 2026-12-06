@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 const navigation = [
   { href: "/", label: "Home" },
   { href: "/apply", label: "Apply" },
+  { href: "/training", label: "Training" },
   { href: "/team", label: "Team" },
   { href: "/info", label: "Info" },
 ];
@@ -27,6 +28,11 @@ const reportNavigation = [
     href: "/markets",
     label: "Markets",
     description: "Newsletters across global markets",
+  },
+  {
+    href: "/reports/industry",
+    label: "Industry Watch",
+    description: "All research grouped by industry",
   },
 ];
 

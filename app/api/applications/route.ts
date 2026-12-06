@@ -22,8 +22,14 @@ import {
 } from "@/lib/recruitment-policy";
 import { currentRecruitmentIntakeReadiness } from "@/lib/recruitment-runtime";
 import { getPublishedSiteContact } from "@/lib/public-content";
-
-const DIVISIONS = new Set(["law", "finance", "markets"]);
+import {
+  formatDivisions,
+  INDUSTRY_RANKING_ERROR,
+  MAX_TEAM_LEAD_PREFERENCE_LENGTH,
+  parseDivisions,
+  parseIndustryRanking,
+  parseYearsToGraduation,
+} from "@/lib/application-options";
 
 type ApplicationSettingsSnapshot = {
   open: number;
@@ -84,7 +90,21 @@ export async function POST(request: Request) {
   const name = cleanPlainText(form.get("name"), 120);
   const university = cleanPlainText(form.get("university"), 180);
   const email = normaliseEmail(cleanPlainText(form.get("email"), 254));
-  const division = cleanPlainText(form.get("division"), 20).toLowerCase();
+  // `division` is the single-choice field of the previous form; accept it from
+  // pages loaded before this release.
+  const divisions = parseDivisions([
+    ...form.getAll("divisions").map((value) => cleanPlainText(value, 20)),
+    cleanPlainText(form.get("division"), 20),
+  ]);
+  const division = divisions[0];
+  const yearsToGraduation = parseYearsToGraduation(cleanPlainText(form.get("yearsToGraduation"), 4));
+  const appliesToFinance = divisions.includes("finance");
+  const industryPreferences = appliesToFinance
+    ? parseIndustryRanking((field) => cleanPlainText(form.get(field), 4))
+    : [];
+  const teamLeadPreference = appliesToFinance
+    ? cleanPlainText(form.get("teamLeadPreference"), MAX_TEAM_LEAD_PREFERENCE_LENGTH) || null
+    : null;
   const consent = form.get("privacyConsent");
   const cv = form.get("cv");
   const submissionKey = cleanPlainText(form.get("submissionKey"), 100) || crypto.randomUUID();
@@ -93,12 +113,16 @@ export async function POST(request: Request) {
   if (name.length < 2) errors.name = "Enter your full name.";
   if (university.length < 2) errors.university = "Enter your university.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
-  if (!DIVISIONS.has(division)) errors.division = "Select Law, Finance or Markets.";
+  if (!division) errors.divisions = "Select at least one division.";
+  if (yearsToGraduation === null) {
+    errors.yearsToGraduation = "Select how many years you have until graduation.";
+  }
+  if (!industryPreferences) errors.industryRanking = INDUSTRY_RANKING_ERROR;
   if (consent !== "on" && consent !== "true") {
     errors.privacyConsent = "You must acknowledge the privacy notice.";
   }
   if (!(cv instanceof File)) errors.cv = "Attach your CV as a PDF.";
-  if (Object.keys(errors).length) {
+  if (Object.keys(errors).length || !division || yearsToGraduation === null || !industryPreferences) {
     return Response.json({ error: "Check the highlighted fields.", fields: errors }, { status: 422 });
   }
 
@@ -150,7 +174,8 @@ export async function POST(request: Request) {
       to: [email],
       data: {
         name,
-        division,
+        division: formatDivisions(divisions),
+        divisionNoun: divisions.length > 1 ? "divisions" : "division",
         applicationId: id,
         contactEmail: contact.email,
       },
@@ -163,7 +188,7 @@ export async function POST(request: Request) {
             data: {
               name,
               university,
-              division,
+              division: formatDivisions(divisions),
               applicationId: id,
               applicationPath: `/admin/applicants/${id}`,
               submittedAt: new Date(now).toISOString(),
@@ -188,8 +213,9 @@ export async function POST(request: Request) {
           `INSERT INTO applicants
            (id, submission_key, name, university, email, division, cv_key, cv_filename,
             cv_size, status, privacy_acknowledged_at, privacy_policy_version, source,
-            campaign, submitted_at, retention_expires_at, updated_at)
-           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?
+            campaign, submitted_at, retention_expires_at, updated_at, divisions,
+            years_to_graduation, industry_preferences, team_lead_preference)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
            ${settingsGuard}`,
         )
         .bind(
@@ -209,6 +235,10 @@ export async function POST(request: Request) {
           now,
           retentionExpiresAt,
           now,
+          JSON.stringify(divisions),
+          yearsToGraduation,
+          JSON.stringify(industryPreferences),
+          teamLeadPreference,
           ...guardBindings,
         ),
       database()
@@ -270,7 +300,7 @@ export async function POST(request: Request) {
         .bind(
           createId("audit"),
           id,
-          JSON.stringify({ division, duplicateEmailCheck: true }),
+          JSON.stringify({ division, divisions, duplicateEmailCheck: true }),
           now,
           id,
           ...guardBindings,

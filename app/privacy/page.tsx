@@ -20,7 +20,7 @@ export default async function PrivacyPage() {
     <PolicyLayout
       eyebrow="Policies"
       title="Privacy notice"
-      updated={`5 August 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
+      updated={`1 December 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
       introduction="This notice explains what information M&A Watch collects through this website, why we use it and the choices available to you."
       sections={[
         {
@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
         },
         {
           title: "Information we collect",
-          content: <><p>When you apply, we collect your name, university, email address, selected division, CV, privacy acknowledgement and submission time. We may also record limited technical information needed for security, fraud prevention and reliable operation.</p><p>If you contact us, we use the information in your message to respond. We do not ask applicants to create public accounts.</p></>,
+          content: <><p>When you apply, we collect your name, university, email address, the divisions you apply to, how many years you have until graduation, CV, privacy acknowledgement and submission time. If you apply to Finance, we also collect your ranked industry preferences and any team lead preference you give. We may also record limited technical information needed for security, fraud prevention and reliable operation.</p><p>If you contact us, we use the information in your message to respond. We do not ask applicants to create public accounts.</p></>,
         },
         {
           title: "How we use your information",

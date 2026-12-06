@@ -1,6 +1,7 @@
 import { BrandValues, MissionVision } from "@/components/site/brand-elements";
 import Image from "next/image";
 import Link from "next/link";
+import { InfoOverview } from "@/components/site/info-overview";
 import { PageIntro } from "@/components/site/page-intro";
 import type { InfoContentBlock, InfoPageContent } from "@/lib/site-content";
 
@@ -92,6 +93,8 @@ export function InfoPageContentView({
       <PageIntro eyebrow={content.eyebrow} title={content.title} tone="dark">
         <p>{content.introduction}</p>
       </PageIntro>
+
+      <InfoOverview />
 
       <section className="info-managed section-pad" aria-label="About M&A Watch">
         <div className="site-shell info-managed__flow">

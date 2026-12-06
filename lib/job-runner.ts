@@ -2041,7 +2041,7 @@ function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string) {
   const templates = {
     "applicant-confirmation": {
       subject: "We received your M&A Watch application",
-      text: `Hello ${job.data.name},\n\nThank you for applying to M&A Watch's ${division} division. We have received your application. This confirmation does not imply acceptance.\n\nQuestions? Contact ${job.data.contactEmail ?? "hello@mawatch.org"}.`,
+      text: `Hello ${job.data.name},\n\nThank you for applying to M&A Watch's ${division} ${job.data.divisionNoun === "divisions" ? "divisions" : "division"}. We have received your application. This confirmation does not imply acceptance.\n\nQuestions? Contact ${job.data.contactEmail ?? "hello@mawatch.org"}.`,
     },
     "new-application-admin": {
       subject: `New ${division} application — ${job.data.name}`,

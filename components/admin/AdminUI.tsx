@@ -1,3 +1,4 @@
+import { INDUSTRIES } from "@/lib/publications/industries";
 import styles from "./admin.module.css";
 
 export function PageHeader({
@@ -72,3 +73,15 @@ export function StatCard({ label, value, note }: { label: string; value: string 
 }
 
 export { styles as adminStyles };
+
+/** Industry Watch classification picker shared by the publication forms. */
+export function IndustrySelect({ id, defaultValue = "" }: { id: string; defaultValue?: string }) {
+  return (
+    <select className={styles.select} id={id} name="industry" defaultValue={defaultValue}>
+      <option value="">Not classified</option>
+      {INDUSTRIES.map((industry) => (
+        <option key={industry.slug} value={industry.slug}>{industry.label}</option>
+      ))}
+    </select>
+  );
+}

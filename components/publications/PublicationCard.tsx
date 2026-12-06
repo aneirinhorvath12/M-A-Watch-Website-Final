@@ -17,7 +17,15 @@ function initials(title: string): string {
     .join("");
 }
 
-export function PublicationCard({ publication }: { publication: Publication }) {
+export function PublicationCard({
+  publication,
+  headingLevel = 2,
+}: {
+  publication: Publication;
+  /** Use 3 when cards sit beneath a section heading. */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const href = getPublicationHref(publication);
   const attribution = publication.authors.length
     ? publication.authors.join(", ")
@@ -58,9 +66,9 @@ export function PublicationCard({ publication }: { publication: Publication }) {
             {formatPublicationDate(publication.publicationDate)}
           </time>
         </div>
-        <h2 className={styles.cardTitle}>
+        <Heading className={styles.cardTitle}>
           <Link href={href}>{publication.title}</Link>
-        </h2>
+        </Heading>
         <p className={styles.cardSummary}>{publication.summary}</p>
         {attribution ? (
           <p className={styles.cardAttribution}>

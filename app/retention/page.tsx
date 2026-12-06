@@ -20,12 +20,12 @@ export default async function RetentionPage() {
     <PolicyLayout
       eyebrow="Policies"
       title="Recruitment data retention policy"
-      updated={`5 August 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
+      updated={`1 December 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
       introduction={`M&A Watch makes applicant information available for recruitment for up to ${APPLICANT_RETENTION_DAYS} days from submission. It becomes inaccessible at that deadline and is permanently removed by the next successful maintenance cycle, or earlier where an approved deletion request applies.`}
       sections={[
         {
           title: "Records covered",
-          content: <><p>This policy covers an applicant&apos;s name, university, email address, selected division, CV, internal recruitment notes and status history. It also covers queued transactional emails containing applicant information.</p><p>It does not cover anonymous aggregate analytics, which contains no applicant identifiers or application values.</p></>,
+          content: <><p>This policy covers an applicant&apos;s name, university, email address, the divisions they apply to, years until graduation, any Finance industry and team lead preferences, CV, internal recruitment notes and status history. It also covers queued transactional emails containing applicant information.</p><p>It does not cover anonymous aggregate analytics, which contains no applicant identifiers or application values.</p></>,
         },
         {
           title: "Retention period",

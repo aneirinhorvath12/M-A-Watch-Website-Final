@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { PageHeader, adminStyles as styles } from "@/components/admin/AdminUI";
+import { IndustrySelect, PageHeader, adminStyles as styles } from "@/components/admin/AdminUI";
 import { requireAdmin } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
@@ -51,13 +51,23 @@ export default async function NewPublicationPage() {
                 <label className={styles.label} htmlFor="summary">Summary</label>
                 <textarea className={styles.textarea} id="summary" name="summary" maxLength={1200} />
               </div>
-              <div className={styles.fieldHalf}>
+              <div className={styles.fieldThird}>
                 <label className={styles.label} htmlFor="authors">Authors</label>
                 <input className={styles.input} id="authors" name="authors" placeholder="Separate names with commas" />
               </div>
-              <div className={styles.fieldHalf}>
+              <div className={styles.fieldThird}>
                 <label className={styles.label} htmlFor="chapter">Chapter or team</label>
                 <input className={styles.input} id="chapter" name="chapter" maxLength={180} />
+              </div>
+              <div className={styles.fieldThird}>
+                <label className={styles.label} htmlFor="industry">Industry</label>
+                <IndustrySelect id="industry" />
+                <span className={styles.hint}>Groups the report on Industry Watch.</span>
+              </div>
+              <div className={styles.fieldWide}>
+                <label className={styles.label} htmlFor="advisors">Advisors</label>
+                <input className={styles.input} id="advisors" name="advisors" maxLength={2000} placeholder="Separate firms with commas" />
+                <span className={styles.hint}>Banks, law firms and other advisers on the deal. Use the same spelling each time so the Advisor filter groups reports together.</span>
               </div>
               <div className={styles.fieldWide}>
                 <label className={styles.checkboxRow}><input type="checkbox" name="featured" /> Mark as featured when published</label>

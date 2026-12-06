@@ -1,6 +1,13 @@
 import { authorizeAdminRequest } from "@/lib/admin-api";
 import { listApplicants } from "@/lib/admin-data";
 import { writeAudit } from "@/lib/audit";
+import {
+  financeIndustryLabel,
+  formatDivisions,
+  storedDivisions,
+  storedIndustryPreferences,
+  yearsToGraduationLabel,
+} from "@/lib/application-options";
 
 export const dynamic = "force-dynamic";
 
@@ -26,13 +33,19 @@ export async function GET(request: Request) {
     limit: 500,
   };
   const applicants = await listApplicants(filters);
-  const header = ["Application ID", "Name", "University", "Email", "Division", "Status", "Submitted at", "Privacy version", "Possible duplicate"];
+  const header = [
+    "Application ID", "Name", "University", "Email", "Divisions", "Years until graduation",
+    "Industry preferences", "Team lead preference", "Status", "Submitted at", "Privacy version", "Possible duplicate",
+  ];
   const rows = applicants.map((item) => [
     item.id,
     item.name,
     item.university,
     item.email,
-    item.division,
+    formatDivisions(storedDivisions(item.divisions, item.division)),
+    item.years_to_graduation === null || item.years_to_graduation === undefined ? "" : yearsToGraduationLabel(item.years_to_graduation),
+    storedIndustryPreferences(item.industry_preferences).map((slug, index) => `${index + 1}. ${financeIndustryLabel(slug)}`).join("; "),
+    item.team_lead_preference ?? "",
     item.status,
     new Date(item.submitted_at).toISOString(),
     item.privacy_policy_version,

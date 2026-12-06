@@ -54,6 +54,8 @@ export type PublicationAdminRow = {
   scheduled_at: number | null;
   authors: string;
   chapter: string | null;
+  industry: string | null;
+  advisors: string;
   cover_image_key: string | null;
   source_pdf_key: string | null;
   web_body: string;
@@ -89,6 +91,12 @@ export type ApplicantAdminRow = {
   university: string;
   email: string;
   division: "law" | "finance" | "markets";
+  /** JSON array of every division applied to; "[]" on records before multi-division intake. */
+  divisions: string;
+  years_to_graduation: number | null;
+  /** Finance applicants: JSON array of industry slugs in preference order. */
+  industry_preferences: string;
+  team_lead_preference: string | null;
   status: ApplicantStatus;
   cv_filename: string;
   cv_size: number;
@@ -153,8 +161,11 @@ export async function listApplicants(filters: ApplicantListFilters): Promise<App
     bindings.push(filters.status);
   }
   if (filters.division && ["law", "finance", "markets"].includes(filters.division)) {
-    conditions.push("a.division = ?");
-    bindings.push(filters.division);
+    // Matches any division applied to; older records only have `division`.
+    conditions.push(
+      "(a.division = ? OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(a.divisions) THEN a.divisions ELSE '[]' END) WHERE json_each.value = ?))",
+    );
+    bindings.push(filters.division, filters.division);
   }
   if (filters.from) {
     const from = Date.parse(`${filters.from}T00:00:00.000Z`);

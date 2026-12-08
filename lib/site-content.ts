@@ -171,7 +171,7 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   research: {
     eyebrow: "02 / Our work",
     title: "Three lenses. One market.",
-    introduction: "Read a transaction from the commercial, legal and market perspectives that determine its outcome.",
+    introduction: "Read a transaction from the financial, legal and market perspectives that determine its outcome.",
     areas: [
       {
         number: "01",
@@ -185,7 +185,7 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
         number: "02",
         title: "Legal",
         label: "Law and regulation",
-        body: "Clear examinations of the cases, rules and regulatory decisions that determine how landmark deals get done.",
+        body: "Legal & commercial analysis of the regulatory burdens and contractual risk allocation in key transactions across sectors.",
         href: "/reports/legal",
         linkLabel: "Explore legal reports",
       },

@@ -130,7 +130,7 @@ export const DEFAULT_HOMEPAGE_HERO: BasicPageContent = {
 
 export const DEFAULT_HOMEPAGE_OVERVIEW: BasicPageContent = {
   title: "We help students learn how deals work by researching and writing about real ones.",
-  body: "Each report explains what happened in a deal, why the companies involved went ahead with it and what it meant for them and their industry. We write so that anyone interested in a deal can follow the analysis, whether or not they work in finance or law.",
+  body: "Each report looks at a deal: why the companies involved wanted it, how it was put together and what it means for them and their industry. We write so that anyone interested in a deal can follow the analysis, whether or not they work in finance or law.",
   ctaLabel: "More about M&A Watch",
   ctaHref: "/info",
 };
@@ -153,7 +153,7 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
     readPublicationLabel: "Read the publication",
     lensLabel: "Type",
     publishedLabel: "Published",
-    chapterLabel: "Chapter",
+    chapterLabel: "Team",
     defaultChapter: "M&A Watch",
     ruleLabels: ["Strategy", "Regulation", "Valuation", "Execution"],
   },
@@ -177,7 +177,7 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
         number: "01",
         title: "Strategic",
         label: "Deal reports",
-        body: "Analysis of why a deal was done, how it was valued and how it was carried out.",
+        body: "Analysis of why a deal is being done, how it is valued and how it is structured.",
         href: "/reports/strategic",
         linkLabel: "Explore strategic reports",
       },
@@ -200,14 +200,13 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
     ],
   },
   impact: {
-    eyebrow: "04 / Our network",
+    eyebrow: "04 / Our team",
     title: "M&A Watch in numbers",
-    body: "M&A Watch has chapters at several universities. Members work on reports together and learn from each other.",
+    body: "M&A Watch was founded and is run by students. Our analysts work in teams on each report and learn from each other.",
     ctaLabel: "Meet the team",
     ctaHref: "/team",
     stats: [
       { value: "19", label: "Published reports" },
-      { value: "6+", label: "University chapters" },
       { value: "20+", label: "Student analysts" },
       { value: "3", label: "Research divisions" },
     ],
@@ -244,16 +243,7 @@ export const DEFAULT_INFO_PAGE: InfoPageContent = {
     },
     {
       type: "paragraph",
-      text: "Members research a transaction, look at whether the original reasons for it held up and explain how the law, market conditions and execution affected the outcome. It is a practical complement to what students learn on their courses.",
-    },
-    {
-      type: "heading",
-      level: 2,
-      text: "Our aim",
-    },
-    {
-      type: "paragraph",
-      text: "We want students to learn by doing: researching significant transactions and writing about them clearly enough that anyone can follow.",
+      text: "Members research a deal, work out why it is happening and explain how strategy, law and market conditions affect it. It is a practical complement to what students learn on their courses.",
     },
     {
       type: "heading",
@@ -262,7 +252,7 @@ export const DEFAULT_INFO_PAGE: InfoPageContent = {
     },
     {
       type: "paragraph",
-      text: "Each report starts with a question about a deal. The team gathers the evidence, editors review the argument and the finished report is published on this site.",
+      text: "Each report is written by a team of analysts working on one deal to a deadline. They split the research between them, write the report together and publish it on this site.",
     },
     {
       type: "cta",
@@ -494,8 +484,8 @@ function validateHomepageEditorial(input: Record<string, unknown>): HomepageEdit
       readPublicationLabel: requiredText(hero.readPublicationLabel, "Publication link label", 100),
       lensLabel: requiredText(hero.lensLabel, "Lens fact label", 40),
       publishedLabel: requiredText(hero.publishedLabel, "Published fact label", 40),
-      chapterLabel: requiredText(hero.chapterLabel, "Chapter fact label", 40),
-      defaultChapter: requiredText(hero.defaultChapter, "Default chapter label", 80),
+      chapterLabel: requiredText(hero.chapterLabel, "Team fact label", 40),
+      defaultChapter: requiredText(hero.defaultChapter, "Default team label", 80),
       ruleLabels: ruleLabels.map((item, index) => requiredText(item, `Hero rule label ${index + 1}`, 40)),
     },
     purpose: {

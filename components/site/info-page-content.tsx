@@ -1,4 +1,3 @@
-import { BrandValues, MissionVision } from "@/components/site/brand-elements";
 import Image from "next/image";
 import Link from "next/link";
 import { InfoOverview } from "@/components/site/info-overview";
@@ -103,9 +102,6 @@ export function InfoPageContentView({
           ))}
         </div>
       </section>
-
-      <MissionVision />
-      <BrandValues />
     </main>
   );
 }

@@ -394,6 +394,23 @@ test("D1-backed public pages render fresh published content on the next request"
   }
 });
 
+test("server-renders the team by seniority and the home page without chapters", async () => {
+  const team = await render("/team");
+  assert.equal(team.status, 200);
+  const teamHtml = await team.text();
+  const sections = [...teamHtml.matchAll(/<h2 id="team-group-\d+">([^<]+)<\/h2>/g)].map((match) => match[1]);
+  assert.deepEqual(sections, ["Founding members", "Managing Director", "Senior Vice Presidents", "Vice Presidents"]);
+  assert.match(teamHtml, /Aneirin Horvath/);
+  assert.match(teamHtml, /Senior Vice President Markets/);
+  assert.match(teamHtml, /href="https:\/\/www\.linkedin\.com\/in\/drasti-v\/"/);
+  assert.doesNotMatch(teamHtml, /Portrait placeholder|team-card__portrait|placeholder content/i);
+
+  const homeHtml = await (await render()).text();
+  assert.match(homeHtml, /Every report is a team project/);
+  assert.doesNotMatch(homeHtml, /University chapters|chapters at/i);
+  assert.doesNotMatch(homeHtml, /brand-values__icon/);
+});
+
 test("D1-backed team photographs reach the public page with their approved alternative text", async () => {
   const store = {
     content: {},

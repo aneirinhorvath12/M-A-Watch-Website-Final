@@ -86,7 +86,17 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const training = await render("/training");
   assert.equal(training.status, 200);
   const trainingHtml = await training.text();
-  assert.match(trainingHtml, /most impressive candidates may be selected to join the banker(?:&#x27;|&apos;|')s firm/i);
+  assert.match(trainingHtml, /<h1>Investment banking training<\/h1>/);
+  assert.match(trainingHtml, /separate from joining M&amp;A Watch/);
+  // Until a checkout link is set, both buy buttons are placeholders that cannot be clicked.
+  const buyButtons = [...trainingHtml.matchAll(/<(a|button)[^>]*class="[^"]*training-buy[^"]*"[^>]*>/g)];
+  assert.equal(buyButtons.length, 2);
+  for (const [tag, element] of buyButtons) {
+    assert.equal(element, "button");
+    assert.match(tag, /\sdisabled=""/);
+  }
+  assert.match(trainingHtml, /Price: (?:<!-- -->)?To be confirmed/);
+  assert.doesNotMatch(trainingHtml, /selected to join the banker|Apply to join M&amp;A Watch/i);
   assert.match(trainingHtml, /<a[^>]*class="primary-nav__link"[^>]*aria-current="page"[^>]*>Training<\/a>/);
 
   const advised = await (await render("/reports?advisor=Sample%20Advisory%20Group")).text();

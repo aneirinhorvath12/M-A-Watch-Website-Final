@@ -5,11 +5,12 @@ import { PageIntro } from "@/components/site/page-intro";
 export const metadata: Metadata = {
   title: "Investment banking training",
   description:
-    "Paid investment banking training run by a former M&A Watch member who now works as an investment banker. It is separate from joining M&A Watch.",
+    "Paid investment banking training run by a former M&A Watch member who now works as an investment banker. The participants who impress him most may be offered an insight day at his firm.",
   alternates: { canonical: "/training" },
   openGraph: {
     title: "Investment banking training | M&A Watch",
-    description: "Paid investment banking training run by a former M&A Watch member who now works as an investment banker.",
+    description:
+      "Investment banking training from a former M&A Watch member, with the chance of an insight day at his firm.",
     type: "website",
     url: "/training",
   },
@@ -31,27 +32,27 @@ const TRAINING_BOOKING: { price: string | null; checkoutUrl: string | null } = {
 
 const TOPICS = [
   {
-    title: "The deal process",
-    body: "How a buy-side or sell-side mandate runs from origination and due diligence through bids, negotiation and close.",
+    title: "Accounting",
+    body: "How the income statement, balance sheet and cash flow statement work and how they link together.",
   },
   {
-    title: "Valuation in practice",
-    body: "Trading comparables, precedent transactions and DCF, and how bankers judge which numbers to trust.",
+    title: "Valuation",
+    body: "The main ways banks value a company, including comparable companies, precedent transactions and DCF.",
   },
   {
-    title: "The strategic case",
-    body: "Synergies, accretion and dilution, and how a board decides whether a transaction is worth doing.",
+    title: "Financial modelling",
+    body: "Building a model to forecast a company's performance and test how changes in assumptions affect it.",
   },
   {
-    title: "Live case study",
-    body: "Work through a real transaction with the banker and explain the reasoning behind your view.",
+    title: "Mergers and acquisitions",
+    body: "How deals are structured and financed, and how to judge whether a deal makes sense for the buyer.",
   },
 ];
 
 const BEFORE_YOU_BOOK = [
   {
     title: "Who runs it",
-    body: "An investment banker who used to be a member of M&A Watch. They run and charge for the training, and M&A Watch receives a share of each fee.",
+    body: "An investment banker who used to be a member of M&A Watch. He runs and charges for the training, and M&A Watch receives a share of each fee.",
   },
   {
     title: "Who can take part",
@@ -84,14 +85,11 @@ function BuyTrainingButton() {
 export default function TrainingPage() {
   return (
     <main className="training-page">
-      <PageIntro
-        eyebrow="Training"
-        title="Investment banking training"
-        tone="dark"
-      >
+      <PageIntro eyebrow="Training" title="Investment banking training" tone="dark">
         <p>
-          Paid training in investment banking, run by a former M&amp;A Watch member who now works as an investment
-          banker. It is separate from joining M&amp;A Watch, and you don&apos;t need to be a member to take part.
+          Training in the core skills of investment banking, run by a former M&amp;A Watch member who now works as an
+          investment banker. The participants who impress him most may be offered an exclusive insight day at his
+          firm.
         </p>
         <div className="training-purchase">
           <BuyTrainingButton />
@@ -99,18 +97,23 @@ export default function TrainingPage() {
         </div>
       </PageIntro>
 
-      <section className="training-overview section-pad" aria-labelledby="training-session-title">
+      <section className="training-overview section-pad" aria-labelledby="training-offer-title">
         <div className="site-shell training-overview__grid">
-          <p className="section-index">01 / The training</p>
+          <p className="section-index">01 / Why take it</p>
           <div>
-            <h2 id="training-session-title">What the training involves</h2>
+            <h2 id="training-offer-title">An insight day at the banker&apos;s firm</h2>
             <p>
-              The banker explains how a transaction comes together, from the first strategic discussions to the final
-              negotiation, and you work through each stage with them.
+              The banker will be looking out for strong candidates during the training. The participants who impress
+              him most may be offered an exclusive insight day at his firm. An insight day lets you see how the firm
+              works and meet the people there, and it could lead to a referral.
             </p>
             <p>
-              The training is live, and you can ask questions throughout. By the end you should have a clear idea of
-              the work analysts do on a deal team and the standard expected of them.
+              Whether or not you are offered one, you learn the technical skills that banks expect from new analysts,
+              from someone who works in the industry.
+            </p>
+            <p className="training-note">
+              Insight days are offered at the banker&apos;s and the firm&apos;s discretion. Buying the training does
+              not guarantee an insight day, a referral or a role.
             </p>
           </div>
         </div>
@@ -131,6 +134,7 @@ export default function TrainingPage() {
               </li>
             ))}
           </ul>
+          <p className="training-topics__note">The full content will be confirmed when bookings open.</p>
         </div>
       </section>
 

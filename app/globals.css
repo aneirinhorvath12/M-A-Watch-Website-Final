@@ -3230,6 +3230,19 @@ input[type="file"] {
   color: var(--color-midnight);
 }
 
+.training-overview p.training-note {
+  margin-top: 1.5rem;
+  color: var(--color-dark-grey);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.training-topics__note {
+  margin: 1.5rem 0 0;
+  color: var(--color-dark-grey);
+  font-size: 0.9rem;
+}
+
 .training-selection .text-link {
   margin-top: 0.4rem;
   color: var(--color-midnight);

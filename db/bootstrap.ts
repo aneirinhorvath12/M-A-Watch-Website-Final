@@ -53,7 +53,7 @@ async function verifyMigratedSchemaAndSeed(): Promise<void> {
        VALUES (1, 0, ?, ?, '[]', ?, ?, ?)`,
     )
     .bind(
-      "Join M&A Watch and contribute to student-led analysis of landmark transactions.",
+      "Join students from several universities who research and write about mergers and acquisitions. You will learn how deals work and contribute to the reports we publish.",
       "Applications are currently closed. Please follow our channels for the next recruitment window.",
       CURRENT_APPLICATION_PRIVACY_VERSION,
       APPLICANT_RETENTION_DAYS,

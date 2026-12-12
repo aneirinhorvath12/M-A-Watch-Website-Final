@@ -56,8 +56,8 @@ test("server-renders the branded home page", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>Student-led deal intelligence \| M&amp;A Watch<\/title>/i);
-  assert.match(html, /The deals that shape markets/i);
+  assert.match(html, /<title>Student-led M&amp;A research \| M&amp;A Watch<\/title>/i);
+  assert.match(html, /Reports on major deals, written by university students/i);
   assert.match(html, /Explore our research/i);
   assert.match(html, /src="\/brand\/logo-black-mark-96\.png"/i);
   assert.match(html, /src="\/brand\/logo-white-mark-96\.png"/i);
@@ -75,7 +75,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const industry = await render("/reports/industry");
   assert.equal(industry.status, 200);
   const industryHtml = await industry.text();
-  assert.match(industryHtml, /<h1>Every deal, read by industry\.<\/h1>/);
+  assert.match(industryHtml, /<h1>Reports grouped by industry<\/h1>/);
   assert.match(industryHtml, /id="industry-technology"/);
   assert.match(industryHtml, /id="industry-cross-sector"/);
   assert.doesNotMatch(industryHtml, /European infrastructure transactions: autumn outlook/i);

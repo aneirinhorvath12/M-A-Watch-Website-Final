@@ -36,19 +36,19 @@ const TOPICS = [
 
 const STEPS = [
   {
-    title: "Secure your place",
-    body: "Watch this page and our channels for the next session date.",
+    title: "Look out for the date",
+    body: "We will announce the next session on this page and on our social media.",
   },
   {
-    title: "Learn live",
-    body: "Join the session and work through the material with the banker in real time.",
+    title: "Attend the session",
+    body: "Join the session and work through the material with the banker.",
   },
   {
-    title: "Make your case",
-    body: "Contribute to the live case study: ask sharp questions and back your reasoning.",
+    title: "Take part in the case study",
+    body: "Ask questions and explain your reasoning during the live case study.",
   },
   {
-    title: "Be selected",
+    title: "Selection",
     body: "The most impressive candidates may be selected to join the banker's firm.",
   },
 ];
@@ -58,14 +58,13 @@ export default function TrainingPage() {
     <main className="training-page">
       <PageIntro
         eyebrow="Training"
-        title="Learn the deal from someone who closes them."
+        title="Live training with an investment banker"
         tone="dark"
         aside={<span className="status-pill"><span aria-hidden="true" /> Next session: date to be announced</span>}
       >
         <p>
-          M&amp;A Watch runs a dedicated live training session led by a practising investment banker. It is a chance
-          to see how real transactions are run, test yourself on a live case and put your thinking in front of a
-          professional.
+          M&amp;A Watch runs a live training session led by a practising investment banker. You will learn how
+          transactions are run and work through a case study with them.
         </p>
       </PageIntro>
 
@@ -73,15 +72,14 @@ export default function TrainingPage() {
         <div className="site-shell training-overview__grid">
           <p className="section-index">01 / The session</p>
           <div>
-            <h2 id="training-session-title">A live session with a practising investment banker.</h2>
+            <h2 id="training-session-title">What the session involves</h2>
             <p>
-              This is a working session, not a pre-recorded lecture. The banker walks through how a transaction is put
-              together, from the first strategic question to the final negotiation, and works through it with you in
-              real time.
+              The session is live and interactive. The banker explains how a transaction comes together, from the
+              first strategic discussions to the final negotiation, and you work through each stage with them.
             </p>
             <p>
-              You will hear how live deals are run, ask the questions textbooks leave out and see the standard of
-              thinking expected on a deal team.
+              You can ask questions throughout, and you will get a clear idea of the standard expected of analysts on
+              a deal team.
             </p>
           </div>
         </div>
@@ -89,8 +87,8 @@ export default function TrainingPage() {
 
       <section className="training-topics section-pad" aria-labelledby="training-topics-title">
         <div className="site-shell">
-          <p className="section-index">02 / What we cover</p>
-          <h2 id="training-topics-title">Built around how deals are really done.</h2>
+          <p className="section-index">02 / Topics</p>
+          <h2 id="training-topics-title">What the session covers</h2>
           <ul className="training-topics__grid">
             {TOPICS.map((topic, index) => (
               <li className="training-topics__card" key={topic.title}>
@@ -109,10 +107,11 @@ export default function TrainingPage() {
         <div className="site-shell training-selection__grid">
           <div>
             <p className="section-index">03 / Selection</p>
-            <h2 id="training-selection-title">Stand out, and you could be selected to join the firm.</h2>
+            <h2 id="training-selection-title">How selection works</h2>
             <p>
-              The banker leading the session will be looking at how participants think, question and communicate. The
-              most impressive candidates may be selected to join the banker&apos;s firm.
+              The banker will pay attention to how participants work through problems, the questions they ask and how
+              they explain their reasoning. The most impressive candidates may be selected to join the banker&apos;s
+              firm.
             </p>
             <p className="training-selection__note">
               Selection is made by the firm at its discretion. Taking part does not guarantee an offer or a role.
@@ -134,7 +133,7 @@ export default function TrainingPage() {
       <section className="inline-cta">
         <div className="site-shell inline-cta__grid">
           <p className="eyebrow eyebrow--light">Next session: date to be announced</p>
-          <h2>Be in the room for the next session.</h2>
+          <h2>Interested in the next session?</h2>
           <Link className="button button--light" href="/apply">Apply to join M&amp;A Watch <span aria-hidden="true">→</span></Link>
         </div>
       </section>

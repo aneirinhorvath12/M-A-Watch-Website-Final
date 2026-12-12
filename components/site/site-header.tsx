@@ -74,11 +74,11 @@ export function SiteHeader({
       <header className="site-header">
         <div className="site-notice">
           <div className="site-shell site-notice__inner">
-            <span>Student-led insights into history&apos;s most impactful deals</span>
+            <span>Independent, student-led M&amp;A research</span>
             <Link href="/apply" onClick={closeMenu}>
               <span>
                 {applicationsOpen === null
-                  ? "View application information"
+                  ? "How to apply"
                   : applicationsOpen
                     ? "2026 applications open"
                     : "Applications currently closed"}

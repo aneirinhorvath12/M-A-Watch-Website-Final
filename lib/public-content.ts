@@ -152,7 +152,7 @@ async function loadPublicApplicationSettings(): Promise<PublicApplicationSetting
 export async function getPublicApplicationSettings(): Promise<PublicApplicationSettings> {
   const fallback = {
     open: false,
-    introduction: "Join an ambitious inter-university network, develop practical commercial judgement and help publish research that other students can use.",
+    introduction: "Join students from several universities who research and write about mergers and acquisitions. You will learn how deals work and contribute to the reports we publish.",
     closedMessage: "Applications are currently closed. Please follow our channels for the next recruitment window.",
     privacyPolicyVersion: CURRENT_APPLICATION_PRIVACY_VERSION,
   };

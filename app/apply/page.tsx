@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Apply",
   description:
-    "Apply to join M&A Watch in Finance, Legal or Markets and contribute to student-led deal intelligence.",
+    "Apply to join the Finance, Legal or Markets division at M&A Watch.",
   alternates: { canonical: "/apply" },
 };
 
@@ -18,7 +18,7 @@ export default async function ApplyPage() {
     <main className="apply-page">
       <PageIntro
         eyebrow="Applications / 2026"
-        title="Your perspective belongs in the room."
+        title="Apply to join M&A Watch"
         tone="dark"
         aside={<span className="status-pill"><span aria-hidden="true" /> {settings.open ? "Applications open" : "Applications closed"}</span>}
       >
@@ -29,10 +29,11 @@ export default async function ApplyPage() {
         <div className="site-shell apply-overview__grid">
           <div className="apply-overview__aside">
             <p className="section-index">Before you begin</p>
-            <h2>One application. Three divisions.</h2>
+            <h2>How to apply</h2>
             <p>
-              Apply to Finance, Legal or Markets, or to all three in one go. We are looking for
-              curiosity, clear thinking and a willingness to improve - not prior deal experience.
+              You can apply to Finance, Legal or Markets, or to all three on the same form. You
+              don&apos;t need any previous deal experience. We are looking for people who are
+              curious, think clearly and want to improve.
             </p>
             <dl>
               <div><dt>Time</dt><dd>About 5 minutes</dd></div>

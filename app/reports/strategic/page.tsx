@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/reports/strategic" },
   openGraph: {
     title: "Strategic Deal Reports | M&A Watch",
-    description: "Rigorous student perspectives on the strategy behind notable transactions.",
+    description: "Student analysis of the strategy and valuation behind major transactions.",
     type: "website",
     url: "/reports/strategic",
   },
@@ -40,10 +40,10 @@ export default async function StrategicReportsPage({
       basePath="/reports/strategic"
       eyebrow="Strategic Deal Reports"
       filters={filters}
-      introduction="We go beyond the headline to examine why a deal makes sense, how it is structured and what must happen for the investment thesis to hold."
+      introduction="Each report looks at why the buyer wanted the deal, how it was valued and financed, and what has to go right for it to pay off."
       query={query}
       result={result}
-      title="The thinking behind the transaction."
+      title="The strategy, valuation and structure of major deals"
     />
   );
 }

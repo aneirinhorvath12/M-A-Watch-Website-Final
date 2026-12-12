@@ -95,7 +95,7 @@ export function BrandValues({ headingLevel = 2 }: { headingLevel?: 2 | 3 }) {
         <div className="brand-values__heading">
           <p className="section-index">Our values and ethos</p>
           <Heading id="brand-values-title" className="brand-values__title">
-            Strength. Integrity. Capability.
+            How we work
           </Heading>
         </div>
         <ul className="brand-values__grid">

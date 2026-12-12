@@ -36,7 +36,7 @@ export function InfoOverview() {
         <div className="info-overview__intro">
           <p className="section-index">Overview</p>
           <div className="info-overview__copy">
-            <h2 id="info-overview-title">Bridging the gap between academic study and real-world dealmaking.</h2>
+            <h2 id="info-overview-title">Who we are</h2>
             <p>
               M&amp;A Watch is a student-founded and student-led organisation dedicated to bridging the gap between
               academic study and real-world dealmaking. Our mission is to provide university students with hands-on

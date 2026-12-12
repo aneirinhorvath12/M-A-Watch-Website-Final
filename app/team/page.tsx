@@ -26,14 +26,14 @@ type TeamMemberView = {
 
 type TeamGroupView = {
   name: string;
-  description: string;
+  description?: string;
   members: TeamMemberView[];
 };
 
 const defaultGroups: TeamGroupView[] = [
   {
     name: "National leadership",
-    description: "Setting our direction and connecting chapters across the network.",
+    description: "Sets the society's direction and works with the chapters at each university.",
     members: [
       { name: "Maya Shah", role: "National President", bio: "Coordinates M&A Watch's national strategy, partnerships and chapter network.", initials: "MS", colour: "blue" },
       { name: "Edward Collins", role: "Chief Operating Officer", bio: "Leads operations and builds the systems that help our student teams do their best work.", initials: "EC", colour: "midnight" },
@@ -41,7 +41,7 @@ const defaultGroups: TeamGroupView[] = [
   },
   {
     name: "Editorial leadership",
-    description: "Maintaining a high bar for clear, careful and useful research.",
+    description: "Leads each research division and reviews reports before they are published.",
     members: [
       { name: "Nadia Okafor", role: "Head of Strategic Reports", bio: "Guides our retrospective deal analysis across valuation, rationale and integration.", initials: "NO", colour: "teal" },
       { name: "Leo Bennett", role: "Head of Legal Reports", bio: "Oversees research into the legal and regulatory questions behind landmark transactions.", initials: "LB", colour: "sky" },
@@ -50,7 +50,7 @@ const defaultGroups: TeamGroupView[] = [
   },
   {
     name: "Community and growth",
-    description: "Making M&A Watch an ambitious and welcoming place to learn.",
+    description: "Looks after partnerships, recruitment and support for members.",
     members: [
       { name: "Daniel Kim", role: "Head of Partnerships", bio: "Develops relationships with universities, societies, alumni and industry partners.", initials: "DK", colour: "charcoal" },
       { name: "Amelia Jones", role: "Head of People", bio: "Supports recruitment, development and collaboration across every division.", initials: "AJ", colour: "light" },
@@ -80,32 +80,27 @@ export default async function TeamPage() {
     liveGroups.set(member.groupName, list);
   });
   const groups: TeamGroupView[] = hasManagedRecords
-    ? Array.from(liveGroups, ([name, members]) => ({
-        name,
-        description: `Members contributing to ${name.toLocaleLowerCase("en-GB")} across the M&A Watch network.`,
-        members,
-      }))
+    ? Array.from(liveGroups, ([name, members]) => ({ name, members }))
     : defaultGroups;
   return (
     <main className="team-page">
-      <PageIntro eyebrow="The people behind the analysis" title="Curious minds. Shared standards.">
+      <PageIntro eyebrow="Team" title="The people who run M&A Watch">
         <p>
-          We are a student-founded, student-led network united by an interest in the
-          transactions that transform companies, industries and markets.
+          M&amp;A Watch was founded and is run by students who are interested in mergers,
+          acquisitions and the markets around them.
         </p>
       </PageIntro>
 
       <section className="team-overview section-pad">
         <div className="site-shell team-overview__grid">
-          <p className="section-index">A national network</p>
+          <p className="section-index">Our members</p>
           <div>
             <p className="display-copy">
-              Different disciplines and universities make the work stronger.
+              Our members study a range of subjects at different universities.
             </p>
             <p>
-              Our team combines financial analysis, legal research and market
-              awareness. Every active member contributes to a culture of integrity,
-              capability and constructive challenge.
+              Between them, they cover financial analysis, legal research and markets, and they
+              review and challenge each other&apos;s work.
             </p>
             {!hasManagedRecords ? (
               <p className="content-note">
@@ -135,7 +130,7 @@ export default async function TeamPage() {
               <p>{String(groupIndex + 1).padStart(2, "0")}</p>
               <div>
                 <h2 id={`team-group-${groupIndex}`}>{group.name}</h2>
-                <p>{group.description}</p>
+                {group.description ? <p>{group.description}</p> : null}
               </div>
             </header>
             <div className="team-grid">
@@ -176,8 +171,8 @@ export default async function TeamPage() {
 
       <section className="inline-cta">
         <div className="site-shell inline-cta__grid">
-          <p className="eyebrow eyebrow--light">Find your place in the network</p>
-          <h2>Bring your perspective to the next report.</h2>
+          <p className="eyebrow eyebrow--light">Join us</p>
+          <h2>Want to write for M&amp;A Watch?</h2>
           <Link className="button button--light" href="/apply">Apply to join <span aria-hidden="true">→</span></Link>
         </div>
       </section>

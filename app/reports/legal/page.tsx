@@ -12,11 +12,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Legal Reports",
   description:
-    "Explore accessible student analysis of the legal frameworks, drafting questions and regulatory issues affecting transactions.",
+    "Student analysis of the legal frameworks, contract terms and regulatory issues that affect M&A transactions.",
   alternates: { canonical: "/reports/legal" },
   openGraph: {
     title: "Legal Reports | M&A Watch",
-    description: "Student-led analysis where transaction strategy meets deal law.",
+    description: "Student analysis of the law and regulation behind M&A transactions.",
     type: "website",
     url: "/reports/legal",
   },
@@ -40,10 +40,10 @@ export default async function LegalReportsPage({
       basePath="/reports/legal"
       eyebrow="Legal Reports"
       filters={filters}
-      introduction="Clear, commercially minded analysis of the legal mechanics, regulatory questions and negotiated choices that determine whether deals get done."
+      introduction="Our legal analysts look at the regulation, contract terms and legal risks that affect whether and how a deal goes ahead."
       query={query}
       result={result}
-      title="Deal law, without the distance."
+      title="The legal and regulatory side of M&A"
     />
   );
 }

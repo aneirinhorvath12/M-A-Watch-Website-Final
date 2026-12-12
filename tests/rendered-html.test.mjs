@@ -56,8 +56,8 @@ test("server-renders the branded home page", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>Student-led deal intelligence \| M&amp;A Watch<\/title>/i);
-  assert.match(html, /The deals that shape markets/i);
+  assert.match(html, /<title>Student-led M&amp;A research \| M&amp;A Watch<\/title>/i);
+  assert.match(html, /Reports on major deals, written by university students/i);
   assert.match(html, /Explore our research/i);
   assert.match(html, /src="\/brand\/logo-black-mark-96\.png"/i);
   assert.match(html, /src="\/brand\/logo-white-mark-96\.png"/i);
@@ -75,7 +75,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const industry = await render("/reports/industry");
   assert.equal(industry.status, 200);
   const industryHtml = await industry.text();
-  assert.match(industryHtml, /<h1>Every deal, read by industry\.<\/h1>/);
+  assert.match(industryHtml, /<h1>Reports grouped by industry<\/h1>/);
   assert.match(industryHtml, /id="industry-technology"/);
   assert.match(industryHtml, /id="industry-cross-sector"/);
   assert.doesNotMatch(industryHtml, /European infrastructure transactions: autumn outlook/i);
@@ -86,7 +86,21 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const training = await render("/training");
   assert.equal(training.status, 200);
   const trainingHtml = await training.text();
-  assert.match(trainingHtml, /most impressive candidates may be selected to join the banker(?:&#x27;|&apos;|')s firm/i);
+  assert.match(trainingHtml, /<h1>Investment banking training<\/h1>/);
+  assert.match(trainingHtml, /separate from joining M&amp;A Watch/);
+  // Until a checkout link is set, both buy buttons are placeholders that cannot be clicked.
+  const buyButtons = [...trainingHtml.matchAll(/<(a|button)[^>]*class="[^"]*training-buy[^"]*"[^>]*>/g)];
+  assert.equal(buyButtons.length, 2);
+  for (const [tag, element] of buyButtons) {
+    assert.equal(element, "button");
+    assert.match(tag, /\sdisabled=""/);
+  }
+  assert.match(trainingHtml, /Price: (?:<!-- -->)?To be confirmed/);
+  assert.match(trainingHtml, /The participants who impress him most may be offered an exclusive insight day at his\s+firm/);
+  assert.match(trainingHtml, /does not guarantee an insight day, a referral or a role/);
+  assert.doesNotMatch(trainingHtml, /join (?:his|the banker(?:&#x27;|&apos;|')s) firm/);
+  assert.match(trainingHtml, /<h3>Accounting<\/h3>/);
+  assert.doesNotMatch(trainingHtml, /Live case study|The deal process|Apply to join M&amp;A Watch/i);
   assert.match(trainingHtml, /<a[^>]*class="primary-nav__link"[^>]*aria-current="page"[^>]*>Training<\/a>/);
 
   const advised = await (await render("/reports?advisor=Sample%20Advisory%20Group")).text();
@@ -392,6 +406,23 @@ test("D1-backed public pages render fresh published content on the next request"
   } finally {
     delete globalThis.__testCloudflareEnv;
   }
+});
+
+test("server-renders the team by seniority and the home page without chapters", async () => {
+  const team = await render("/team");
+  assert.equal(team.status, 200);
+  const teamHtml = await team.text();
+  const sections = [...teamHtml.matchAll(/<h2 id="team-group-\d+">([^<]+)<\/h2>/g)].map((match) => match[1]);
+  assert.deepEqual(sections, ["Founding members", "Managing Director", "Senior Vice Presidents", "Vice Presidents"]);
+  assert.match(teamHtml, /Aneirin Horvath/);
+  assert.match(teamHtml, /Senior Vice President Markets/);
+  assert.match(teamHtml, /href="https:\/\/www\.linkedin\.com\/in\/drasti-v\/"/);
+  assert.doesNotMatch(teamHtml, /Portrait placeholder|team-card__portrait|placeholder content/i);
+
+  const homeHtml = await (await render()).text();
+  assert.match(homeHtml, /Every report is a team project/);
+  assert.doesNotMatch(homeHtml, /University chapters|chapters at/i);
+  assert.doesNotMatch(homeHtml, /brand-values__icon/);
 });
 
 test("D1-backed team photographs reach the public page with their approved alternative text", async () => {

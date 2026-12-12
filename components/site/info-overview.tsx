@@ -1,16 +1,16 @@
 import Link from "next/link";
 
 const MISSION = [
-  "Uphold integrity by delivering exceptional quality in all our work",
-  "Produce novel, evidence-based insights into M&A deals",
-  "Equip students with the skills, knowledge and exposure to excel in M&A",
-  "Build a world-class alumni network across Investment Banking, Private Equity, Law and corporate sectors",
+  "Help students meet and work with other capable people",
+  "Give members experience of working in a team to a tight deadline, much like a real workplace",
+  "Publish clear, engaging writing on deals for anyone who wants to follow them",
+  "Over time, build an alumni network that members can turn to for advice and referrals",
 ];
 
 const SERVICES = [
   {
     title: "Financial Reports",
-    body: "We analyse today’s most significant transactions through the lens of strategy, valuation and risk. Our finance strategic deal reports cover live deals as they unfold, assessing the strategic intent, financial rationale and market implications that define the modern M&A landscape. Analysts gain the opportunity to demonstrate leadership and perform valuations on complex, real-world transactions, building experience that mirrors professional deal teams.",
+    body: "We analyse today’s most significant deals as they unfold, looking at the strategy, valuation and risk behind each one. Analysts carry out their own valuations and take on leadership roles within their team.",
     href: "/reports/strategic",
     linkLabel: "Explore Strategic Deal Reports",
   },
@@ -36,7 +36,7 @@ export function InfoOverview() {
         <div className="info-overview__intro">
           <p className="section-index">Overview</p>
           <div className="info-overview__copy">
-            <h2 id="info-overview-title">Bridging the gap between academic study and real-world dealmaking.</h2>
+            <h2 id="info-overview-title">Who we are</h2>
             <p>
               M&amp;A Watch is a student-founded and student-led organisation dedicated to bridging the gap between
               academic study and real-world dealmaking. Our mission is to provide university students with hands-on

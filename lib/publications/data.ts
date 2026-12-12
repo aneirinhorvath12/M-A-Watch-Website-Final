@@ -161,7 +161,7 @@ const strategicPublications: ArticlePublication[] = [
     status: "published",
     visibility: "enabled",
     authors: ["Matthew Doel"],
-    chapter: "University of Oxford",
+    chapter: "National Strategic Team",
     industry: "technology",
     advisors: ["Example Capital Partners", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: true,
@@ -212,7 +212,7 @@ const strategicPublications: ArticlePublication[] = [
     status: "published",
     visibility: "enabled",
     authors: ["Jonah Yearwood"],
-    chapter: "London School of Economics",
+    chapter: "National Strategic Team",
     industry: "consumer-retail",
     advisors: ["Example Capital Partners", "Sample Advisory Group"], // Placeholder firms for the demo catalogue.
     featured: true,
@@ -263,7 +263,7 @@ const strategicPublications: ArticlePublication[] = [
     status: "published",
     visibility: "enabled",
     authors: ["Ben Clarke"],
-    chapter: "University of Oxford",
+    chapter: "National Strategic Team",
     industry: "media-telecoms",
     advisors: ["Sample Advisory Group", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: false,
@@ -314,7 +314,7 @@ const strategicPublications: ArticlePublication[] = [
     scheduledFor: "2026-09-03T07:00:00.000Z",
     visibility: "enabled",
     authors: ["M&A Watch Research"],
-    chapter: "National Team",
+    chapter: "National Strategic Team",
     industry: "real-estate-infrastructure",
     featured: false,
     pdfUrl: "/sample-reports/amd-zt-systems.pdf",
@@ -389,7 +389,7 @@ const legalPublications: ArticlePublication[] = [
     status: "published",
     visibility: "enabled",
     authors: ["Amelia Hart", "Dylan Shah"],
-    chapter: "Cambridge Chapter",
+    chapter: "National Legal Team",
     industry: "technology",
     advisors: ["Example & Co LLP"], // Placeholder firms for the demo catalogue.
     featured: false,

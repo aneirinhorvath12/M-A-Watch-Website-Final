@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Markets",
   description:
-    "Browse M&A Watch Markets briefings on the macro themes and asset-class movements shaping the deal environment.",
+    "Monthly M&A Watch briefings on the economy and financial markets, and what they mean for dealmaking.",
   alternates: { canonical: "/markets" },
   openGraph: {
     title: "Markets | M&A Watch",
@@ -40,11 +40,11 @@ export default async function MarketsPage({
       basePath="/markets"
       eyebrow="Markets"
       filters={filters}
-      introduction="A student-led reading of the macro narrative, cross-asset signals and market developments that frame decisions in finance and law."
+      introduction="Our Markets team covers the economic news and moves across asset classes that affect companies, investors and dealmaking."
       query={query}
       result={result}
       showAttributionFilter={false}
-      title="Context for capital in motion."
+      title="Monthly briefings on global markets"
     />
   );
 }

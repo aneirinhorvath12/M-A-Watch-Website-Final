@@ -104,7 +104,7 @@ export async function ArticlePublicationPage({
                 </div>
                 {publication.chapter ? (
                   <div>
-                    <dt>Chapter</dt>
+                    <dt>Team</dt>
                     <dd>{publication.chapter}</dd>
                   </div>
                 ) : null}

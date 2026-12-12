@@ -122,26 +122,26 @@ export type ManagedContentValue =
   | SiteContactContent;
 
 export const DEFAULT_HOMEPAGE_HERO: BasicPageContent = {
-  title: "The deals that shape markets, examined by the people entering them.",
-  body: "M&A Watch brings together ambitious students to research the strategy, law and market forces behind history's most consequential transactions.",
+  title: "Reports on major deals, written by university students",
+  body: "M&A Watch is a student-run society. Our analysts write about the strategy and valuation behind each deal, the legal and regulatory issues it raises and the market conditions around it.",
   ctaLabel: "Explore our research",
   ctaHref: "/reports/strategic",
 };
 
 export const DEFAULT_HOMEPAGE_OVERVIEW: BasicPageContent = {
-  title: "We turn complex transactions into practical, rigorous learning.",
-  body: "Our analysts investigate what happened, why it mattered and what the market can learn from it. Every report is designed to be useful to a curious reader, not only an industry insider.",
-  ctaLabel: "Discover M&A Watch",
+  title: "We help students learn how deals work by researching and writing about real ones.",
+  body: "Each report looks at a deal: why the companies involved wanted it, how it was put together and what it means for them and their industry. We write so that anyone interested in a deal can follow the analysis, whether or not they work in finance or law.",
+  ctaLabel: "More about M&A Watch",
   ctaHref: "/info",
 };
 
 export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   seo: {
-    title: "Student-led deal intelligence",
-    description: "Explore student-led strategic, legal and markets analysis from M&A Watch, or apply to join our growing research network.",
+    title: "Student-led M&A research",
+    description: "Read strategic, legal and markets reports written by M&A Watch's student analysts, or apply to join the society.",
   },
   hero: {
-    eyebrow: "Independent. Student-led. Global in outlook.",
+    eyebrow: "Strategic, legal and markets research",
     secondaryCtaLabel: "Join M&A Watch",
     secondaryCtaHref: "/apply",
     disciplinesAriaLabel: "Our research disciplines",
@@ -151,9 +151,9 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
     awaitingLabel: "Awaiting publication",
     emptyMessage: "New research will appear here.",
     readPublicationLabel: "Read the publication",
-    lensLabel: "Lens",
+    lensLabel: "Type",
     publishedLabel: "Published",
-    chapterLabel: "Chapter",
+    chapterLabel: "Team",
     defaultChapter: "M&A Watch",
     ruleLabels: ["Strategy", "Regulation", "Valuation", "Execution"],
   },
@@ -162,7 +162,7 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   },
   latest: {
     eyebrow: "03 / Latest research",
-    title: "Current thinking",
+    title: "Recent publications",
     ctaLabel: "View all publications",
     ctaHref: "/reports/strategic",
     editionPrefix: "M&A",
@@ -170,14 +170,14 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   },
   research: {
     eyebrow: "02 / Our work",
-    title: "Three lenses. One market.",
+    title: "What we publish",
     introduction: "Read a transaction from the commercial, legal and market perspectives that determine its outcome.",
     areas: [
       {
         number: "01",
         title: "Strategic",
         label: "Deal reports",
-        body: "Retrospective analysis of the rationale, valuation and execution behind transactions that reshaped their industries.",
+        body: "Analysis of why a deal is being done, how it is valued and how it is structured.",
         href: "/reports/strategic",
         linkLabel: "Explore strategic reports",
       },
@@ -200,14 +200,13 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
     ],
   },
   impact: {
-    eyebrow: "04 / Growing together",
-    title: "Research with reach.",
-    body: "Our inter-university network gives students a platform to build commercial judgement, publish ambitious work and learn from one another.",
-    ctaLabel: "Meet the network",
+    eyebrow: "04 / Our team",
+    title: "M&A Watch in numbers",
+    body: "M&A Watch was founded and is run by students. Our analysts work in teams on each report and learn from each other.",
+    ctaLabel: "Meet the team",
     ctaHref: "/team",
     stats: [
       { value: "19", label: "Published reports" },
-      { value: "6+", label: "University chapters" },
       { value: "20+", label: "Student analysts" },
       { value: "3", label: "Research divisions" },
     ],
@@ -215,11 +214,11 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   application: {
     openEyebrow: "2026 applications are open",
     closedEyebrow: "Applications are currently closed",
-    openTitle: "Put your curiosity to work.",
-    closedTitle: "Stay close to the next opportunity.",
-    body: "Join a division in Finance, Law or Markets and help us make rigorous deal analysis accessible to the next generation.",
+    openTitle: "Apply to join M&A Watch",
+    closedTitle: "Find out how to join",
+    body: "We recruit for our Finance, Legal and Markets divisions. You can apply to one or all three, and you don't need any previous deal experience.",
     openCtaLabel: "Start your application",
-    closedCtaLabel: "View application information",
+    closedCtaLabel: "See how to apply",
     ctaHref: "/apply",
   },
 };
@@ -227,48 +226,39 @@ export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
 export const DEFAULT_INFO_PAGE: InfoPageContent = {
   seo: {
     title: "About",
-    description: "Learn why M&A Watch exists, how our student-led research works and what our network offers its members.",
+    description: "Find out what M&A Watch does, how our reports are written and how to get involved.",
   },
-  eyebrow: "About M&A Watch",
-  title: "Opening the deal room to the next generation.",
-  introduction: "We give university students a platform to understand landmark M&A activity, publish high-quality research and develop the judgement demanded by finance and law.",
+  eyebrow: "About us",
+  title: "A student-led society for M&A research",
+  introduction: "We give university students the chance to research real deals, publish their work and build the skills that employers in finance and law look for.",
   blocks: [
     {
       type: "heading",
       level: 2,
-      text: "Potential is everywhere. Access to practical experience is not.",
+      text: "Why M&A Watch exists",
     },
     {
       type: "paragraph",
-      text: "Mergers and acquisitions, investment banking and corporate law can feel exclusive to students encountering them for the first time. We bridge that gap through meaningful, publishable work.",
+      text: "Investment banking, M&A and corporate law can seem closed off to students who are new to them. Writing a published report gives members real experience of the work and something concrete to show for it.",
     },
     {
       type: "paragraph",
-      text: "Members research past transactions, test the original strategic case and explain how law, markets and execution shaped the result. The process builds knowledge that lectures alone cannot provide.",
+      text: "Members research a deal, work out why it is happening and explain how strategy, law and market conditions affect it. It is a practical complement to what students learn on their courses.",
     },
     {
       type: "heading",
       level: 2,
-      text: "Build understanding. Expand opportunity.",
+      text: "How a report is made",
     },
     {
       type: "paragraph",
-      text: "Our mission is to help students learn by producing work that matters: rigorous, accessible retrospectives on significant transactions.",
-    },
-    {
-      type: "heading",
-      level: 2,
-      text: "From question to publication.",
-    },
-    {
-      type: "paragraph",
-      text: "Every report moves through a structured process: choosing the question, building the evidence, testing the argument with editors and sharing the finished work.",
+      text: "Each report is written by a team of analysts working on one deal to a deadline. They split the research between them, write the report together and publish it on this site.",
     },
     {
       type: "cta",
-      eyebrow: "Explore the work",
-      heading: "See our principles in practice.",
-      body: "Start with our latest strategic analysis, or find out how to contribute to the next edition.",
+      eyebrow: "Our reports",
+      heading: "See what our members have written",
+      body: "Start with our latest strategic reports, or find out how to join the society and write one yourself.",
       primaryLabel: "Read reports",
       primaryHref: "/reports/strategic",
       secondaryLabel: "Apply to join",
@@ -278,7 +268,7 @@ export const DEFAULT_INFO_PAGE: InfoPageContent = {
 };
 
 export const DEFAULT_SITE_CONTACT: SiteContactContent = {
-  body: "Student-led research at the intersection of finance, law and global markets.",
+  body: "Student-led research on mergers and acquisitions, covering finance, law and global markets.",
   email: "hello@mawatch.org",
   emailLabel: "hello@mawatch.org",
   socialLinks: [],
@@ -494,8 +484,8 @@ function validateHomepageEditorial(input: Record<string, unknown>): HomepageEdit
       readPublicationLabel: requiredText(hero.readPublicationLabel, "Publication link label", 100),
       lensLabel: requiredText(hero.lensLabel, "Lens fact label", 40),
       publishedLabel: requiredText(hero.publishedLabel, "Published fact label", 40),
-      chapterLabel: requiredText(hero.chapterLabel, "Chapter fact label", 40),
-      defaultChapter: requiredText(hero.defaultChapter, "Default chapter label", 80),
+      chapterLabel: requiredText(hero.chapterLabel, "Team fact label", 40),
+      defaultChapter: requiredText(hero.defaultChapter, "Default team label", 80),
       ruleLabels: ruleLabels.map((item, index) => requiredText(item, `Hero rule label ${index + 1}`, 40)),
     },
     purpose: {

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getPublishedHomepageEditorial();
   return {
-    title: content.seo.title,
+    title: { absolute: content.seo.title },
     description: content.seo.description,
     alternates: { canonical: "/" },
   };

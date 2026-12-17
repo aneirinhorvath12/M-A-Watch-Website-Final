@@ -137,7 +137,7 @@ export const DEFAULT_HOMEPAGE_OVERVIEW: BasicPageContent = {
 
 export const DEFAULT_HOMEPAGE_EDITORIAL: HomepageEditorialContent = {
   seo: {
-    title: "Student-led M&A research",
+    title: "M&A Watch",
     description: "Read strategic, legal and markets reports written by M&A Watch's student analysts, or apply to join the society.",
   },
   hero: {

@@ -1749,6 +1749,13 @@ test("the server-rendered footer reflects the published site contact content", a
   assert.match(html, /href="mailto:published-contact@mawatch\.test"/);
   assert.match(html, /Write to the published desk/);
   assert.match(html, /Published LinkedIn/);
+  assert.match(html, /class="site-footer__linkedin"[^>]+href="https:\/\/www\.linkedin\.com\/company\/published"/);
+  for (const path of ["/terms", "/accessibility"]) {
+    const page = await fetchSecurityRoute(path, { d1, headers: { accept: "text/html" } });
+    assert.equal(page.status, 200);
+    const main = (await page.text()).match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1] ?? "";
+    assert.match(main, /href="mailto:published-contact@mawatch\.test">published-contact@mawatch\.test<\/a>/, path);
+  }
   assert.doesNotMatch(html, /<a[^>]*href="\/apply"[^>]*>(?:(?!<\/a>).)*role="status"/s);
 });
 

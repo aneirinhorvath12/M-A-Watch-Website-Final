@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { isValidLinkedInUrl } from "@/lib/team-media";
 import { FooterWordmark } from "@/components/site/brand-elements";
 import {
   DEFAULT_SITE_CONTACT,
@@ -22,6 +23,26 @@ const organisationLinks = [
   ["Training", "/training"],
   ["Admin sign in", "/admin/login"],
 ] as const;
+
+function SocialLink({ label, href }: SiteContactContent["socialLinks"][number]) {
+  if (!isValidLinkedInUrl(href)) {
+    return <a href={href} rel="noreferrer">{label}</a>;
+  }
+
+  return (
+    <a className="site-footer__linkedin" href={href} target="_blank" rel="noopener noreferrer">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <rect width="24" height="24" rx="2" />
+        <g fill="var(--color-ink)">
+          <circle cx="5.25" cy="5.25" r="2" />
+          <path d="M3.5 8.6H7v11.9H3.5zM9.5 8.6h3.4v1.6c.7-1.2 2-1.9 3.6-1.9 3.3 0 4.2 2.1 4.2 5.4v6.8h-3.6v-6.2c0-1.6-.2-2.9-1.9-2.9s-2.1 1.3-2.1 2.9v6.2H9.5z" />
+        </g>
+      </svg>
+      <span>{/^linkedin$/i.test(label) ? "Follow on LinkedIn" : label}</span>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 
 export function SiteFooter({
   content: contact = DEFAULT_SITE_CONTACT,
@@ -52,7 +73,7 @@ export function SiteFooter({
             <ul className="site-footer__social" aria-label="M&A Watch social channels">
               {contact.socialLinks.map((social) => (
                 <li key={`${social.label}-${social.href}`}>
-                  <a href={social.href} rel="noreferrer">{social.label}</a>
+                  <SocialLink {...social} />
                 </li>
               ))}
             </ul>

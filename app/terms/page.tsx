@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedSiteContact } from "@/lib/public-content";
 import { PolicyLayout } from "@/components/site/policy-layout";
 
 export const metadata: Metadata = {
@@ -8,12 +9,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const contact = await getPublishedSiteContact();
   return (
     <PolicyLayout
       eyebrow="Policies"
       title="Terms & content disclaimer"
-      updated="4 August 2026"
+      updated="17 December 2026"
       introduction="These terms explain the basis on which M&A Watch makes its student research and website available."
       sections={[
         {
@@ -38,7 +40,7 @@ export default function TermsPage() {
         },
         {
           title: "Changes and contact",
-          content: <><p>We may revise these terms as the website develops. Continued use after a revision means the current terms apply to that use.</p><p>Questions can be sent to <a href="mailto:hello@mawatch.org">hello@mawatch.org</a>. Personal-information questions are covered by our <Link href="/privacy">privacy policy</Link>.</p></>,
+          content: <><p>We may revise these terms as the website develops. Continued use after a revision means the current terms apply to that use.</p><p>Questions can be sent to <a href={`mailto:${contact.email}`}>{contact.email}</a>. Personal-information questions are covered by our <Link href="/privacy">privacy policy</Link>.</p></>,
         },
       ]}
     />

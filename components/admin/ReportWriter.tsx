@@ -144,8 +144,11 @@ export function ReportWriter({ initial, id, change, onSave, onOutline, connect }
         run(setBlockType(style==="paragraph"||style==="quote" ? schema.nodes[style] : schema.nodes.heading,
           { id:parent?.attrs.id, level:Number(style) || 2 }));
       }}>
-        <option value="paragraph">Body text</option><option value="2">Section</option>
-        <option value="3">Subsection</option><option value="4">Subheading</option><option value="quote">Quote</option>
+        <option value="2">Title 1</option>
+        <option value="3">Title 2</option>
+        <option value="4">Title 3</option>
+        <option value="paragraph">Body</option>
+        <option value="quote">Quote</option>
       </select>
       {tool("Bold", Bold,()=>run(toggleMark(schema.marks.bold)),active("bold"))}
       {tool("Italic",Italic,()=>run(toggleMark(schema.marks.italic)),active("italic"))}

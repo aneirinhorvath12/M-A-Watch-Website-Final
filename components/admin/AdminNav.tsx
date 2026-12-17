@@ -78,13 +78,13 @@ const OPERATIONS: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "overview" },
   { href: "/admin/publications", label: "Publications", icon: "publications" },
   { href: "/admin/applicants", label: "Applicants", icon: "applicants" },
-  { href: "/admin/application-settings", label: "Applications", icon: "applications" },
   { href: "/admin/analytics", label: "Analytics", icon: "analytics" },
 ];
 
 const WEBSITE: NavItem[] = [
   { href: "/admin/team", label: "Team", icon: "team" },
   { href: "/admin/content", label: "Page content", icon: "content" },
+  { href: "/admin/application-settings", label: "Application settings", icon: "applications" },
 ];
 
 const USERS: NavItem[] = [{ href: "/admin/users", label: "User accounts", icon: "users" }];

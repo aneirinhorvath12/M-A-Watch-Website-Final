@@ -65,6 +65,7 @@ export function storyFor(report: Publication) {
   const section = { strategic: "Finance", legal: "Legal", markets: "Markets" }[report.type];
   return {
     href: getPublicationHref(report),
+    type: report.type,
     title: pick?.headline ?? report.title,
     deck: pick?.deck || report.summary,
     sector: pick?.sector ?? (group ? getIndustryLabel(group) : section),

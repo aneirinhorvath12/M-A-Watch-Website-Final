@@ -241,6 +241,9 @@ function mockD1(store) {
     },
     all: async () => {
       if (sql.includes("FROM sqlite_schema")) return { results: schema };
+      if (sql.includes("FROM publications WHERE status = 'published'")) {
+        return { results: store.published ?? [] };
+      }
       if (sql.includes("FROM team_members WHERE active = 1")) {
         return { results: store.teamMembers ?? [] };
       }
@@ -370,11 +373,28 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(firstHtml, /Managed chapters/);
     assert.match(firstHtml, /Managed applications closed/);
 
+    // Illustrated reports must never displace the saved society or recruitment sections.
+    store.published = ["first", "second"].map(slug => ({
+      id: slug, slug, title: "Illustrated report " + slug, type: "strategic", summary: "",
+      created_at: 1, updated_at: 1, publication_date: 1, authors: "[]", search_text: "",
+      structured_metadata: "{}", parse_warnings: "[]", web_body: "[]",
+      cover_image_key: JSON.stringify({
+        schema: "publication-cover-v1", assetId: "55555555-5555-4555-8555-555555555555.png",
+        alt: "Report artwork", width: 1200, height: 1600, contentType: "image/png",
+      }),
+    }));
     store.content["homepage.hero"].title = "Second live editorial headline";
     const second = await worker.fetch(new Request("http://localhost/"), runtimeEnv, context);
     const html = await second.text();
     assert.match(html, /Second live editorial headline/);
     assert.doesNotMatch(html, /First live editorial headline/);
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1);
+    assert.match(html, /<h1[^>]*>Second live editorial headline<\/h1>/);
+    assert.match(html, /Managed secondary action[\s\S]*?aria-haspopup="dialog"[\s\S]*?Report artwork/);
+    assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
+    assert.match(html, /Managed current thinking/);
+    assert.match(html, /Managed chapters/);
+    assert.match(html, /Read managed application details/);
 
     const contact = await worker.fetch(new Request("http://localhost/api/content/site.contact"), runtimeEnv, context);
     assert.equal(contact.status, 200);

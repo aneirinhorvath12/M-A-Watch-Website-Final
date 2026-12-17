@@ -2,11 +2,16 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
+import type { HomepageEditorialContent } from "@/lib/site-content";
 import type { Story } from "@/lib/publications/front-page";
 import { Art, ResearchLink } from "./research-dialog";
 import styles from "./research.module.css";
 
-export function ResearchHome({ stories }: { stories: Story[] }) {
+export function ResearchHome({ stories, latest, featuredLabel }: {
+  stories: Story[];
+  latest: HomepageEditorialContent["latest"];
+  featuredLabel: string;
+}) {
   const leads = stories.filter(s => s.cover).slice(0, 5);
   const [index, setIndex] = useState(0);
   const [sector, setSector] = useState("");
@@ -14,11 +19,12 @@ export function ResearchHome({ stories }: { stories: Story[] }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const active = leads[index] ?? leads[0];
   const sectors = [...new Set(stories.map(s => s.sector))].sort();
-  const cards = stories.filter(s => sector ? s.sector === sector : s.href !== active.href);
+  const cards = stories.filter(s => sector ? s.sector === sector : s.href !== active?.href)
+    .sort((a, b) => b.date.localeCompare(a.date));
   const step = (delta: number) => setIndex(i => (i + delta + leads.length) % leads.length);
   return (
     <>
-      <section className={styles.hero} aria-label="Featured research" aria-roledescription="carousel"
+      {active && <section className={styles.hero} aria-label={featuredLabel} aria-roledescription="carousel"
         onKeyDown={event => {
           if (event.target instanceof Element && event.target.closest("dialog")) return;
           if (event.key === "ArrowRight") step(1);
@@ -38,13 +44,13 @@ export function ResearchHome({ stories }: { stories: Story[] }) {
         }}>
         <div key={active.href} className={styles.backdrop}
           style={{ backgroundImage: `linear-gradient(105deg, ${active.colours[0]} 5%, ${active.colours[1]} 65%)` }}>
-          <div className={styles.art}><Art story={active} eager /></div>
+          <div className={styles.art}><Art story={active} /></div>
         </div>
         <div className={styles.lead}>
           <div aria-live="polite" aria-atomic="true" className={styles.copy}>
             <div key={active.href} className={styles.enter}>
               <p className={styles.kicker}>{active.tag}</p>
-              <h1 data-long={active.title.length > 54}>{active.title}</h1>
+              <h2 data-long={active.title.length > 54}>{active.title}</h2>
               {active.deck && <p className={styles.deck}>{active.deck}</p>}
               <ResearchLink story={active} className={styles.read}>Read analysis</ResearchLink>
             </div>
@@ -58,10 +64,11 @@ export function ResearchHome({ stories }: { stories: Story[] }) {
             </div>
           </div>}
         </div>
-      </section>
-      {stories.length > 1 && <section className={styles.more} aria-label="More research" id="research">
+      </section>}
+      {(stories.length > 1 || !active) && <section className={styles.more} aria-label={latest.title} id="research">
+        <p className={styles.kicker}>{latest.eyebrow}</p>
         <div className={styles.row}>
-          <h2>{sector ? "Research" : "More research"}</h2>
+          <h2>{sector ? "Research" : latest.title}</h2>
           <label>
             <select aria-label="Filter by sector" value={sector} onChange={event => {
               setSector(event.target.value);
@@ -84,7 +91,7 @@ export function ResearchHome({ stories }: { stories: Story[] }) {
         </div>
         <div className={styles.browse}>
           {cards.length > limit && <button onClick={() => setLimit(n => n + 8)}>Show more</button>}
-          <a href="/reports">All reports</a>
+          <a href={latest.ctaHref}>{latest.ctaLabel}</a>
         </div>
       </section>}
     </>

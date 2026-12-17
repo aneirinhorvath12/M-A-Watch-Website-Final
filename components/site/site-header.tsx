@@ -9,7 +9,7 @@ import { ResearchSearch } from "./research-dialog";
 import styles from "./research.module.css";
 
 const links = [
-  ["/reports", "Research"], ["/training", "Training"], ["/team", "Team"], ["/info", "About"],
+  ["/", "Home"], ["/reports", "Research"], ["/training", "Training"], ["/team", "Team"], ["/info", "About"],
 ];
 
 export function SiteHeader({ applicationsOpen }: { applicationsOpen?: boolean | null }) {
@@ -51,7 +51,7 @@ export function SiteHeader({ applicationsOpen }: { applicationsOpen?: boolean | 
         </Link>
         <nav id="primary-navigation" aria-label="Primary navigation" data-open={menu}>
           {links.map(([href, label]) => {
-            const current = pathname.startsWith(href) || (href === "/reports" && (pathname === "/" || pathname.startsWith("/markets")));
+            const current = (href !== "/" && pathname.startsWith(href)) || (href === "/reports" && pathname.startsWith("/markets"));
             return <Link key={href} href={href} aria-current={pathname === href ? "page" : current ? "true" : undefined}
               onClick={() => setMenu(false)}>{label}</Link>;
           })}

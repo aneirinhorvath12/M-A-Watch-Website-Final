@@ -23,7 +23,7 @@ export function BrandWave({ children }: { children?: ReactNode }) {
   );
 }
 
-const WAYS_OF_WORKING = [
+export const WAYS_OF_WORKING = [
   {
     title: "In teams",
     body: "Each report is written by a team of analysts working on one deal together.",
@@ -37,30 +37,6 @@ const WAYS_OF_WORKING = [
     body: "We publish online, so we write for anyone following the deal and aim to make every report clear and engaging to read.",
   },
 ];
-
-/** How M&A Watch teams produce their reports. */
-export function HowWeWork() {
-  return (
-    <section className="brand-values section-pad" aria-labelledby="brand-values-title">
-      <div className="site-shell">
-        <div className="brand-values__heading">
-          <p className="section-index">How we work</p>
-          <h2 id="brand-values-title" className="brand-values__title">
-            Every report is a team project
-          </h2>
-        </div>
-        <ul className="brand-values__grid">
-          {WAYS_OF_WORKING.map((item) => (
-            <li className="brand-values__card" key={item.title}>
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 /**
  * A slow ticker of the latest published reports across the wave band. Each

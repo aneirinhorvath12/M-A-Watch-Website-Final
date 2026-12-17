@@ -186,7 +186,7 @@ function HomepageEditor({
     <div className={styles.contentFields}>
       <Card title="Search metadata">
         <div className={styles.contentFields}>
-          <InputField label="Search and browser title" value={value.seo.title} maxLength={70} onChange={(title) => setSeo({ ...value.seo, title })} hint="The site adds “M&A Watch” automatically; keep this title specific and concise." />
+          <InputField label="Search and browser title" value={value.seo.title} maxLength={70} onChange={(title) => setSeo({ ...value.seo, title })} hint="Enter the full title as it should appear in the homepage tab." />
           <TextField label="Search description" value={value.seo.description} maxLength={180} onChange={(description) => setSeo({ ...value.seo, description })} />
         </div>
       </Card>

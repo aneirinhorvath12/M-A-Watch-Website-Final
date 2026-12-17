@@ -56,7 +56,7 @@ test("server-renders the branded home page", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>Student-led M&amp;A research \| M&amp;A Watch<\/title>/i);
+  assert.match(html, /<title>M&amp;A Watch<\/title>/);
   assert.match(html, /Reports on major deals, written by university students/i);
   assert.match(html, /Explore our research/i);
   assert.match(html, /src="\/brand\/logo-black-mark-96\.png"/i);
@@ -355,7 +355,7 @@ test("D1-backed public pages render fresh published content on the next request"
     const first = await worker.fetch(new Request("http://localhost/"), runtimeEnv, context);
     const firstHtml = await first.text();
     assert.match(firstHtml, /First live editorial headline/);
-    assert.match(firstHtml, /<title>Managed homepage metadata \| M&amp;A Watch<\/title>/);
+    assert.match(firstHtml, /<title>Managed homepage metadata<\/title>/);
     assert.match(firstHtml, /name="description" content="A managed homepage description for search results\."/);
     assert.match(firstHtml, /Managed hero eyebrow/);
     assert.match(firstHtml, /Managed secondary action/);

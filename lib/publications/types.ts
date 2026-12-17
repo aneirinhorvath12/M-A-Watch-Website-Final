@@ -154,7 +154,7 @@ export interface ArticlePublication extends PublicationBase {
 export interface MarketsPublication extends PublicationBase {
   type: "markets";
   category?: string;
-  body?: never;
+  body?: ArticleBlock[];
 }
 
 export type Publication = ArticlePublication | MarketsPublication;

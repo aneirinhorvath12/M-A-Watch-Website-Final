@@ -1,3 +1,4 @@
+import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
 import { database, safeJson } from "@/lib/platform";
@@ -246,7 +247,7 @@ function mapRow(row: PublicationRow): Publication {
     advisors: advisorsFromStored(row.advisors),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.slug),
-    pdfUrl: `/api/publications/${encodeURIComponent(row.slug)}/pdf`,
+    pdfUrl: isWebImport(row) ? "" : `/api/publications/${encodeURIComponent(row.slug)}/pdf`,
     pdfFilename: `${row.slug}.pdf`,
     searchKeywords: searchKeywords(row),
     createdAt: new Date(row.created_at).toISOString(),
@@ -255,7 +256,7 @@ function mapRow(row: PublicationRow): Publication {
   };
   if (row.type === "markets") {
     const structured = safeJson<{ category?: string }>(row.structured_metadata, {});
-    return { ...common, type: "markets", category: structured.category } satisfies MarketsPublication;
+    return { ...common, type: "markets", body: isWebImport(row) ? safeJson<ArticleBlock[]>(row.web_body, []) : undefined, category: structured.category } satisfies MarketsPublication;
   }
   return {
     ...common,

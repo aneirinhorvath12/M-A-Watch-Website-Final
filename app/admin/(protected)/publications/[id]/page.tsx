@@ -1,3 +1,4 @@
+import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import Link from "next/link";
 import Image from "next/image";
@@ -71,15 +72,16 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
   const base = "/admin/publications/" + id;
   const details = (await searchParams).view === "details";
   const { status } = publication;
-  const markets = publication.type === "markets";
+  const webImport = isWebImport(publication);
+  const markets = publication.type === "markets" && !webImport;
   const archived = status === "archived";
-  const clean = scanStatus === "succeeded";
+  const clean = webImport || scanStatus === "succeeded";
   const blocked = ["held","failed","missing"].includes(scanStatus) || (!malwareScannerConfigured && !clean);
   const processing = status === "uploaded" || status === "parsing";
   const blocks = safeJson<ArticleBlock[] | null>(publication.web_body,null);
   const valid = blocks !== null && validateArticleBlocks(blocks);
   const label = archived ? "Archived" : status === "published" ? "Published" : status === "scheduled" ? "Scheduled" :
-    blocked ? "Check PDF" : processing ? "Preparing" : status === "parse_failed" ? "Needs attention" : "Private draft";
+    !webImport && blocked ? "Check PDF" : processing ? "Preparing" : status === "parse_failed" ? "Needs attention" : "Private draft";
   function action(intent:string, text:string, confirmation?:string) {
     return <ActionForm action={"/api"+base} method="PATCH" submitLabel={text} buttonTone={intent==="archive"?"danger":"secondary"} confirmation={confirmation}>
       <input type="hidden" name="intent" value={intent}/>
@@ -176,7 +178,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         <PublicationJobStatus publicationId={id} initialStatus={status} markets={markets}/>
       ) : valid ? (
         <ReportStudio key={id+"-"+publication.updated_at} id={id} initial={blocks} updatedAt={publication.updated_at}
-          title={publication.title} status={status} markets={markets} clean={clean} warnings={warnings}
+          title={publication.title} status={status} markets={markets} clean={clean} webImport={webImport} warnings={warnings}
           scheduled={londonDateTimeValue(publication.scheduled_at)} />
       ) : <p role="alert">This version could not be opened safely. Choose a previous version in More options.</p>}
       <details className={ui.options} id="replace-pdf">
@@ -186,7 +188,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
           {status==="scheduled" && action("unpublish","Cancel schedule and edit","Cancel the scheduled publication and return to draft?")}
           {processing && !markets && !blocked && action("manual_draft","Write manually instead","Stop automatic conversion and edit manually? The scan must still pass before publication.")}
         </div>
-      <div>
+      {!webImport && <div>
         <Panel title="Replace PDF" meta="You can still restore earlier versions.">
           <div className={styles.panelBody}>
             <ActionForm action={`/api/admin/publications/${id}`} method="PATCH" mode="form-data" submitLabel="Upload replacement" pendingLabel="Uploading…" buttonTone="secondary" confirmation="Replace this PDF and start a new scan? The current draft will remain in the version history.">
@@ -196,7 +198,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
           </div>
         </Panel>
 
-      </div>
+      </div>}
 
       <Panel title="Previous versions" meta={`${revisions.results.length} retained`}>
         {revisions.results.length ? (

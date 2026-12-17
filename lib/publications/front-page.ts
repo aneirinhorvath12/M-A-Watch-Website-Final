@@ -93,14 +93,24 @@ export function frontPage(catalogue: Publication[]) {
 
 export function excerpt(report: Publication) {
   const paragraphs: string[] = [];
-  for (const block of report.body ?? []) {
-    if (block.type === "references") break;
+  const body = report.body ?? [];
+  const end = body.findIndex(block => block.type === "references" || (
+    block.type === "heading" && /^(references|sources|bibliography)$/i.test(block.content.map(p => p.text).join("").trim())
+  ));
+  const blocks = end < 0 ? body : body.slice(0, end);
+  const overview = blocks.findIndex(block => block.type === "heading" &&
+    /^(?:(deal|transaction) (overview|summary)|executive summary|the (acquisition|merger))$/i
+      .test(block.content.map(p => p.text).join("").trim()));
+  // A company biography often comes first. Prefer the report’s own deal section.
+  for (const block of blocks.slice(overview + 1)) {
+    if (block.type === "heading" && paragraphs.length) break;
     if (block.type !== "paragraph") continue;
     const text = block.content.map(part => part.text).join("").trim();
     if (text.length < 90 || text === report.summary || /^https?:/i.test(text)) continue;
     paragraphs.push(text);
     if (paragraphs.join(" ").length >= 430 || paragraphs.length === 2) break;
   }
+  if (!paragraphs.length && overview > 0) return excerpt({ ...report, body: blocks.slice(0, overview) });
   const copy = paragraphs.join(" ");
   if (copy.length <= 540) return copy;
   const cut = copy.slice(0, 540);

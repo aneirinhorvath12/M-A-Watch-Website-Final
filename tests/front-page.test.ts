@@ -29,3 +29,13 @@ test("quick reads skip short captions and repeated summaries and stop at a compl
   assert.equal(excerpt({ ...report, summary, body }), sentence.repeat(6).trim());
   assert.equal(excerpt({ ...report, summary, body: [] }), "");
 });
+
+test("a deal overview takes precedence over a company biography and excludes sources", () => {
+  const bio = "Company background. ".repeat(8).trim();
+  const deal = "The transaction includes a cash payment and a second payment when the business meets its revenue target.";
+  const body = [bio, "Deal Overview", deal, "Sources", bio].map((text, i) =>
+    i % 2 ? { type: "heading" as const, level: 2 as const, id: String(i), content: [{ text }] }
+      : { type: "paragraph" as const, id: String(i), content: [{ text }] });
+  assert.equal(excerpt({ ...report, body }), deal);
+  assert.equal(excerpt({ ...report, body: body.slice(0, 2) }), bio);
+});

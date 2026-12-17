@@ -17,7 +17,15 @@ function Sheet({ label, children, close }: { label: string; children: ReactNode;
   }, []);
   return createPortal(
     <dialog className={styles.sheet} ref={ref} aria-label={label}
-      onCancel={close} onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) close(); }}>
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}
+      onKeyDown={event => {
+        if (event.key !== "Escape") return;
+        // A preview can be opened inside search. Dismiss just the top sheet.
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+      onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) close(); }}>
       <div>
         <button className={styles.close} aria-label="Close" type="button" onClick={close}><X size={20} /></button>
         {children}
@@ -112,7 +120,7 @@ export function ResearchSearch({ close }: { close: () => void }) {
       <div className={styles.results}>
         {items === null ? <a href="/reports">Open the research archive</a> :
           !matches ? <p>Loading research…</p> : !matches.length ? <p>No matches. Try a company or author.</p> :
-          matches.map(({ story }) => <ResearchLink story={story} key={story.href}>
+          matches.map(({ story }) => <ResearchLink story={story} key={story.href} label={story.title}>
             <span><Art story={story} /></span>
             <span>{story.title}<small>{story.sector} · {story.tag}</small></span>
           </ResearchLink>)}

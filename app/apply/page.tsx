@@ -20,7 +20,7 @@ export default async function ApplyPage() {
         eyebrow="Applications / 2026"
         title="Apply to join M&A Watch"
         tone="dark"
-        aside={<span className="status-pill"><span aria-hidden="true" /> {settings.open ? "Applications open" : "Applications closed"}</span>}
+        aside={<span className="status-pill" data-open={settings.open}><span aria-hidden="true" /> {settings.open ? "Applications open" : "Applications closed"}</span>}
       >
         <p>{settings.introduction}</p>
       </PageIntro>

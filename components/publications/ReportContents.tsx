@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import type { ContentsItem } from "@/lib/publications/contents";
 import styles from "./publications.module.css";
 
-export function ReportContents({ items }: { items: ContentsItem[] }) {
+export function ReportContents({ items, mobileOpen, setMobileOpen }: {
+  items: ContentsItem[];
+  mobileOpen: boolean;
+  setMobileOpen: (show: boolean) => void;
+}) {
   const nav = useRef<HTMLElement>(null);
   // Render all links without JS. Once mounted, expand the branch being read.
   const [path, setPath] = useState<string[] | null>(null);
   const [expanded, setExpanded] = useState(new Map<string, boolean>());
-  const [mobileOpen, setMobileOpen] = useState(false);
   const current = path?.at(-1);
   const selected = useRef<string | null>(null);
 
@@ -66,9 +69,9 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
   }, [items]);
 
   useEffect(() => {
-    const rail = nav.current?.parentElement;
+    const rail = nav.current;
     const link = nav.current?.querySelector('[aria-current="location"]');
-    if (!rail || !link || getComputedStyle(rail).position !== "sticky") return;
+    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return;
     const bounds = rail.getBoundingClientRect();
     const rect = link.getBoundingClientRect();
     if (rect.top < bounds.top || rect.bottom > bounds.bottom) {

@@ -101,7 +101,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   assert.doesNotMatch(trainingHtml, /join (?:his|the banker(?:&#x27;|&apos;|')s) firm/);
   assert.match(trainingHtml, /<h3>Accounting<\/h3>/);
   assert.doesNotMatch(trainingHtml, /Live case study|The deal process|Apply to join M&amp;A Watch/i);
-  assert.match(trainingHtml, /<a[^>]*class="primary-nav__link"[^>]*aria-current="page"[^>]*>Training<\/a>/);
+  assert.match(trainingHtml, /<a[^>]*href="\/training"[^>]*aria-current="page"[^>]*>Training<\/a>/);
 
   const advised = await (await render("/reports?advisor=Sample%20Advisory%20Group")).text();
   assert.match(advised, /<option value="Sample Advisory Group" selected="">/);
@@ -111,6 +111,11 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
 
   const report = await (await render("/reports/strategic/amd-acquisition-zt-systems")).text();
   assert.match(report, /<dt>Advisors<\/dt>/);
+  assert.match(report, /Deal at a glance/);
+  assert.match(report.replaceAll("<!-- -->", ""), /\d+ min read/);
+  for (const label of ["Reading settings", "Search this report", "Copy report link", "Print or save PDF"]) {
+    assert.ok(report.includes(`aria-label="${label}"`), label);
+  }
   const outline = report.match(/<nav[^>]+aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   const links = Array.from(outline.matchAll(/href="#([^"]+)"/g), match => match[1]);
   assert.ok(links.length >= 4);
@@ -241,6 +246,9 @@ function mockD1(store) {
     },
     all: async () => {
       if (sql.includes("FROM sqlite_schema")) return { results: schema };
+      if (sql.includes("FROM publications WHERE status = 'published'")) {
+        return { results: store.published ?? [] };
+      }
       if (sql.includes("FROM team_members WHERE active = 1")) {
         return { results: store.teamMembers ?? [] };
       }
@@ -370,11 +378,28 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(firstHtml, /Managed chapters/);
     assert.match(firstHtml, /Managed applications closed/);
 
+    // Illustrated reports must never displace the saved society or recruitment sections.
+    store.published = ["first", "second"].map(slug => ({
+      id: slug, slug, title: "Illustrated report " + slug, type: "strategic", summary: "",
+      created_at: 1, updated_at: 1, publication_date: 1, authors: "[]", search_text: "",
+      structured_metadata: "{}", parse_warnings: "[]", web_body: "[]",
+      cover_image_key: JSON.stringify({
+        schema: "publication-cover-v1", assetId: "55555555-5555-4555-8555-555555555555.png",
+        alt: "Report artwork", width: 1200, height: 1600, contentType: "image/png",
+      }),
+    }));
     store.content["homepage.hero"].title = "Second live editorial headline";
     const second = await worker.fetch(new Request("http://localhost/"), runtimeEnv, context);
     const html = await second.text();
     assert.match(html, /Second live editorial headline/);
     assert.doesNotMatch(html, /First live editorial headline/);
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1);
+    assert.match(html, /<h1[^>]*>Second live editorial headline<\/h1>/);
+    assert.match(html, /Managed secondary action[\s\S]*?aria-haspopup="dialog"[\s\S]*?Report artwork/);
+    assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
+    assert.match(html, /Managed current thinking/);
+    assert.match(html, /Managed chapters/);
+    assert.match(html, /Read managed application details/);
 
     const contact = await worker.fetch(new Request("http://localhost/api/content/site.contact"), runtimeEnv, context);
     assert.equal(contact.status, 200);
@@ -2582,4 +2607,21 @@ test("the archive route bounds single-report uploads independently of the ZIP", 
   });
   assert.equal(response.status,413);
   assert.equal(r2.puts.length,0);
+});
+
+test("research search and previews expose only public summaries and bounded extracts", async () => {
+  const index = await render("/api/research");
+  assert.equal(index.status, 200);
+  const items = await index.json();
+  const href = "/reports/strategic/amd-acquisition-zt-systems";
+  assert.ok(items.some(({ story }) => story.href === href));
+  assert.ok(items.every(({ story }) => !("body" in story || "pdfUrl" in story || "parseWarnings" in story)));
+  const preview = await render("/api/research?report=" + encodeURIComponent(href));
+  assert.equal(preview.status, 200);
+  const data = await preview.json();
+  assert.deepEqual(Object.keys(data).sort(), ["authors", "text"]);
+  assert.ok(data.text.length <= 540);
+  for (const path of ["/admin", "/reports/strategic/unpublished", "/markets/unknown/extra"]) {
+    assert.equal((await render("/api/research?report=" + encodeURIComponent(path))).status, 404);
+  }
 });

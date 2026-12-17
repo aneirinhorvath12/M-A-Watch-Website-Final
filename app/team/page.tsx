@@ -111,31 +111,15 @@ export default async function TeamPage() {
     <main className="team-page">
       <PageIntro eyebrow="Team" title="The people who run M&A Watch">
         <p>
-          M&amp;A Watch was founded and is run by students who are interested in mergers,
-          acquisitions and the markets around them.
+          Students from different universities run M&amp;A Watch. Our analysts cover finance,
+          law and markets, and review each other&apos;s work before publication.
         </p>
       </PageIntro>
-
-      <section className="team-overview section-pad">
-        <div className="site-shell team-overview__grid">
-          <p className="section-index">Our members</p>
-          <div>
-            <p className="display-copy">
-              Our members study a range of subjects at different universities.
-            </p>
-            <p>
-              Between them, they cover financial analysis, legal research and markets, and they
-              review and challenge each other&apos;s work.
-            </p>
-          </div>
-        </div>
-      </section>
 
       <div className="site-shell team-groups">
         {groups.length === 0 ? (
           <section className="team-group" aria-labelledby="team-empty-title">
             <header className="team-group__header">
-              <p>—</p>
               <div>
                 <h2 id="team-empty-title">Team profiles are being updated</h2>
                 <p>Please check back soon for the current M&amp;A Watch team.</p>
@@ -146,7 +130,6 @@ export default async function TeamPage() {
         {groups.map((group, groupIndex) => (
           <section className="team-group" key={group.name} aria-labelledby={`team-group-${groupIndex}`}>
             <header className="team-group__header">
-              <p>{String(groupIndex + 1).padStart(2, "0")}</p>
               <div>
                 <h2 id={`team-group-${groupIndex}`}>{group.name}</h2>
               </div>

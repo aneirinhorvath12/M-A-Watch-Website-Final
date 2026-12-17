@@ -124,22 +124,6 @@
   font-size: clamp(.6rem, 2.7cqw, .84rem);
 }
 
-.detail {
-  width: min(100%, 23rem);
-  justify-self: center;
-}
-
-.enlarge {
-  display: block;
-  width: 100%;
-  position: relative;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  cursor: zoom-in;
-  box-shadow: 0 1.25rem 3rem #06131f59, 0 0 0 1px #ffffff38;
-}
-
 .zoom, .dialog button {
   display: grid;
   place-items: center;
@@ -159,7 +143,7 @@
 }
 
 .zoom svg { width: 1.35rem; }
-.enlarge:focus-visible, .dialog button:focus-visible { outline: 3px solid #94cfff; outline-offset: 4px; }
+.dialog button:focus-visible { outline: 3px solid #94cfff; outline-offset: 4px; }
 .dialog {
   border: none;
   margin: auto;
@@ -175,7 +159,6 @@
 :global(body):has(.dialog[open]) { overflow: hidden; }
 
 @media (max-width: 820px) {
-  .detail { width: min(78%, 18rem); }
   .zoom { width: 2rem; height: 2rem; right: .4rem; bottom: .4rem; }
   .zoom svg { width: 1rem; }
 }
@@ -186,5 +169,5 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .zoom { transition: transform 200ms ease; }
-  .enlarge:hover .zoom { transform: scale(1.08); }
+  button:hover > .zoom { transform: scale(1.08); }
 }

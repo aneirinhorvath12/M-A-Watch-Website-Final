@@ -3,173 +3,72 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ResearchSearch } from "./research-dialog";
+import styles from "./research.module.css";
 
-const navigation = [
-  { href: "/", label: "Home" },
-  { href: "/apply", label: "Apply" },
-  { href: "/training", label: "Training" },
-  { href: "/team", label: "Team" },
-  { href: "/info", label: "Info" },
+const links = [
+  ["/", "Home"], ["/reports", "Research"], ["/training", "Training"], ["/team", "Team"], ["/info", "About"],
 ];
 
-const reportNavigation = [
-  {
-    href: "/reports/strategic",
-    label: "Strategic Deal Reports",
-    description: "Commercial and financial analysis",
-  },
-  {
-    href: "/reports/legal",
-    label: "Legal Reports",
-    description: "Law, regulation and landmark cases",
-  },
-  {
-    href: "/markets",
-    label: "Markets",
-    description: "Newsletters across global markets",
-  },
-  {
-    href: "/reports/industry",
-    label: "Industry Watch",
-    description: "All research grouped by industry",
-  },
-];
-
-function isCurrent(pathname: string, href: string) {
-  return href === "/" ? pathname === href : pathname.startsWith(href);
-}
-
-export function SiteHeader({
-  applicationsOpen = null,
-}: {
-  /** Server-loaded recruitment state; null when it could not be determined. */
-  applicationsOpen?: boolean | null;
-} = {}) {
+export function SiteHeader({ applicationsOpen }: { applicationsOpen?: boolean | null }) {
   const pathname = usePathname() ?? "/";
-  const [menuOpen, setMenuOpen] = useState(false);
-  const reportsMenuRef = useRef<HTMLDetailsElement>(null);
-  const reportsCurrent =
-    pathname === "/reports" ||
-    pathname.startsWith("/reports/") ||
-    pathname.startsWith("/markets");
-
-  const closeReportsMenu = () => {
-    if (reportsMenuRef.current) reportsMenuRef.current.open = false;
-  };
-  const closeMenu = () => {
-    setMenuOpen(false);
-    closeReportsMenu();
-  };
-
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const join = applicationsOpen === false ? "How to apply" : "Join us";
   useEffect(() => {
-    closeReportsMenu();
-  }, [pathname]);
-
-  return (
-    <>
-      <a className="skip-link" href="#main-content">
-        Skip to main content
-      </a>
-      <header className="site-header">
-        <div className="site-notice">
-          <div className="site-shell site-notice__inner">
-            <span>Independent, student-led M&amp;A research</span>
-            <Link href="/apply" onClick={closeMenu}>
-              <span>
-                {applicationsOpen === null
-                  ? "How to apply"
-                  : applicationsOpen
-                    ? "2026 applications open"
-                    : "Applications currently closed"}
-              </span>{" "}<span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </div>
-
-        <div className="site-shell site-nav-shell">
-          <Link className="site-brand" href="/" onClick={closeMenu} aria-label="M&A Watch home">
-            <Image
-              className="site-brand__mark"
-              src="/brand/logo-black-mark-96.png"
-              width={36}
-              height={39}
-              alt=""
-              priority
-              unoptimized
-            />
-            <span>M&amp;A Watch</span>
-          </Link>
-
-          <button
-            className="menu-button"
-            type="button"
-            aria-controls="primary-navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className="sr-only">{menuOpen ? "Close" : "Open"} navigation</span>
-            <span className="menu-button__lines" aria-hidden="true">
-              <span />
-              <span />
-            </span>
+    function keydown(event: KeyboardEvent) {
+      if (event.key === "Escape" && menu) {
+        setMenu(false);
+        toggle.current?.focus();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        setMenu(false);
+        setSearch(true);
+      }
+    }
+    function outside(event: Event) {
+      if (!header.current?.contains(event.target as Node)) setMenu(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", keydown);
+    };
+  }, [menu]);
+  return <>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
+    <header className={styles.header} ref={header}>
+      <div className={styles.nav}>
+        <Link className={styles.logo} href="/" aria-label="M&A Watch home" onClick={() => setMenu(false)}>
+          <Image src="/brand/logo-black-mark-96.png" width={34} height={32} alt="" priority unoptimized />
+          M&amp;A Watch
+        </Link>
+        <nav id="primary-navigation" aria-label="Primary navigation" data-open={menu}>
+          {links.map(([href, label]) => {
+            const current = (href !== "/" && pathname.startsWith(href)) || (href === "/reports" && pathname.startsWith("/markets"));
+            return <Link key={href} href={href} aria-current={pathname === href ? "page" : current ? "true" : undefined}
+              onClick={() => setMenu(false)}>{label}</Link>;
+          })}
+          <Link href="/apply" className={styles.mobile} onClick={() => setMenu(false)}>{join}</Link>
+        </nav>
+        <div className={styles.tools}>
+          <button aria-label="Search research" aria-haspopup="dialog" onClick={() => { setMenu(false); setSearch(true); }}>
+            <Search size={22} strokeWidth={1.7} />
           </button>
-
-          <nav
-            id="primary-navigation"
-            className={`primary-nav${menuOpen ? " primary-nav--open" : ""}`}
-            aria-label="Primary navigation"
-          >
-            <ul className="primary-nav__list">
-              <li>
-                <Link
-                  className="primary-nav__link"
-                  href="/"
-                  aria-current={pathname === "/" ? "page" : undefined}
-                  onClick={closeMenu}
-                >
-                  Home
-                </Link>
-              </li>
-              <li className="reports-menu">
-                <details ref={reportsMenuRef}>
-                  <summary
-                    className={`primary-nav__link${reportsCurrent ? " is-current" : ""}`}
-                  >
-                    Reports <span className="reports-menu__chevron" aria-hidden="true">⌄</span>
-                  </summary>
-                  <div className="reports-menu__panel">
-                    {reportNavigation.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={isCurrent(pathname, item.href) ? "is-current" : undefined}
-                        aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
-                        onClick={closeMenu}
-                      >
-                        <span>{item.label}</span>
-                        <small>{item.description}</small>
-                      </Link>
-                    ))}
-                  </div>
-                </details>
-              </li>
-              {navigation.slice(1).map((item) => (
-                <li key={item.href}>
-                  <Link
-                    className="primary-nav__link"
-                    href={item.href}
-                    aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
-                    onClick={closeMenu}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <Link className={styles.join} href="/apply">{join}</Link>
+          <button className={styles.mobile} ref={toggle} aria-label={menu ? "Close menu" : "Open menu"}
+            aria-expanded={menu} aria-controls="primary-navigation" onClick={() => setMenu(!menu)}>
+            {menu ? <X /> : <Menu />}
+          </button>
         </div>
-      </header>
-    </>
-  );
+      </div>
+    </header>
+    {search && <ResearchSearch close={() => setSearch(false)} />}
+  </>;
 }

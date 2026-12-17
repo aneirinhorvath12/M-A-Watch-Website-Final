@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ResearchLink } from "@/components/site/research-dialog";
+import { storyFor } from "@/lib/publications/front-page";
 import { ReportCover } from "./ReportCover";
 import {
   formatPublicationDate,
@@ -17,6 +19,7 @@ export function PublicationCard({
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
+  const story = storyFor(publication);
   const href = getPublicationHref(publication);
   const attribution = publication.authors.length
     ? publication.authors.join(", ")
@@ -24,13 +27,13 @@ export function PublicationCard({
 
   return (
     <article className={styles.publicationCard} data-publication-type={publication.type}>
-      <Link
-        aria-label={`Read ${publication.title}`}
+      <ResearchLink
+        label={`Preview ${publication.title}`}
         className={styles.cardArtwork}
-        href={href}
+        story={story}
       >
         <ReportCover cover={publication.cover} type={publication.type} slug={publication.slug} />
-      </Link>
+      </ResearchLink>
       <div className={styles.cardContent}>
         <div className={styles.cardMeta}>
           <span>{getPublicationTypeLabel(publication.type)}</span>
@@ -39,7 +42,7 @@ export function PublicationCard({
           </time>
         </div>
         <Heading className={styles.cardTitle}>
-          <Link href={href}>{publication.title}</Link>
+          <ResearchLink story={story}>{publication.title}</ResearchLink>
         </Heading>
         {publication.summary && <p className={styles.cardSummary}>{publication.summary}</p>}
         {attribution ? (

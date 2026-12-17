@@ -106,7 +106,7 @@ export async function ArticlePublicationPage({
               {publication.cover && credits}
             </div>
             {publication.cover
-              ? <ExpandableCover cover={publication.cover} type={publication.type} privatePreview={privatePreview} />
+              ? <ExpandableCover cover={publication.cover} type={publication.type} />
               : credits}
           </div>
         </div>

@@ -47,7 +47,7 @@ export async function MarketsPublicationPage({
               <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />
             </div>
             {publication.cover ? (
-              <ExpandableCover cover={publication.cover} type="markets" privatePreview={privatePreview} />
+              <ExpandableCover cover={publication.cover} type="markets" />
             ) : (
               <div className={styles.marketsIssueArtwork} aria-hidden="true">
                 <span>M&amp;A WATCH</span>

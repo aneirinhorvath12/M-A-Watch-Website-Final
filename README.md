@@ -1,5 +1,12 @@
 # M&A Watch website
 
+## Releasing website changes
+
+Open a pull request and let the owner merge it after `verify` passes. Production
+uses the successful GitHub Actions build of the merged `main` commit. Never
+publish a development checkout. See [the release guide](ops/release/README.md)
+for deployment status, retry and rollback.
+
 The public publishing and private administration website for M&A Watch, a
 student-led finance, law and markets society. The repository contains the
 responsive public site, structured report and Markets PDF experiences,

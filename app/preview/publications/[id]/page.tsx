@@ -1,3 +1,4 @@
+import { isWebImport } from "@/lib/publications/web-import";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -43,7 +44,7 @@ export default async function PublicationPreviewPage({ params }: { params: Promi
     advisors: advisorsFromStored(row.advisors),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.id),
-    pdfUrl: `/api/files/publications/${encodeURIComponent(row.id)}/source`,
+    pdfUrl: isWebImport(row) ? "" : `/api/files/publications/${encodeURIComponent(row.id)}/source`,
     pdfFilename: `${row.slug}.pdf`,
     searchKeywords: [],
     createdAt: new Date(row.created_at).toISOString(),
@@ -51,7 +52,7 @@ export default async function PublicationPreviewPage({ params }: { params: Promi
     publishedAt: new Date(row.published_at ?? row.publication_date).toISOString(),
   };
   const publication = row.type === "markets"
-    ? ({ ...common, type: "markets", category: safeJson<{ category?: string }>(row.structured_metadata, {}).category } satisfies MarketsPublication)
+    ? ({ ...common, type: "markets", body: isWebImport(row) ? safeJson<ArticleBlock[]>(row.web_body, []) : undefined, category: safeJson<{ category?: string }>(row.structured_metadata, {}).category } satisfies MarketsPublication)
     : ({
         ...common,
         type: row.type,

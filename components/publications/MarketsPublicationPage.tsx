@@ -7,6 +7,7 @@ import {
   getLiveRelatedPublications,
   type MarketsPublication,
 } from "@/lib/publications";
+import { ArticlePublicationPage } from "./ArticlePublicationPage";
 import { PdfActions } from "./PdfActions";
 import { PdfViewer } from "./PdfViewer";
 import { RelatedPublications } from "./RelatedPublications";
@@ -19,6 +20,9 @@ export async function MarketsPublicationPage({
   publication: MarketsPublication;
   privatePreview?: boolean;
 }) {
+  if (publication.body) {
+    return <ArticlePublicationPage publication={{ ...publication, body: publication.body }} privatePreview={privatePreview} />;
+  }
   const [related, adjacent] = await Promise.all([
     getLiveRelatedPublications(publication, 3),
     getLiveAdjacentPublications(publication),

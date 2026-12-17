@@ -13,12 +13,12 @@ import styles from "./report-studio.module.css";
 
 type Props = {
   id: string; title: string; initial: ArticleBlock[]; updatedAt: number;
-  warnings: PublicationWarning[]; status: string; markets: boolean; clean: boolean;
+  warnings: PublicationWarning[]; status: string; markets: boolean; clean: boolean; webImport?: boolean;
   scheduled: string;
 };
 type Jump = (id: string, edit?: boolean) => void;
 
-export function ReportStudio({id, title, initial, updatedAt, warnings, status, markets, clean, scheduled}:Props) {
+export function ReportStudio({id, title, initial, updatedAt, warnings, status, markets, clean, scheduled, webImport}:Props) {
   const [blocks,setBlocks] = useState(initial);
   const [phase,setPhase] = useState(status);
   const [saveState,setSaveState] = useState<"saved"|"waiting"|"saving"|"error">("saved");
@@ -148,7 +148,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
           {ready?<CloudCheck size={17}/>:<RotateCw size={15}/>}
           {ready?"Saved":saveState==="saving"?"Saving…":saveState==="error"?"Retry save":"Save now"}
         </button>}
-        {clean && <a href={source} target="_blank" rel="noreferrer"><FileText size={16}/> Original PDF</a>}
+        {clean && !webImport && <a href={source} target="_blank" rel="noreferrer"><FileText size={16}/> Original PDF</a>}
       </div>
       <div className={styles.row}>
         {ready && <a href={preview} target="_blank" rel="noreferrer">Preview <ExternalLink size={15}/></a>}
@@ -177,7 +177,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
     {checks && <ReportDialog title={needsReview?"Check your report":"Publish report"} close={()=>!busy&&showChecks(false)}>
       <div className={styles.fields}>
         {needsReview ? <>
-          <p>Compare the article with the <a href={source} target="_blank" rel="noreferrer">original PDF</a>. Finish your checks here before publishing.</p>
+          {webImport ? <p>Check the author credits, headings, tables and links against the archived article.</p> : <p>Compare the article with the <a href={source} target="_blank" rel="noreferrer">original PDF</a>. Finish your checks here before publishing.</p>}
           {tasks.map((task,i)=>{
             const target=blocks.find(b=>b.id===task.blockId)?.id || (task.page && blocks.find(b=>b.id.startsWith("adobe-")&&Number(b.id.split("-")[2])===task.page)?.id);
             return <div className={styles.task} key={i}>
@@ -190,10 +190,10 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
             </div>;
           })}
           {missingImages ? <p className={styles.alert}>Add the missing image descriptions to finish your review.</p> :
-            <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>I’ve checked the article against the PDF{tasks.length ? " and fixed any issues" : ""}.</label>}
+            <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>I’ve checked the article against the {webImport ? "archive" : "PDF"}{tasks.length ? " and fixed any issues" : ""}.</label>}
         </> : <>
           <h3>{title}</h3>
-          <p>{later?"The report will go live at the time you choose.":"Publishing makes the report and its PDF visible to everyone."}</p>
+          <p>{later?"The report will go live at the time you choose.":webImport?"Publishing makes this article visible to everyone.":"Publishing makes the report and its PDF visible to everyone."}</p>
           <a target="_blank" rel="noreferrer" href={preview}>View the saved preview <ExternalLink size={14}/></a>
           <label className={styles.check}><input type="checkbox" checked={later} onChange={e=>setLater(e.target.checked)}/>Schedule for later</label>
           {later && <label>Publish at (London time)<input type="datetime-local" value={when} onChange={e=>schedule(e.target.value)}/></label>}

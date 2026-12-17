@@ -29,7 +29,7 @@ export default async function PublicationsAdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireAdmin("/admin/publications");
+  const actor = await requireAdmin("/admin/publications");
   const params = await searchParams;
   const q = one(params.q).trim();
   const type = one(params.type);
@@ -60,7 +60,10 @@ export default async function PublicationsAdminPage({
         eyebrow="Publishing"
         title="Publications"
         description="Upload a PDF or open a report to edit and publish it."
-        actions={<Link className={styles.button} href="/admin/publications/new">New publication</Link>}
+        actions={<div className={styles.buttonRow}>
+          {actor.role === "super_user" && <Link className={styles.buttonSecondary} href="/admin/publications/import">Import Squarespace reports</Link>}
+          <Link className={styles.button} href="/admin/publications/new">New publication</Link>
+        </div>}
       />
       <form className={styles.filters} method="get" aria-label="Filter publications">
         <div className={styles.fieldHalf}>

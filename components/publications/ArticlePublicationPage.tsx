@@ -6,7 +6,7 @@ import {
   getPublicationHref,
   getPublicationTypeLabel,
   getLiveRelatedPublications,
-  type ArticlePublication,
+  type ArticlePublication, type ArticleBlock, type MarketsPublication,
 } from "@/lib/publications";
 import { absoluteSiteUrl, publicationSocialImagePath } from "@/lib/seo";
 import { ArticleBody } from "./ArticleBody";
@@ -20,7 +20,7 @@ export async function ArticlePublicationPage({
   publication,
   privatePreview = false,
 }: {
-  publication: ArticlePublication;
+  publication: ArticlePublication | (MarketsPublication & {body: ArticleBlock[]});
   privatePreview?: boolean;
 }) {
   const [related, adjacent] = await Promise.all([
@@ -28,13 +28,14 @@ export async function ArticlePublicationPage({
     getLiveAdjacentPublications(publication),
   ]);
   const headings = reportContents(publication.body);
-  const collectionHref = `/reports/${publication.type}`;
-  const collectionLabel = publication.type === "strategic" ? "Strategic" : "Legal";
+  const collectionHref = publication.type === "markets" ? "/markets" : `/reports/${publication.type}`;
+  const collectionLabel = publication.type === "markets" ? "Markets" : publication.type === "strategic" ? "Strategic" : "Legal";
+  const structured = publication.type === "markets" ? {} : publication.structured;
   const structuredItems = [
-    ["Sector", publication.structured.sector],
-    ["Geography", publication.structured.geography],
-    ["Deal status", publication.structured.dealStatus],
-    ["Deal value", publication.structured.dealValue],
+    ["Sector", structured.sector],
+    ["Geography", structured.geography],
+    ["Deal status", structured.dealStatus],
+    ["Deal value", structured.dealValue],
   ].filter((item): item is [string, string] => Boolean(item[1]));
   const canonicalUrl = absoluteSiteUrl(getPublicationHref(publication));
 
@@ -98,7 +99,7 @@ export async function ArticlePublicationPage({
                   </div>
                 ) : null}
               </dl>
-              <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />
+              {publication.pdfUrl && <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />}
             </div>
           </div>
           {publication.cover ? (
@@ -155,7 +156,7 @@ export async function ArticlePublicationPage({
               ) : null}
             </dl>
           ) : null}
-          <div className={styles.sourceCard}>
+          {publication.pdfUrl && <div className={styles.sourceCard}>
             <span aria-hidden="true">PDF</span>
             <p>Prefer the original?</p>
             <a
@@ -167,7 +168,7 @@ export async function ArticlePublicationPage({
             >
               Open source report <span aria-hidden="true">↗</span>
             </a>
-          </div>
+          </div>}
         </aside>
         <article className={styles.articleColumn}>
           <ArticleBody blocks={publication.body} privatePreview={privatePreview} />

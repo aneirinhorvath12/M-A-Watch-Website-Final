@@ -1,3 +1,4 @@
+import { isWebImport } from "@/lib/publications/web-import";
 import { ensureDatabase } from "@/db/bootstrap";
 import {
   apiError,
@@ -114,6 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.includes("multipart/form-data")) {
+    if (isWebImport(existing)) return apiError("Create a new report to upload a PDF.", 409);
     return replaceSource(request, existing, auth.actor.id);
   }
 
@@ -174,7 +176,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsedBody.error) return apiError(parsedBody.error, 422);
   if (parsedBody.value !== undefined) webBody = parsedBody.value;
   const storedBody = parseBody(webBody);
-  const requiresValidBody = existing.type !== "markets" && ["review", "publish", "schedule"].includes(intent);
+  const webImport = isWebImport(existing);
+  const needsArticle = existing.type !== "markets" || webImport;
+  const requiresValidBody = needsArticle && ["review", "publish", "schedule"].includes(intent);
   if (requiresValidBody && storedBody.error) return apiError(storedBody.error, 422);
   bodyMissingAlt = storedBody.missingAlt ?? false;
   const bodyChanged = webBody !== existing.web_body;
@@ -193,7 +197,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (bodyChanged && existing.status === "published" && intent === "save") {
     return apiError("Unpublish this report to Draft before changing its public article body.", 409);
   }
-  if (bodyChanged && existing.status === "scheduled" && existing.type !== "markets") {
+  if (bodyChanged && existing.status === "scheduled" && needsArticle) {
     // The scheduler publishes automatically, so an unreviewed body change
     // must not ride along with an existing schedule.
     return apiError(
@@ -254,7 +258,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return apiError("There are no parser warnings awaiting review.", 409);
     }
     if (
-      existing.type !== "markets" &&
+      needsArticle &&
       safeJson<unknown[]>(webBody, []).length === 0
     ) {
       return apiError(
@@ -267,7 +271,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     parseError = null;
   } else if (intent === "review") {
     if (bodyMissingAlt) return apiError("Every report image needs alternative text before review.", 422);
-    if (existing.type !== "markets" && safeJson<unknown[]>(webBody, []).length === 0) {
+    if (needsArticle && safeJson<unknown[]>(webBody, []).length === 0) {
       return apiError("Write some text in your article first.", 422);
     }
     if (actionablePublicationWarnings(parseWarnings).length) {
@@ -279,7 +283,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     status = "review";
   } else if (intent === "publish" || intent === "schedule") {
     if (
-      existing.type !== "markets" &&
+      needsArticle &&
       existing.status !== "review" &&
       existing.status !== "scheduled"
     ) {
@@ -288,8 +292,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         409,
       );
     }
-    if (existing.type !== "markets" && safeJson<unknown[]>(webBody, []).length === 0) {
-      return apiError("Strategic and Legal reports need approved web content before publication.", 422);
+    if (needsArticle && safeJson<unknown[]>(webBody, []).length === 0) {
+      return apiError("Write some text in your article first.", 422);
     }
     if (bodyMissingAlt) return apiError("Every report image needs alternative text before publication.", 422);
     if (actionablePublicationWarnings(parseWarnings).length) {
@@ -298,7 +302,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         409,
       );
     }
-    const security = await scanReady(existing.id, existing.source_pdf_key);
+    const security = webImport ? { ok: true } : await scanReady(existing.id, existing.source_pdf_key);
     if (!security.ok) return apiError(security.error ?? "The source file is not ready.", 423);
 
     if (intent === "schedule") {

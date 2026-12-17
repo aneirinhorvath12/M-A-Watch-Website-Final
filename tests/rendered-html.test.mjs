@@ -111,6 +111,10 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
 
   const report = await (await render("/reports/strategic/amd-acquisition-zt-systems")).text();
   assert.match(report, /<dt>Advisors<\/dt>/);
+  const outline = report.match(/<nav[^>]+aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  const links = Array.from(outline.matchAll(/href="#([^"]+)"/g), match => match[1]);
+  assert.ok(links.length >= 4);
+  for (const id of links) assert.ok(report.includes(`id="${id}"`), `Missing section for ${id}`);
   assert.match(report, /href="\/reports\?advisor=Example%20Capital%20Partners"/);
 });
 

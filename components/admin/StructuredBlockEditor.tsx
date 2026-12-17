@@ -143,8 +143,13 @@ function BlockFields({ block, publicationId, onChange }: {
       return <>
         <label className={styles.label} htmlFor={`${block.id}-level`}>Heading level</label>
         <select className={styles.select} id={`${block.id}-level`} value={block.level} onChange={(event) => onChange({ ...block, level: Number(event.target.value) as 2 | 3 | 4 })}>
-          <option value={2}>Heading 2</option><option value={3}>Heading 3</option><option value={4}>Heading 4</option>
+          <option value={2}>Heading 2 · Section</option><option value={3}>Heading 3 · Subsection</option><option value={4}>Heading 4 · Subheading</option>
         </select>
+        <label className={styles.checkboxRow}>
+          <input type="checkbox" checked={!block.omitFromContents}
+            onChange={(event) => onChange({ ...block, omitFromContents: !event.target.checked || undefined })} />
+          Show in report contents
+        </label>
         <InlineEditor id={block.id} label="Heading text" value={block.content} onChange={(content) => onChange({ ...block, content })} />
       </>;
     case "paragraph":

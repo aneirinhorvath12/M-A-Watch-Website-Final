@@ -10,22 +10,11 @@ import {
 } from "@/lib/publications";
 import { absoluteSiteUrl, publicationSocialImagePath } from "@/lib/seo";
 import { ArticleBody } from "./ArticleBody";
+import { reportContents } from "@/lib/publications/contents";
+import { ReportContents } from "./ReportContents";
 import { PdfActions } from "./PdfActions";
 import { RelatedPublications } from "./RelatedPublications";
 import styles from "./publications.module.css";
-
-function headingText(publication: ArticlePublication) {
-  return publication.body.flatMap((block) =>
-    block.type === "heading" && block.level === 2
-      ? [
-          {
-            id: block.id,
-            text: block.content.map((item) => item.text).join(""),
-          },
-        ]
-      : [],
-  );
-}
 
 export async function ArticlePublicationPage({
   publication,
@@ -38,7 +27,7 @@ export async function ArticlePublicationPage({
     getLiveRelatedPublications(publication, 3),
     getLiveAdjacentPublications(publication),
   ]);
-  const headings = headingText(publication);
+  const headings = reportContents(publication.body);
   const collectionHref = `/reports/${publication.type}`;
   const collectionLabel = publication.type === "strategic" ? "Strategic" : "Legal";
   const structuredItems = [
@@ -141,18 +130,7 @@ export async function ArticlePublicationPage({
 
       <div className={styles.articleLayout}>
         <aside className={styles.articleRail} aria-label="Report navigation">
-          {headings.length ? (
-            <nav className={styles.tableOfContents} aria-labelledby="contents-title">
-              <p id="contents-title">On this page</p>
-              <ol>
-                {headings.map((heading) => (
-                  <li key={heading.id}>
-                    <a href={`#${heading.id}`}>{heading.text}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          ) : null}
+          {headings.length ? <ReportContents items={headings} /> : null}
           {structuredItems.length || publication.advisors?.length ? (
             <dl className={styles.dealFacts}>
               {structuredItems.map(([label, value]) => (

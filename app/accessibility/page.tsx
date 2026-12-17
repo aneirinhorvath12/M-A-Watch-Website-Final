@@ -34,7 +34,7 @@ export default function AccessibilityPage() {
         },
         {
           title: "Feedback and alternative formats",
-          content: <><p>If something is difficult to use, or if you need a publication in another format, email <a href="mailto:accessibility@mawatch.org">accessibility@mawatch.org</a>. Please tell us the page or document and the format that would help.</p><p>We aim to acknowledge accessibility feedback promptly. You can also review how we handle personal information in our <Link href="/privacy">privacy notice</Link>.</p></>,
+          content: <><p>If something is difficult to use, or if you need a publication in another format, email <a href="mailto:accessibility@mawatch.org">accessibility@mawatch.org</a>. Please tell us the page or document and the format that would help.</p><p>We aim to acknowledge accessibility feedback promptly. You can also review how we handle personal information in our <Link href="/privacy">privacy policy</Link>.</p></>,
         },
       ]}
     />

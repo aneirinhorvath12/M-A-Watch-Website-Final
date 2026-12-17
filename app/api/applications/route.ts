@@ -119,7 +119,7 @@ export async function POST(request: Request) {
   }
   if (!industryPreferences) errors.industryRanking = INDUSTRY_RANKING_ERROR;
   if (consent !== "on" && consent !== "true") {
-    errors.privacyConsent = "You must acknowledge the privacy notice.";
+    errors.privacyConsent = "You must acknowledge the privacy policy.";
   }
   if (!(cv instanceof File)) errors.cv = "Attach your CV as a PDF.";
   if (Object.keys(errors).length || !division || yearsToGraduation === null || !industryPreferences) {

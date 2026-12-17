@@ -76,7 +76,7 @@ export async function ArticlePublicationPage({
             <div className={styles.articleHeroMain}>
               <p className={styles.eyebrowLight}>{getPublicationTypeLabel(publication.type)}</p>
               <h1>{publication.title}</h1>
-              <p className={styles.articleStandfirst}>{publication.summary}</p>
+              {publication.summary && <p className={styles.articleStandfirst}>{publication.summary}</p>}
             </div>
             <div className={styles.articleHeroAside}>
               <dl className={styles.articleMeta}>
@@ -88,10 +88,10 @@ export async function ArticlePublicationPage({
                     </time>
                   </dd>
                 </div>
-                <div>
+                {publication.authors.length > 0 && <div>
                   <dt>{publication.authors.length === 1 ? "Author" : "Authors"}</dt>
                   <dd>{publication.authors.join(", ")}</dd>
-                </div>
+                </div>}
                 {publication.chapter ? (
                   <div>
                     <dt>Team</dt>

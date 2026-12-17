@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import styles from "./admin.module.css";
+
+const subscribe = () => () => {};
 
 type ActionFormProps = {
   action: string;
@@ -39,6 +41,8 @@ export function ActionForm({
   onSuccessMessage = "Saved.",
 }: ActionFormProps) {
   const router = useRouter();
+  // A native submission before hydration would put the form fields in the URL.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -88,7 +92,7 @@ export function ActionForm({
   return (
     <form aria-busy={pending} aria-describedby={statusId} className={className} onSubmit={submit}>
       {children}
-      <button type="submit" className={buttonClass(buttonTone)} disabled={pending}>
+      <button type="submit" className={buttonClass(buttonTone)} disabled={!ready || pending}>
         {pending ? pendingLabel : submitLabel}
       </button>
       <div

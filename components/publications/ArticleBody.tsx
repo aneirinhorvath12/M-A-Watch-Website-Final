@@ -76,7 +76,7 @@ export function ArticleBody({
                   <Image
                     alt={block.alt}
                     height={block.height}
-                    sizes="(max-width: 800px) 100vw, 760px"
+                    sizes="(max-width: 800px) 100vw, 864px"
                     src={block.src}
                     width={block.width}
                     unoptimized={privatePreview && block.src.startsWith("/api/publications/")}

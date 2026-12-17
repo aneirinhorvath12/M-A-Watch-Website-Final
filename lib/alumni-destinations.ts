@@ -13,6 +13,8 @@ export type AlumniSector = "Investment banking" | "Law";
 export type AlumniDestination = {
   firm: string;
   sector: AlumniSector;
+  /** Three-letter city code shown on the board, airport style (LDN, NYC). */
+  city: string;
 };
 
 export const ALUMNI_SECTORS: readonly AlumniSector[] = ["Investment banking", "Law"];
@@ -23,22 +25,22 @@ export const ALUMNI_SECTORS: readonly AlumniSector[] = ["Investment banking", "L
  * Production shows the section only once real destinations replace this.
  */
 const SAMPLE_DESTINATIONS: readonly AlumniDestination[] = [
-  { firm: "Goldman Sachs", sector: "Investment banking" },
-  { firm: "J.P. Morgan", sector: "Investment banking" },
-  { firm: "Morgan Stanley", sector: "Investment banking" },
-  { firm: "Lazard", sector: "Investment banking" },
-  { firm: "Evercore", sector: "Investment banking" },
-  { firm: "Rothschild & Co", sector: "Investment banking" },
-  { firm: "Centerview Partners", sector: "Investment banking" },
-  { firm: "PJT Partners", sector: "Investment banking" },
-  { firm: "Freshfields", sector: "Law" },
-  { firm: "Linklaters", sector: "Law" },
-  { firm: "Clifford Chance", sector: "Law" },
-  { firm: "Slaughter and May", sector: "Law" },
-  { firm: "A&O Shearman", sector: "Law" },
-  { firm: "Kirkland & Ellis", sector: "Law" },
-  { firm: "Latham & Watkins", sector: "Law" },
-  { firm: "Davis Polk", sector: "Law" },
+  { firm: "Goldman Sachs", sector: "Investment banking", city: "LDN" },
+  { firm: "J.P. Morgan", sector: "Investment banking", city: "NYC" },
+  { firm: "Morgan Stanley", sector: "Investment banking", city: "HKG" },
+  { firm: "Lazard", sector: "Investment banking", city: "PAR" },
+  { firm: "Evercore", sector: "Investment banking", city: "NYC" },
+  { firm: "Rothschild & Co", sector: "Investment banking", city: "LDN" },
+  { firm: "Centerview Partners", sector: "Investment banking", city: "LDN" },
+  { firm: "PJT Partners", sector: "Investment banking", city: "NYC" },
+  { firm: "Freshfields", sector: "Law", city: "LDN" },
+  { firm: "Linklaters", sector: "Law", city: "HKG" },
+  { firm: "Clifford Chance", sector: "Law", city: "LDN" },
+  { firm: "Slaughter and May", sector: "Law", city: "LDN" },
+  { firm: "A&O Shearman", sector: "Law", city: "LDN" },
+  { firm: "Kirkland & Ellis", sector: "Law", city: "NYC" },
+  { firm: "Latham & Watkins", sector: "Law", city: "SGP" },
+  { firm: "Davis Polk", sector: "Law", city: "NYC" },
 ];
 
 /** Confirmed destinations. Empty until real ones are agreed. */

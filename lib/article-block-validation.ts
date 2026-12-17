@@ -142,12 +142,14 @@ function isArticleBlock(value: unknown): value is ArticleBlock {
       const headers = value.headers;
       return (
         isOptionalString(value.caption, 10_000) &&
+        (value.rowHeaders === undefined || typeof value.rowHeaders === "boolean") &&
         isStringArray(headers, 200) &&
         headers.length > 0 &&
         Array.isArray(value.rows) &&
         value.rows.length <= 10_000 &&
         value.rows.every(
-          (row) => isStringArray(row, 200) && row.length === headers.length,
+          (row) => isStringArray(row, 200) && row.length === headers.length &&
+            (!value.rowHeaders || row[0].trim().length > 0),
         )
       );
     }

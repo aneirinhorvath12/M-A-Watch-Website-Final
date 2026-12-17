@@ -192,6 +192,11 @@ function BlockFields({ block, publicationId, onChange }: {
             onChange({ ...block, headers, rows: block.rows.map((row) => resizeRow(row, headers.length)) });
           }}
         />
+        <label className={styles.checkboxRow}>
+          <input type="checkbox" checked={block.rowHeaders ?? false}
+            onChange={(event) => onChange({ ...block, rowHeaders: event.target.checked })} />
+          Use the first column as row headers
+        </label>
         <label className={styles.label} htmlFor={`${block.id}-rows`}>Rows (one row per line; separate cells with |)</label>
         <textarea
           className={styles.textarea}

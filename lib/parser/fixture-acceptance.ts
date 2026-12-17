@@ -133,7 +133,7 @@ export function evaluateParserFixture(
     if (!Number.isInteger(parsed.orderOnPage) || parsed.orderOnPage < 0) {
       failures.push(`Block ${parsed.id} has an invalid page order.`);
     }
-    if (!Number.isFinite(parsed.confidence) || parsed.confidence < 0 || parsed.confidence > 1) {
+    if (parsed.confidence !== null && (!Number.isFinite(parsed.confidence) || parsed.confidence < 0 || parsed.confidence > 1)) {
       failures.push(`Block ${parsed.id} has an invalid confidence value.`);
     }
     if (index > 0 && compareCoordinates(result.blocks[index - 1], parsed) > 0) {

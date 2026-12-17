@@ -240,3 +240,4 @@
 }
 @keyframes arrive { from { opacity: .25; transform: translateY(7px); } }
 @keyframes fade { from { opacity: .65; } }
+@media print { .header { display: none; } }

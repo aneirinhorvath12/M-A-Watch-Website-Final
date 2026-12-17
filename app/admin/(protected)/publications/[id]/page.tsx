@@ -10,7 +10,7 @@ import type { ArticleBlock } from "@/lib/publications/types";
 import { validateArticleBlocks } from "@/lib/article-block-validation";
 import ui from "@/components/admin/report-studio.module.css";
 import { requireAdmin } from "@/lib/admin-auth";
-import { formatAdminDate, getPublicationAdmin, titleCaseStatus } from "@/lib/admin-data";
+import { formatAdminDate, getPublicationAdmin } from "@/lib/admin-data";
 import { advisorsFromStored } from "@/lib/publications/advisors";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolveMalwareProvider } from "@/lib/malware-provider";
@@ -141,7 +141,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
             >
               <div className={styles.formGrid}>
                 <div className={styles.fieldWide}><label className={styles.label} htmlFor="cover">JPEG, PNG or WebP cover</label><input className={styles.input} id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required /></div>
-                <div className={styles.fieldWide}><label className={styles.label} htmlFor="coverAlt">Alternative text</label><input className={styles.input} id="coverAlt" name="alt" defaultValue={cover?.alt ?? ""} maxLength={300} required /><span className={styles.hint}>Describe the cover&apos;s meaningful visual content; do not repeat “image of”.</span></div>
+                <div className={styles.fieldWide}><label className={styles.label} htmlFor="coverAlt">Cover description</label><input className={styles.input} id="coverAlt" name="alt" defaultValue={cover?.alt ?? ""} maxLength={300} required /><span className={styles.hint}>Describe what the cover shows for readers who can’t see it.</span></div>
               </div>
             </ActionForm>
           ) : null}
@@ -151,7 +151,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
               method="DELETE"
               submitLabel="Remove cover"
               buttonTone="danger"
-              confirmation="Remove this cover? Public pages will return to the branded fallback artwork; an already loaded image may remain cached for up to five minutes."
+              confirmation="Remove this cover and use the default M&A Watch cover? This can take up to five minutes."
             />
           ) : null}
         </div>
@@ -165,7 +165,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         <h2>Your report is live</h2><Link href={"/preview/publications/"+id} target="_blank">View report</Link>
         <p>To change the article, take it offline and return it to drafts.</p>
         {action("unpublish","Return to draft","Remove this report from the public site and return it to drafts?")}
-      </div> : processing && blocked ? <div className={ui.empty}>
+      </div> : (processing || status==="parse_failed") && blocked ? <div className={ui.empty}>
         <h2>We couldn’t check this PDF</h2><p>{scanStatus==="held"?"This file was put on hold.":"The file did not pass the security check or the scanner is unavailable."} Check the file before uploading a replacement.</p>
         <p>Open More options and select Replace PDF.</p>
       </div> : status==="parse_failed" || (processing && clean && !parserConfigured) ? <div className={ui.empty}>
@@ -182,12 +182,12 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
       <details className={ui.options} id="replace-pdf">
         <summary>More options</summary>
         <div className={styles.buttonRow}>
-          {!archived && action("archive","Archive report","Archive this report? It will no longer appear publicly. You can restore it later.")}
+          {!archived && status!=="published" && action("archive","Archive report","Archive this report? It will no longer appear publicly. You can restore it later.")}
           {status==="scheduled" && action("unpublish","Cancel schedule and edit","Cancel the scheduled publication and return to draft?")}
           {processing && !markets && !blocked && action("manual_draft","Write manually instead","Stop automatic conversion and edit manually? The scan must still pass before publication.")}
         </div>
-      <div className={styles.gridTwo}>
-        <Panel title="Replace PDF" meta="Prior revisions remain available">
+      <div>
+        <Panel title="Replace PDF" meta="You can still restore earlier versions.">
           <div className={styles.panelBody}>
             <ActionForm action={`/api/admin/publications/${id}`} method="PATCH" mode="form-data" submitLabel="Upload replacement" pendingLabel="Uploading…" buttonTone="secondary" confirmation="Replace this PDF and start a new scan? The current draft will remain in the version history.">
               <input type="hidden" name="confirmReplace" value="true" />
@@ -195,11 +195,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
             </ActionForm>
           </div>
         </Panel>
-        <Panel title="Processing history" meta={`${jobs.results.length} recent job${jobs.results.length === 1 ? "" : "s"}`}>
-          <div className={styles.panelBody}>
-            {jobs.results.length ? <ul className={styles.timeline}>{jobs.results.map((job) => <li className={styles.timelineItem} key={job.id}><div className={styles.timelineTitle}>{titleCaseStatus(job.type)} · <StatusBadge value={titleCaseStatus(job.status)} /></div><div className={styles.timelineMeta}>{formatAdminDate(job.updated_at, true)}</div>{job.error ? <p className={styles.noteBody}>{job.error}</p> : null}</li>)}</ul> : <p className={styles.emptyText}>No background work has been recorded.</p>}
-          </div>
-        </Panel>
+
       </div>
 
       <Panel title="Previous versions" meta={`${revisions.results.length} retained`}>
@@ -219,7 +215,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
                 {revisions.results.map((revision) => (
                   <tr key={revision.id}>
                     <td>#{revision.revision_number}</td>
-                    <td>{revision.note ?? "Editorial revision"}</td>
+                    <td>{revision.note?.match(/parser|extract|adobe/i) ? "PDF conversion or review" : revision.note ?? "Article saved"}</td>
                     <td>{revision.created_by_name ?? "System"}</td>
                     <td>{formatAdminDate(revision.created_at, true)}</td>
                     <td>
@@ -229,7 +225,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
                         submitLabel="Restore version"
                         pendingLabel="Applying…"
                         buttonTone="quiet"
-                        confirmation={`Apply revision #${revision.revision_number}? The current body will be retained as a snapshot and this publication will move to Draft, removing it from the public website or schedule.`}
+                        confirmation={`Restore version #${revision.revision_number} as a private draft? Your current article will be saved. This will take the report offline and cancel any scheduled publication.`}
                       >
                         <input type="hidden" name="confirmApply" value="true" />
                       </ActionForm>

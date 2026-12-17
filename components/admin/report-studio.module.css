@@ -15,6 +15,11 @@
 .tabs a[aria-current] { color:#174a7e; border-color:#205f9f; }
 .actions,.context,.dialogTop,.foot { justify-content:space-between; }
 .actions { margin-bottom:.8rem; }
+@media (min-width: 960px) {
+  .studio .actions { position:sticky; top:0; z-index:6; background:var(--admin-bg,#f6f8fa); padding:.45rem 0; min-height:3.75rem; }
+  .studio .tools { top:3.75rem; }
+  .studio .extra { top:7.3rem; }
+}
 .workspace :is(.studio,.fields,.upload,.dialog) button,.actions a,.extra button,.dialog button,.empty a {
   display:inline-flex; align-items:center; justify-content:center; gap:.48rem; border-radius:.48rem; font:inherit;
   font-size:.89rem; font-weight:550; line-height:1.2; color:var(--admin-navy);

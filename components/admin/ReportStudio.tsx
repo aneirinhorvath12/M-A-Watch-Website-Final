@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, CloudCheck, FileText, ChevronRight, ExternalLink, RotateCw, X } from "lucide-react";
+import { Check, CloudCheck, FileText, ChevronRight, ExternalLink, RotateCw } from "lucide-react";
 import { validateArticleBlocks } from "@/lib/article-block-validation";
 import type { PublicationWarning } from "@/lib/publication-warnings";
 import { reportContents, type ContentsItem } from "@/lib/publications/contents";
@@ -35,6 +35,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
   const version = useRef(updatedAt);
   const pending = useRef<ArticleBlock[] | null>(null);
   const saving = useRef(false);
+  const afterSave = useRef<(() => void) | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const tasks = reviewTasks(reviewed?[]:warnings,blocks);
   const missingImages = tasks.some(t=>t.image);
@@ -68,10 +69,11 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
         if(pending.current===next)pending.current=null;
       }
       setSaveState("saved");
+      afterSave.current?.();
     } catch(e) {
       setSaveState("error");
       fail(e instanceof Error?e.message:"Your draft is still open. Check your connection and save again.");
-    } finally {saving.current=false;}
+    } finally {saving.current=false;afterSave.current=null;}
   },[patch]);
 
   const change = useCallback((next:ArticleBlock[])=>{
@@ -92,10 +94,13 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
     function guard(e:Event) {
       if(!pending.current || !(e.target instanceof Element)) return;
       const anchor=e.target.closest("a[href]");
-      if(anchor && anchor.getAttribute("target")!=="_blank" || e.type==="submit" && !e.target.closest("dialog")) {
-        e.preventDefault(); e.stopPropagation(); void save();
-        fail("Save your changes before leaving the editor.");
-      }
+      const form=e.target;
+      if(anchor instanceof HTMLAnchorElement && anchor.target!=="_blank" && anchor.origin===location.origin && !anchor.closest('[contenteditable]')) {
+        afterSave.current=()=>window.location.assign(anchor.href);
+      } else if(e.type==="submit" && form instanceof HTMLFormElement && !form.closest("dialog")) {
+        afterSave.current=()=>form.requestSubmit();
+      } else return;
+      e.preventDefault(); e.stopPropagation(); void save();
     }
     window.addEventListener("beforeunload",warn);
     document.addEventListener("click",guard,true);
@@ -174,18 +179,18 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
         {needsReview ? <>
           <p>Compare the article with the <a href={source} target="_blank" rel="noreferrer">original PDF</a>. Finish your checks here before publishing.</p>
           {tasks.map((task,i)=>{
-            const target=task.blockId || (task.page && blocks.find(b=>b.id.startsWith("adobe-")&&Number(b.id.split("-")[2])===task.page)?.id);
+            const target=blocks.find(b=>b.id===task.blockId)?.id || (task.page && blocks.find(b=>b.id.startsWith("adobe-")&&Number(b.id.split("-")[2])===task.page)?.id);
             return <div className={styles.task} key={i}>
               <strong>{task.page?"Page "+task.page+" · ":""}{task.title}{task.count>1?" ("+task.count+")":""}</strong>
               <p>{task.help}</p>
               <div className={styles.row}>
-                {target && <button onClick={()=>go(target,task.image)}>{task.image?"Add description":"Go to text"}</button>}
+                {target && <button onClick={()=>go(target,task.image)}>{task.image?"Add description":"Go to article"}</button>}
                 {task.page && <a target="_blank" rel="noreferrer" href={source+"#page="+task.page}>PDF page {task.page} <ExternalLink size={13}/></a>}
               </div>
             </div>;
           })}
           {missingImages ? <p className={styles.alert}>Add the missing image descriptions to finish your review.</p> :
-            <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>I checked the article against the PDF and resolved the issues above.</label>}
+            <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>I’ve checked the article against the PDF{tasks.length ? " and fixed any issues" : ""}.</label>}
         </> : <>
           <h3>{title}</h3>
           <p>{later?"The report will go live at the time you choose.":"Publishing makes the report and its PDF visible to everyone."}</p>

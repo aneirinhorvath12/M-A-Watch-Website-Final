@@ -995,7 +995,14 @@
 
 .articleParagraph {
   margin: 0 0 1.05em;
+  white-space: pre-line;
 }
+
+/* Keep consecutive label/value lines together in company profiles. */
+.articleParagraph:has(> span:first-child > strong) + .articleParagraph:has(> span:first-child > strong) {
+  margin-top: -0.72em;
+}
+
 
 .articleBody :is(h2, h3, h4) {
   font-family: var(--pub-display);

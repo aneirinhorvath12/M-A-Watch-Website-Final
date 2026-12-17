@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { readArchive } from "../lib/publications/archive-reader.ts";
+import { readReview, reviewUpdate } from "../lib/publications/archive-review.ts";
 import { importDraft } from "../lib/publications/import-draft.ts";
 import { editorDocument, articleBlocks } from "../lib/publications/editor-document.ts";
 import { validateArticleBlocks } from "../lib/article-block-validation.ts";
@@ -118,6 +119,10 @@ if (process.argv.includes("--worker")) {
     if(upload) req.headers.set("content-length",String(upload.byteLength));
     return worker.fetch(upload?new Request(req.url,{method,headers:req.headers,body:upload}):req,env,{waitUntil(){},passThroughOnException(){}});
   }
+  const reviewFile = process.argv.indexOf("--review");
+  const reviews = reviewFile < 0 ? [] : await readReview(new File(
+    [readFileSync(process.argv[reviewFile+1])], "review.json",
+  ));
   const route="/api/admin/publications/import";
   const ui=await request("/admin/publications/import");
   assert.equal(ui.status,200);
@@ -128,6 +133,33 @@ if (process.argv.includes("--worker")) {
     const {id,created}=await response.json();
     assert.equal(created,true);
     assert.equal((await request(route,"PUT",rec.form())).status,200);
+    if (reviews.length) {
+      const review = reviews.find(r => r.id === id);
+      const url = "/api/admin/publications/" + id;
+      // Reproduce the snapshot timestamp only inside this in-memory fixture.
+      sql.prepare("UPDATE publications SET updated_at=? WHERE id=?").run(review.updatedAt, id);
+      const current = async () => (await (await request(url)).json()).publication;
+      const row = await current();
+      assert.equal(await reviewUpdate({...row,status:"published"},review),"skipped");
+      assert.equal(await reviewUpdate({...row,updated_at:1},review),"skipped");
+      assert.equal(await reviewUpdate({...row,web_body:"[]"},review),"skipped");
+      const change = await reviewUpdate(row, review);
+      assert.equal(change.intent, "save", id + " " + (typeof change === "string" ? change : ""));
+      const result = await request(url, "PATCH", JSON.stringify(change));
+      assert.equal(result.status, 200, id + " " + await result.text());
+      const saved = await current();
+      assert.equal(saved.status,"draft");
+      assert.equal(saved.web_body,change.webBody);
+      assert.equal(await reviewUpdate(saved,review),"done");
+      const blocks = JSON.parse(saved.web_body);
+      const images = bs => bs.filter(b => b.type === "image").map(b => b.src);
+      assert.deepEqual(images(blocks),images(JSON.parse(row.web_body)));
+      assert.ok(!blocks.some(b => b.type==="image" && !b.alt.trim()));
+      const doc = editorDocument(blocks);
+      doc.check();
+      assert.ok(validateArticleBlocks(articleBlocks(doc)));
+      assert.equal((await request(url, "PATCH", JSON.stringify(change))).status,409);
+    }
     const edit=await request("/admin/publications/"+id);
     assert.equal(edit.status,200);
     const html=await edit.text();
@@ -137,6 +169,12 @@ if (process.argv.includes("--worker")) {
     const rendered=await preview.text();
     assert.ok(!rendered.includes("Open source report") && !rendered.includes("Hosted PDF"),rec.id);
   }
+  if (reviews.length) {
+    assert.equal(reviews.length,102);
+    assert.equal(count("publication_revisions"),204);
+    assert.equal(files.size,100);
+    console.log("102 private review updates checked, including concurrent changes, retries and image preservation.");
+  }
   for (const type of ["strategic","legal","markets"]) {
     const row=sql.prepare("SELECT * FROM publications WHERE type=? LIMIT 1").get(type);
     const path=(type==="markets"?"/markets/":"/reports/"+type+"/")+row.slug;
@@ -144,7 +182,7 @@ if (process.argv.includes("--worker")) {
     assert.equal((await request(path,"GET",undefined,false)).status,404);
     assert.equal((await patch("publish")).status,409);
     const blocks=JSON.parse(row.web_body);
-    if (blocks.some(b=>b.type==="image")) {
+    if (blocks.some(b=>b.type==="image" && !b.alt.trim())) {
       assert.equal((await patch("review")).status,422);
       for(const block of blocks) if (block.type==="image") block.alt="Local verification fixture";
     }

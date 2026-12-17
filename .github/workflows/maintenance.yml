@@ -15,9 +15,11 @@ concurrency:
 jobs:
   run:
     # Forks inherit the schedule but not the production secrets.
-    if: github.repository == 'aneirinhorvath12/M-A-Watch-Website-Final'
+    if: >-
+      github.repository == 'aneirinhorvath12/M-A-Watch-Website-Final' &&
+      (github.event_name == 'workflow_dispatch' || vars.EXTERNAL_MAINTENANCE_ACTIVE != 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Run protected maintenance cycle
         env:
@@ -34,15 +36,19 @@ jobs:
             echo "MAINTENANCE_ENDPOINT must be the deployed HTTPS /api/maintenance URL."
             exit 1
           fi
-          curl \
-            --fail-with-body \
-            --silent \
-            --show-error \
-            --max-time 60 \
-            --retry 2 \
-            --retry-all-errors \
+          # Do not replay an ambiguous timeout. The application owns retries.
+          result="$(curl --fail-with-body --silent --show-error --max-time 225 \
             --request POST \
             --header "Authorization: Bearer ${MAINTENANCE_TOKEN}" \
             --header "Content-Type: application/json" \
             --data '{}' \
-            "${MAINTENANCE_ENDPOINT}"
+            "${MAINTENANCE_ENDPOINT}")"
+          jq -e '.ok == true and (.summary | type == "object") and
+            ([.summary.processed, .summary.succeeded, .summary.failed, .summary.skipped,
+              .summary.awaitingConfiguration] | all(type == "number" and . >= 0))' \
+            >/dev/null <<< "$result"
+          jq '.summary | {processed, succeeded, failed, skipped, awaitingConfiguration}' <<< "$result"
+          if jq -e '.summary.awaitingConfiguration > 0' >/dev/null <<< "$result"; then
+            echo "::warning::Jobs need provider configuration."
+          fi
+          jq -e '.summary.failed == 0' >/dev/null <<< "$result"

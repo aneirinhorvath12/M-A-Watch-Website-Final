@@ -27,6 +27,7 @@ import {
   jobRetryDelayMs,
 } from "@/lib/job-policy";
 import { createId, database, privateFiles, safeJson } from "@/lib/platform";
+import { publicationScanHold } from "@/lib/publication-scan-holds";
 import { claimScopedImageId } from "@/lib/job-assets";
 import { MAX_PARSE_WARNINGS_BYTES } from "@/lib/publication-revision-validation";
 import { publicationSearchText } from "@/lib/publication-search-text";
@@ -67,6 +68,7 @@ const INTEGRATION_JOB_TYPES = [
 const INTEGRATION_JSON_RESPONSE_LIMIT = 2 * 1024 * 1024;
 type IntegrationJobType = (typeof INTEGRATION_JOB_TYPES)[number];
 type RuntimeSecrets = EmailProviderSecrets & MalwareProviderSecrets & AdobeParserEnv & {
+  PUBLICATION_SCAN_HOLD_IDS?: string;
   NEXT_PUBLIC_SITE_URL?: string;
   PARSER_WEBHOOK_URL?: string;
   PARSER_WEBHOOK_TOKEN?: string;
@@ -154,6 +156,9 @@ export async function runMaintenance(limit = 5): Promise<JobRunSummary> {
   const now = Date.now();
   const secrets = env as unknown as RuntimeSecrets;
   const staleRecovered = await recoverStaleJobs(now);
+  // Apply holds before selecting any work, even when no scanner is connected.
+  const hold = publicationScanHold(secrets.PUBLICATION_SCAN_HOLD_IDS, now);
+  if (hold) await database().prepare(hold.sql).bind(...hold.params).run();
   const scheduledPublished = await publishDueItems(now, boundedLimit);
   const retention = await queueExpiredApplicantDeletions(
     now,
@@ -920,6 +925,8 @@ async function invokeIntegration(
       ...(resourceId ? { "x-ma-watch-resource-id": resourceId } : {}),
     },
     body: request.body,
+    // Never forward a private file or provider credential to a redirect target.
+    redirect: "manual",
   });
   assertSuccessfulResponse(response);
 

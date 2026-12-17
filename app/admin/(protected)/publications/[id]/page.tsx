@@ -99,7 +99,9 @@ export default async function PublicationReviewPage({ params }: { params: Promis
       {scanStatus !== "succeeded" ? (
         <div className={styles.noticeWarning} role="status">
           <strong>Source security status: {titleCaseStatus(scanStatus)}.</strong>{" "}
-          {!malwareScannerConfigured
+          {scanStatus === "held"
+            ? "This PDF is quarantined and excluded from automatic scanning. Publishing is locked. Upload a verified replacement to start a new scan."
+            : !malwareScannerConfigured
             ? "This environment does not have an external malware scanner configured. You may switch to manual editing, but publishing remains locked until a scanner reports the source as clean."
             : scanStatus === "failed"
               ? "The scan did not complete successfully. Replace the PDF or ask an operator to retry processing; publishing remains locked."
@@ -111,7 +113,9 @@ export default async function PublicationReviewPage({ params }: { params: Promis
           <strong>Automatic PDF extraction is not configured.</strong> Use the manual-draft recovery action and build the approved web article in the editor below.
         </div>
       ) : null}
-      <PublicationJobStatus publicationId={publication.id} initialStatus={publication.status} />
+      {scanStatus !== "held" && (
+        <PublicationJobStatus publicationId={publication.id} initialStatus={publication.status} />
+      )}
       {publication.parse_error ? <div className={styles.noticeError} role="alert"><strong>Automatic extraction failed:</strong> {publication.parse_error} Nothing has been published. Recover with a manual draft, edit it below and compare it with the source PDF.</div> : null}
       {warnings.length ? (
         <div className={styles.noticeWarning}>

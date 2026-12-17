@@ -85,7 +85,10 @@ export function HomePageContent({
             <Link className="lead-cover" href={getPublicationHref(leadPublication)}
               aria-label={`${hero.readPublicationLabel} — ${leadPublication.title}`}>
               <ReportCover cover={leadPublication.cover} type={leadPublication.type} placement="lead" />
-              <span className="lead-cover__caption">{hero.readPublicationLabel}<span aria-hidden="true">↗</span></span>
+              <span className="lead-cover__caption">
+                <span>{hero.featuredLabel}</span>
+                <strong>{leadPublication.title}</strong>
+              </span>
             </Link>
           ) : (
             <div

@@ -37,15 +37,24 @@ function SeriesArtwork({ type, edition, slug = "" }: Pick<Props, "type" | "editi
 }
 
 export function ReportCover({ cover, type, placement = "card", privatePreview, edition, slug }: Props) {
+  // The illustrated series reserves the upper sky for the masthead. Other
+  // formats (including legacy title cards) keep their own typography.
+  const illustrated = cover && Math.abs(cover.width / cover.height - 0.75) < 0.005;
   return (
-    <span className={styles.stage} data-placement={placement} data-series={type}>
+    <span className={styles.stage} data-placement={placement} data-series={type}
+      data-format={illustrated ? "portrait" : cover ? "original" : "series"}>
       {cover ? (
-        <span className={styles.paper} style={{ aspectRatio: cover.width / cover.height,
-          width: `min(100%, ${100 * cover.width / cover.height}cqh)` }}>
+        <span className={styles.paper}>
           <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
             sizes="(max-width: 640px) 90vw, (max-width: 1050px) 44vw, 440px"
             loading={placement === "detail" || placement === "lead" ? "eager" : "lazy"}
             unoptimized={privatePreview} />
+          {illustrated && (
+            <span aria-hidden="true" className={styles.masthead}>
+              <span>M&amp;A WATCH</span>
+              <span>{type}</span>
+            </span>
+          )}
         </span>
       ) : <SeriesArtwork type={type} edition={edition} slug={slug} />}
     </span>

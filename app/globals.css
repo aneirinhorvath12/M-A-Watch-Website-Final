@@ -938,9 +938,8 @@ input[type="file"] {
 
 .lead-cover {
   display: block;
-  width: min(100%, 29rem);
+  width: min(100%, 21rem);
   justify-self: center;
-  border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: 0 2rem 4rem #07162455;
   color: var(--color-midnight);
@@ -949,16 +948,27 @@ input[type="file"] {
 }
 
 .lead-cover__caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.15rem 1.5rem;
-  font-size: .8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  display: block;
+  padding: 1rem 1.3rem 1.2rem;
 }
+
+.lead-cover__caption span {
+  display: block;
+  color: var(--color-blue-dark);
+  font: 700 .75rem/1.4 var(--font-sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: .35rem;
+}
+
+.lead-cover__caption strong {
+  display: block;
+  font: 400 1.45rem/1.1 var(--font-serif-accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.lead-cover:hover strong { text-decoration: underline; text-underline-offset: .15em; }
 
 .featured-card__content {
   padding-top: 1.4rem;
@@ -970,9 +980,10 @@ input[type="file"] {
   gap: 0.75rem;
   margin: 0;
   color: var(--color-dark-grey);
-  font-size: 0.64rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -2159,7 +2170,7 @@ input[type="file"] {
   .area-grid, .featured-grid { grid-template-columns: 1fr; }
   .area-card { min-height: 24rem; }
   .area-card > p:not(.area-card__label) { min-height: auto; }
-  .featured-grid { width: min(100%, 38rem); margin-inline: auto; gap: 3.5rem; }
+  .featured-grid { width: min(100%, 24rem); margin-inline: auto; gap: 3.5rem; }
 
   .impact-section__grid, .home-cta__panel { grid-template-columns: 1fr; }
   .impact-stats { margin-top: 1rem; }
@@ -2310,9 +2321,7 @@ input[type="file"] {
   background: var(--color-white);
 }
 
-.featured-card__visual {
-  border-radius: var(--radius-lg);
-}
+
 
 /* Brand slide "What is M&A Watch?": white tiles with Medium Blue figures. */
 .impact-stats {

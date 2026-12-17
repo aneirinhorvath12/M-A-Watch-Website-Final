@@ -10,7 +10,9 @@ export async function run(env, request = fetch) {
     headers["content-type"] = "application/json";
   }
   const res = await request(origin + (active ? "/api/maintenance" : "/api/health"), {
-    method: active ? "POST" : "GET", headers, redirect: "error",
+    // Workers at this compatibility date support manual redirects. Never
+    // forward a credential to another URL. The status check rejects all 3xx.
+    method: active ? "POST" : "GET", headers, redirect: "manual",
     ...(active ? { body: "{}" } : {}),
     signal: AbortSignal.timeout(active ? 225000 : 15000),
   });
@@ -31,7 +33,7 @@ export async function run(env, request = fetch) {
   }
   return output;
 }
-export default {
+const worker = {
   async scheduled(event, env) {
     // A lost response can follow a committed D1 change. Leave retries to the site's job queue.
     event.noRetry();
@@ -41,3 +43,4 @@ export default {
     if (result.awaitingConfiguration) console.warn("Jobs need provider configuration");
   }
 };
+export default worker;

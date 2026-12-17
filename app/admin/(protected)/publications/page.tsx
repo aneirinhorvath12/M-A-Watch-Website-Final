@@ -120,7 +120,7 @@ export default async function PublicationsAdminPage({
           </div>
         ) : (
           <EmptyState title={q || type || status ? "No publications match" : "No publications yet"}>
-            {q || type || status ? <>Change or clear the current filters.</> : <>Create the first Strategic, Legal or Markets publication to begin the editorial workflow.</>}
+            {q || type || status ? <>Change or clear the current filters.</> : <>Choose New publication to upload a PDF.</>}
           </EmptyState>
         )}
       </section>

@@ -172,7 +172,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
       <p>{markets?"Open the original PDF to check it, then publish when ready.":"Move the report back to draft under More options to edit it."}</p>
     </div>}
     {outline && <ReportDialog title="Contents" close={()=>showOutline(false)}>
-      <nav className={styles.outline}>{tree.length?outlineList(tree):"Select a line and choose Section from the toolbar to add it here."}</nav>
+      <nav className={styles.outline}>{tree.length?outlineList(tree):"Click a line and choose Title 1, Title 2 or Title 3 to add it here."}</nav>
     </ReportDialog>}
     {checks && <ReportDialog title={needsReview?"Check your report":"Publish report"} close={()=>!busy&&showChecks(false)}>
       <div className={styles.fields}>

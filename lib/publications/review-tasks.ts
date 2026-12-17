@@ -5,12 +5,12 @@ export type ReviewTask = { title: string; help: string; page?: number; blockId?:
 
 function explain(code: unknown, message: string): [string, string] {
   if (code === "UNSCORED_EXTRACTION" || code === "LOW_CONFIDENCE_BLOCK")
-    return ["Check the copy and figures", "Compare names, dates, amounts and percentages with the original PDF."];
+    return ["Check names and numbers", "Compare names, dates, amounts and percentages with the original PDF."];
   if (/list items/i.test(message)) return ["Check for a missing list", "Compare the bullet points with the PDF. Add any missing items in the same order."];
-  if (/merged table cells/i.test(message)) return ["Rebuild the table", "Some cells span several rows or columns. Insert a simple table and check every value against the PDF."];
+  if (/merged table cells/i.test(message)) return ["Rebuild the table", "The PDF combines cells, so this table may be missing. Use Insert table to add it and check the values."];
   if (/figure rendition/i.test(message)) return ["Check for missing figures", "Compare the charts and illustrations with the PDF. Insert any that are missing and add descriptions."];
   const pages = /table spans source pages ([\d, ]+)/i.exec(message);
-  if (pages) return ["Check the table across pages " + pages[1], "Check that the rows continue in order, with no gaps or repeated headers."];
+  if (pages) return ["Check the table across pages " + pages[1].trim().replace(/,\s*(?=\d+$)/, " and "), "Check that the rows continue in order, with no gaps or repeated headers."];
   if (/header row|row headers/i.test(message)) return ["Check the table headings", "Recreate any missing table with a clear label for each column."];
   if (/table/i.test(message)) return ["Compare the table with the PDF", "Recreate any missing rows and check the numbers and headings."];
   if (code === "MISSING_DOCUMENT_TITLE") return ["Check the report title", "Enter the full title in Report details."];

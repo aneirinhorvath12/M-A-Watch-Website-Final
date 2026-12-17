@@ -11,6 +11,7 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
   const [expanded, setExpanded] = useState(new Map<string, boolean>());
   const [mobileOpen, setMobileOpen] = useState(false);
   const current = path?.at(-1);
+  const selected = useRef<string | null>(null);
 
   useEffect(() => {
     const targets: { node: HTMLElement; path: string[] }[] = [];
@@ -33,12 +34,21 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
         if (target.node.getBoundingClientRect().top > offset) break;
         branch = target.path;
       }
+      // Expanding the rail or focusing a nested link can move the page slightly.
+      // Keep the chosen section active until the reader scrolls away from it.
+      if (selected.current) {
+        const choice = targets.find(t => t.node.id === selected.current);
+        const top = choice?.node.getBoundingClientRect().top;
+        if (choice && top !== undefined && top >= 0 && top <= offset * 2) {
+          branch = choice.path;
+        } else selected.current = null;
+      }
       if (last === branch.at(-1)) return;
       last = branch.at(-1);
       setPath(branch);
       setExpanded((previous) => {
         const next = new Map(previous);
-        for (const id of branch) next.delete(id);
+        for (const id of branch) if (next.get(id) === false) next.delete(id);
         return next;
       });
     }
@@ -66,7 +76,7 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
     }
   }, [current]);
 
-  function renderItems(entries: ContentsItem[]) {
+  function renderItems(entries: ContentsItem[], parents: string[] = []) {
     return (
       <ol>
         {entries.map((item) => {
@@ -81,9 +91,16 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
                     if (!heading) return;
                     event.preventDefault();
                     if (location.hash !== event.currentTarget.hash) history.pushState(history.state, "", event.currentTarget.hash);
+                    selected.current = item.id;
+                    setMobileOpen(false);
+                    setExpanded(previous => {
+                      const next = new Map(previous);
+                      for (const key of [...parents, item.id]) next.set(key, true);
+                      return next;
+                    });
                     heading.tabIndex = -1;
                     heading.focus({ preventScroll: true });
-                    heading.scrollIntoView({ block: "start", behavior: "instant" });
+                    requestAnimationFrame(() => heading.scrollIntoView({ block: "start", behavior: "instant" }));
                   }}
                   aria-current={current === item.id ? "location" : undefined}>
                   {item.text}
@@ -96,7 +113,7 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
                   </button>
                 ) : null}
               </div>
-              {item.children.length && open ? renderItems(item.children) : null}
+              {item.children.length && open ? renderItems(item.children, [...parents, item.id]) : null}
             </li>
           );
         })}

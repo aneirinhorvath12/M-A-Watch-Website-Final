@@ -1315,8 +1315,13 @@ test("an admin can classify a publication for Industry Watch and record its advi
     { id: "summary", type: "heading", level: 3, content: [{ text: "Overview" }] },
     { id: "figure", type: "image", src: "/figures/example.png", width: 100, height: 100, alt: "" },
   ]);
-  assert.equal((await save({ webBody })).response.status, 200);
-  const review = await save({ webBody, intent: "review" });
+  const legacy = await save({ webBody });
+  assert.equal(legacy.response.status, 409);
+  assert.equal(legacy.update, undefined);
+  const saved = await save({ webBody, expectedUpdatedAt: publication.updated_at });
+  assert.equal(saved.response.status, 200);
+  assert.ok((await saved.response.json()).updatedAt > publication.updated_at);
+  const review = await save({ webBody, expectedUpdatedAt: publication.updated_at, intent: "review" });
   assert.equal(review.response.status, 422);
   assert.match(await review.response.text(), /alternative text/);
   assert.equal(review.update, undefined);

@@ -87,7 +87,8 @@ export function ReportWriter({ initial, id, change, onSave, onOutline, connect }
     view.current = editor;
     connect((key, editImage) => {
       editor.state.doc.forEach((node,pos)=>{
-        if (node.attrs.id !== key) return;
+        const target = node.attrs.block?.type === "references" ? node.attrs.id + "-title" : node.attrs.id;
+        if (target !== key) return;
         const dom = editor.nodeDOM(pos);
         if (dom instanceof HTMLElement) dom.scrollIntoView({block:"center"});
         if (node.type.name === "object") {

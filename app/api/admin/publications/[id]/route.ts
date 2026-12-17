@@ -120,6 +120,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const payload = await readJsonObject(request);
   if (!payload) return apiError("The publication update could not be read.", 400);
   const intent = stringValue(payload.intent, 30) || "save";
+  if (payload.webBody !== undefined && payload.expectedUpdatedAt === undefined) {
+    return apiError("The editor has been updated. Copy any unsaved text, then reload to open the new editor.", 409);
+  }
   if (payload.expectedUpdatedAt !== undefined && Number(payload.expectedUpdatedAt) !== existing.updated_at) {
     return apiError("Someone changed this report in another tab. Copy your edits before reloading the latest version.", 409);
   }

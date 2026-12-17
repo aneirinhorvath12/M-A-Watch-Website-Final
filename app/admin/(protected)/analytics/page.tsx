@@ -103,7 +103,7 @@ export default async function AnalyticsPage({
         <div className={styles.noticeWarning} role="status">
           Analytics collection is disabled in this environment. Set the hosted
           <code> ANALYTICS_ENABLED </code> value to <code>true</code> only after
-          approving the privacy notice and retention policy.
+          approving the privacy policy and retention policy.
         </div>
       ) : null}
 

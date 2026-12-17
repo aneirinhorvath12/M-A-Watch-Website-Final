@@ -66,7 +66,7 @@ export async function PATCH(request: Request) {
   if (!privacyPolicyVersion) return apiError("Add the current privacy policy version.", 422);
   if (privacyPolicyVersion !== CURRENT_APPLICATION_PRIVACY_VERSION) {
     return apiError(
-      `The published privacy notice is version ${CURRENT_APPLICATION_PRIVACY_VERSION}. Update the notice and application together before selecting another version.`,
+      `The published privacy policy is version ${CURRENT_APPLICATION_PRIVACY_VERSION}. Update the policy and application together before selecting another version.`,
       422,
     );
   }

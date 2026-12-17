@@ -393,14 +393,14 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.equal(privacy.status, 200);
     const privacyHtml = await privacy.text();
     assert.match(privacyHtml, /180(?:<!-- -->)? days from submission/i);
-    assert.match(privacyHtml, /version 2026-12-01/i);
+    assert.match(privacyHtml, /version 2026-12-17/i);
     assert.match(privacyHtml, /editorial@mawatch\.org/i);
     assert.doesNotMatch(privacyHtml, /will be confirmed before public launch/i);
 
     const retention = await worker.fetch(new Request("http://localhost/retention"), runtimeEnv, context);
     assert.equal(retention.status, 200);
     const retentionHtml = await retention.text();
-    assert.match(retentionHtml, /Recruitment data retention policy/i);
+    assert.match(retentionHtml, /Data retention policy/i);
     assert.match(retentionHtml, /scheduled maintenance process/i);
     assert.match(retentionHtml, /private CV first/i);
   } finally {
@@ -916,7 +916,7 @@ test("application CV uploads reject oversized streams with missing or false Cont
   const settings = {
     open: 1,
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-12-01",
+    privacy_policy_version: "2026-12-17",
     retention_days: 180,
   };
   const runtime = {
@@ -924,7 +924,7 @@ test("application CV uploads reject oversized streams with missing or false Cont
     APPLICATION_INTAKE_ENABLED: "true",
     MAINTENANCE_SCHEDULER_ENABLED: "true",
     APPROVED_APPLICANT_RETENTION_DAYS: "180",
-    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
     EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
     EMAIL_WEBHOOK_TOKEN: "email-secret",
     MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
@@ -959,7 +959,7 @@ test("closing applications after a CV is staged wins and removes the private obj
   const openSettings = {
     open: 1,
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-12-01",
+    privacy_policy_version: "2026-12-17",
     retention_days: 180,
   };
   let settingsReads = 0;
@@ -996,7 +996,7 @@ test("closing applications after a CV is staged wins and removes the private obj
       APPLICATION_INTAKE_ENABLED: "true",
       MAINTENANCE_SCHEDULER_ENABLED: "true",
       APPROVED_APPLICANT_RETENTION_DAYS: "180",
-      APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
+      APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
       EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
       EMAIL_WEBHOOK_TOKEN: "email-secret",
       MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
@@ -1021,7 +1021,7 @@ test("applications store every division, graduation year and Finance preferences
   const settings = {
     open: 1,
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-12-01",
+    privacy_policy_version: "2026-12-17",
     retention_days: 180,
   };
   const runtime = {
@@ -1029,7 +1029,7 @@ test("applications store every division, graduation year and Finance preferences
     APPLICATION_INTAKE_ENABLED: "true",
     MAINTENANCE_SCHEDULER_ENABLED: "true",
     APPROVED_APPLICANT_RETENTION_DAYS: "180",
-    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
     EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
     EMAIL_WEBHOOK_TOKEN: "email-secret",
     MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
@@ -1858,7 +1858,7 @@ test("expired applicants are synchronously hidden from every administrative surf
     cv_filename: "expired.pdf",
     cv_size: 100,
     privacy_acknowledged_at: Date.now() - 1_000_000,
-    privacy_policy_version: "2026-12-01",
+    privacy_policy_version: "2026-12-17",
     submitted_at: Date.now() - 181 * 24 * 60 * 60 * 1000,
     retention_expires_at: null,
     deletion_requested_at: null,
@@ -1937,7 +1937,7 @@ test("application intake closes when the persisted maintenance heartbeat is stal
     introduction: "Apply now",
     closed_message: "Closed",
     notification_recipients: JSON.stringify(["applications@mawatch.test"]),
-    privacy_policy_version: "2026-12-01",
+    privacy_policy_version: "2026-12-17",
     retention_days: 180,
   };
   const runtime = {
@@ -1945,7 +1945,7 @@ test("application intake closes when the persisted maintenance heartbeat is stal
     APPLICATION_INTAKE_ENABLED: "true",
     MAINTENANCE_SCHEDULER_ENABLED: "true",
     APPROVED_APPLICANT_RETENTION_DAYS: "180",
-    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-01",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
     EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
     EMAIL_WEBHOOK_TOKEN: "email-secret",
     MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",

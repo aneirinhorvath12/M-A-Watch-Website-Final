@@ -38,7 +38,7 @@ export default function TermsPage() {
         },
         {
           title: "Changes and contact",
-          content: <><p>We may revise these terms as the website develops. Continued use after a revision means the current terms apply to that use.</p><p>Questions can be sent to <a href="mailto:hello@mawatch.org">hello@mawatch.org</a>. Personal-information questions are covered by our <Link href="/privacy">privacy notice</Link>.</p></>,
+          content: <><p>We may revise these terms as the website develops. Continued use after a revision means the current terms apply to that use.</p><p>Questions can be sent to <a href="mailto:hello@mawatch.org">hello@mawatch.org</a>. Personal-information questions are covered by our <Link href="/privacy">privacy policy</Link>.</p></>,
         },
       ]}
     />

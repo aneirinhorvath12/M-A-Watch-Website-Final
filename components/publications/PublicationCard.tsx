@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { ReportCover } from "./ReportCover";
 import {
   formatPublicationDate,
   getPublicationHref,
@@ -7,15 +7,6 @@ import {
   type Publication,
 } from "@/lib/publications";
 import styles from "./publications.module.css";
-
-function initials(title: string): string {
-  return title
-    .split(/\s+/)
-    .filter((word) => word.length > 2)
-    .slice(0, 2)
-    .map((word) => word[0]?.toLocaleUpperCase("en-GB"))
-    .join("");
-}
 
 export function PublicationCard({
   publication,
@@ -34,30 +25,11 @@ export function PublicationCard({
   return (
     <article className={styles.publicationCard} data-publication-type={publication.type}>
       <Link
-        aria-label={publication.cover ? undefined : `Read ${publication.title}`}
+        aria-label={`Read ${publication.title}`}
         className={styles.cardArtwork}
         href={href}
       >
-        {publication.cover ? (
-          <Image
-            className={styles.cardCover}
-            src={publication.cover.src}
-            alt={publication.cover.alt}
-            fill
-            sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 33vw"
-          />
-        ) : (
-          <>
-            <span className={styles.cardArtworkRule} />
-            <span className={styles.cardArtworkType}>
-              {getPublicationTypeLabel(publication.type)}
-            </span>
-            <span className={styles.cardArtworkInitials} aria-hidden="true">
-              {initials(publication.title)}
-            </span>
-            <span className={styles.cardArtworkBrand}>M&amp;A WATCH</span>
-          </>
-        )}
+        <ReportCover cover={publication.cover} type={publication.type} slug={publication.slug} />
       </Link>
       <div className={styles.cardContent}>
         <div className={styles.cardMeta}>
@@ -69,7 +41,7 @@ export function PublicationCard({
         <Heading className={styles.cardTitle}>
           <Link href={href}>{publication.title}</Link>
         </Heading>
-        <p className={styles.cardSummary}>{publication.summary}</p>
+        {publication.summary && <p className={styles.cardSummary}>{publication.summary}</p>}
         {attribution ? (
           <p className={styles.cardAttribution}>
             <span>By</span> {attribution}

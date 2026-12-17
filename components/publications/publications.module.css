@@ -326,107 +326,8 @@
 }
 
 .cardArtwork {
-  background:
-    linear-gradient(150deg, transparent 0 48%, color-mix(in srgb, var(--pub-accent) 14%, transparent) 48% 100%),
-    var(--pub-ink);
-  color: #fff;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr auto;
-  min-height: 15rem;
-  overflow: hidden;
-  padding: 1.35rem;
-  position: relative;
+  display: block;
   text-decoration: none;
-}
-
-.cardCover {
-  object-fit: cover;
-}
-
-.detailCover {
-  margin: clamp(2rem, 5vw, 4rem) 0 0;
-  overflow: hidden;
-}
-
-.detailCover img {
-  display: block;
-  height: auto;
-  max-height: 72rem;
-  object-fit: cover;
-  width: 100%;
-}
-
-.marketsCover {
-  align-self: stretch;
-  aspect-ratio: 0.76;
-  box-shadow: 1.5rem 1.5rem 0 rgba(255, 255, 255, 0.09);
-  justify-self: end;
-  margin: 0;
-  max-width: 24rem;
-  overflow: hidden;
-  width: 100%;
-}
-
-.marketsCover img {
-  display: block;
-  height: 100%;
-  object-fit: cover;
-  width: 100%;
-}
-
-.publicationCard[data-publication-type="legal"] .cardArtwork {
-  background:
-    linear-gradient(150deg, transparent 0 48%, rgba(255, 255, 255, 0.08) 48% 100%),
-    #26374f;
-}
-
-.publicationCard[data-publication-type="markets"] .cardArtwork {
-  background:
-    linear-gradient(150deg, transparent 0 48%, rgba(16, 32, 25, 0.09) 48% 100%),
-    var(--pub-accent);
-  color: var(--pub-ink);
-}
-
-.cardArtworkRule {
-  background: currentColor;
-  grid-column: 1 / -1;
-  height: 1px;
-  opacity: 0.65;
-}
-
-.cardArtworkType {
-  font-size: 0.65rem;
-  font-weight: 800;
-  grid-column: 1;
-  grid-row: 2;
-  letter-spacing: 0.13em;
-  padding-top: 0.9rem;
-  text-transform: uppercase;
-}
-
-.cardArtworkInitials {
-  align-self: end;
-  font-family: var(--pub-serif);
-  font-size: clamp(4.5rem, 8vw, 7.5rem);
-  font-weight: 400;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  justify-self: end;
-  letter-spacing: -0.08em;
-  line-height: 1.04;
-  opacity: 0.95;
-  transform: translate(0.1em, 0.08em);
-}
-
-.cardArtworkBrand {
-  align-self: end;
-  font-size: 0.6rem;
-  font-weight: 800;
-  grid-column: 1;
-  grid-row: 3;
-  letter-spacing: 0.17em;
-  padding-top: 1.25rem;
 }
 
 .cardContent {
@@ -629,6 +530,43 @@
   margin-bottom: clamp(2.25rem, 5vw, 4.5rem);
   position: relative;
   z-index: 1;
+}
+
+.articleHero[data-has-cover="true"] {
+  background: radial-gradient(ellipse at 83% 40%, #5595c245, transparent 52%), var(--pub-ink);
+}
+
+.articleHero[data-has-cover="true"] .breadcrumbsLight {
+  margin-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+
+.coverHeroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 34%);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5.5rem);
+  position: relative;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+
+.coverCredits {
+  border-top: 1px solid #ffffff40;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+}
+
+.coverCredits .articleMeta {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 2rem;
+}
+
+.coverCredits .articleMeta > div {
+  align-content: start;
+}
+
+.coverCredits .articleMeta > div:nth-child(3) {
+  grid-column: 1 / -1;
 }
 
 .articleHeroGrid {
@@ -1605,6 +1543,31 @@
     grid-template-columns: 1fr;
   }
 
+  .coverHeroGrid {
+    grid-template-columns: minmax(0, 1fr) 35%;
+    gap: 1rem;
+  }
+
+  .coverHeroGrid .articleHeroMain {
+    display: contents;
+  }
+
+  .coverHeroGrid :is(.eyebrowLight, .articleStandfirst, .coverCredits) {
+    grid-column: 1 / -1;
+    margin-block: 0;
+  }
+
+  .coverHeroGrid h1 {
+    font-size: clamp(1.5rem, 6.7vw, 2.65rem);
+    text-wrap: pretty;
+  }
+
+  .coverHeroGrid > :last-child {
+    grid-row: 2;
+    grid-column: 2;
+    width: 100%;
+  }
+
   .collectionIntro {
     max-width: 38rem;
   }
@@ -1732,10 +1695,6 @@
     grid-template-columns: 1fr;
   }
 
-  .cardArtwork {
-    min-height: 12.5rem;
-  }
-
   .resultsHeader,
   .relatedHeader,
   .pdfViewerHeader {
@@ -1763,6 +1722,7 @@
     gap: 0.35rem;
   }
 
+  .coverCredits .articleMeta,
   .articleMeta {
     grid-template-columns: 1fr;
     gap: 0.85rem;

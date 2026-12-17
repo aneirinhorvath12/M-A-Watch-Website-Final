@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { ExpandableCover } from "./ExpandableCover";
 import {
   formatPublicationDate,
   getLiveAdjacentPublications,
@@ -47,16 +47,7 @@ export async function MarketsPublicationPage({
               <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />
             </div>
             {publication.cover ? (
-              <figure className={styles.marketsCover}>
-                <Image
-                  src={publication.cover.src}
-                  alt={publication.cover.alt}
-                  width={publication.cover.width}
-                  height={publication.cover.height}
-                  sizes="(max-width: 900px) 100vw, 36vw"
-                  unoptimized={privatePreview}
-                />
-              </figure>
+              <ExpandableCover cover={publication.cover} type="markets" privatePreview={privatePreview} />
             ) : (
               <div className={styles.marketsIssueArtwork} aria-hidden="true">
                 <span>M&amp;A WATCH</span>

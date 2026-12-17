@@ -1,0 +1,53 @@
+import Image from "next/image";
+import type { PublicationCover, PublicationType } from "@/lib/publications/types";
+import styles from "./report-cover.module.css";
+
+type Props = {
+  cover?: PublicationCover;
+  type: PublicationType;
+  placement?: "card" | "lead" | "detail" | "admin";
+  privatePreview?: boolean;
+  edition?: string;
+  slug?: string;
+};
+
+// The three series use different line patterns, without pretending to chart deal data.
+function SeriesArtwork({ type, edition, slug = "" }: Pick<Props, "type" | "edition" | "slug">) {
+  // Keep the illustration consistent across lists while varying adjacent covers.
+  const seed = Array.from(slug).reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) % 997, 0);
+  const offset = seed % 140 - 70;
+  return (
+    <span className={styles.series} aria-hidden="true">
+      <span className={styles.brand}>M&amp;A WATCH</span>
+      <span className={styles.seriesName}>{type}</span>
+      <svg viewBox="0 0 360 300" preserveAspectRatio="none" fill="none" stroke="currentColor">
+        {Array.from({ length: 32 }, (_, i) => {
+          const y = i * 5;
+          const paths = {
+            strategic: `M-10 ${170+y} C${120+offset} ${350-y} ${234+offset} ${80+y*1.4} 370 ${124+y}`,
+            legal: `M-10 ${135+y} L${170+offset} ${257+y/2} L370 ${105+y}`,
+            markets: `M-10 ${250+y/2} Q${100+offset} ${70+y*2} ${192+offset} ${222+y/2} T390 ${99+y}`,
+          };
+          return <path key={i} d={paths[type]} />;
+        })}
+      </svg>
+      {edition && <span className={styles.edition}>{edition}</span>}
+    </span>
+  );
+}
+
+export function ReportCover({ cover, type, placement = "card", privatePreview, edition, slug }: Props) {
+  return (
+    <span className={styles.stage} data-placement={placement} data-series={type}>
+      {cover ? (
+        <span className={styles.paper} style={{ aspectRatio: cover.width / cover.height,
+          width: `min(100%, ${100 * cover.width / cover.height}cqh)` }}>
+          <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
+            sizes="(max-width: 640px) 90vw, (max-width: 1050px) 44vw, 440px"
+            loading={placement === "detail" || placement === "lead" ? "eager" : "lazy"}
+            unoptimized={privatePreview} />
+        </span>
+      ) : <SeriesArtwork type={type} edition={edition} slug={slug} />}
+    </span>
+  );
+}

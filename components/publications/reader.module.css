@@ -10,7 +10,8 @@
 .hero[data-type="legal"] { --shade: #05234b; }
 .hero[data-type="markets"] { --shade: #1b263f; }
 .head { width: var(--public-width); margin: auto; display: flex; align-items: center; min-height: clamp(24rem, 34vw, 34rem); padding-block: clamp(3rem, 4.4vw, 5rem); }
-.head > div { width: min(100%, 58rem); }
+.head { pointer-events: none; }
+.head > div { width: min(100%, 58rem); pointer-events: auto; }
 .hero[data-cover="true"] .head > div { width: 53%; }
 .series { font-weight: 610; font-size: .8rem; letter-spacing: .11em; text-transform: uppercase; color: #ffffffd9; text-decoration: none; }
 .series:hover { text-decoration: underline; }
@@ -29,6 +30,8 @@
 .enlarge > span { right: 1.25rem; bottom: 1.25rem; color: white; background: #1118277a; border-color: #ffffff55; backdrop-filter: blur(12px); }
 .enlarge:focus-visible { outline: 3px solid white; outline-offset: -5px; }
 .layout {
+  /* The reader maintains its own scroll anchor on typography changes. */
+  overflow-anchor: none;
   --reader-ink: #24262b;
   --reader-size: clamp(1.12rem, 1.32vw, 1.22rem);
   --reader-font: var(--pub-display);

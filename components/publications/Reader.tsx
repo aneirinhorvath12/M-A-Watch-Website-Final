@@ -27,7 +27,7 @@ export function Reader({ items, facts, children }: {
   // Preserve the passage in view when text or column width changes.
   function rememberPassage() {
     const node = Array.from(article.current!.querySelectorAll<HTMLElement>(":scope > div > *"))
-      .find(block => block.getBoundingClientRect().bottom > 90);
+      .find(block => block.getBoundingClientRect().bottom > 65);
     if (node && node.getBoundingClientRect().top < innerHeight) {
       anchor.current = { node, top: node.getBoundingClientRect().top };
     }
@@ -36,7 +36,14 @@ export function Reader({ items, facts, children }: {
     if (!anchor.current) return;
     const { node, top } = anchor.current;
     anchor.current = null;
-    window.scrollBy({ top: node.getBoundingClientRect().top - top, behavior: "instant" });
+    const restore = () => {
+      const delta = node.getBoundingClientRect().top - top;
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
+    };
+    restore();
+    // Recheck after the browser has finished reflowing the new text.
+    const frame = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(frame);
   }, [scale, serif, focus]);
   const [message, setMessage] = useState("");
   const [matches, setMatches] = useState<Match[] | null>(null);

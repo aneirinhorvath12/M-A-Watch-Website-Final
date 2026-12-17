@@ -2583,3 +2583,20 @@ test("the archive route bounds single-report uploads independently of the ZIP", 
   assert.equal(response.status,413);
   assert.equal(r2.puts.length,0);
 });
+
+test("research search and previews expose only public summaries and bounded extracts", async () => {
+  const index = await render("/api/research");
+  assert.equal(index.status, 200);
+  const items = await index.json();
+  const href = "/reports/strategic/amd-acquisition-zt-systems";
+  assert.ok(items.some(({ story }) => story.href === href));
+  assert.ok(items.every(({ story }) => !("body" in story || "pdfUrl" in story || "parseWarnings" in story)));
+  const preview = await render("/api/research?report=" + encodeURIComponent(href));
+  assert.equal(preview.status, 200);
+  const data = await preview.json();
+  assert.deepEqual(Object.keys(data).sort(), ["authors", "text"]);
+  assert.ok(data.text.length <= 540);
+  for (const path of ["/admin", "/reports/strategic/unpublished", "/markets/unknown/extra"]) {
+    assert.equal((await render("/api/research?report=" + encodeURIComponent(path))).status, 404);
+  }
+});

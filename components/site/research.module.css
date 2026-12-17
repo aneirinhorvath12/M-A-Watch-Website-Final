@@ -150,7 +150,8 @@
 .close { position: sticky; top: .9rem; z-index: 2; margin: 0 .9rem -2.65rem auto; background: #f5f5f7f5; color: #121214; }
 .close:hover { background: #e3e3e7; }
 .quickArt { height: clamp(12rem, 33dvh, 20rem); overflow: hidden; }
-.quickArt img { object-position: 50% 60% !important; }
+.quick { overflow-wrap: anywhere; }
+.quick .takeaway { font-size: 1rem; }
 .quickCopy { padding: 2rem clamp(1.45rem, 4vw, 2.75rem) .5rem; }
 .quickCopy:first-child { padding-top: 4rem; }
 .quick .kicker { color: var(--subtle); font-size: .76rem; margin-bottom: .8rem; }
@@ -171,6 +172,22 @@
 .results small { display: block; color: var(--subtle); margin-top: .35rem; font-weight: 430; }
 .results > p { text-align: center; padding: 2rem; color: var(--subtle); }
 
+@media (min-width: 50.01rem) {
+  .sheet:has(.quickArt) { width: min(94vw, 63rem); }
+  .quick:has(.quickArt) {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: min(75dvh, 36rem);
+  }
+  .quickArt { position: relative; grid-row: 1 / 3; height: auto; }
+  .quickArt img { position: absolute; inset: 0; }
+  .quick .kicker { padding-right: 2.4rem; }
+  .quick dt { font-size: .8rem; }
+  .quick dd { font-size: clamp(1.15rem, 2vw, 1.6rem); }
+  .quickCopy, .quickAction { padding-inline: clamp(1.65rem, 3vw, 2.5rem); }
+  .quickAction { padding-bottom: 2rem; }
+}
 @media (min-width: 121rem) {
   .art { mask-image: linear-gradient(90deg, transparent, black 34% 85%, transparent); }
 }

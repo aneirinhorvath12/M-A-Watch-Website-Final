@@ -12,7 +12,7 @@ import styles from "./publications.module.css";
 
 const COLLECTION_TABS = [
   { key: "all", href: "/reports", label: "All reports" },
-  { key: "strategic", href: "/reports/strategic", label: "Strategic" },
+  { key: "strategic", href: "/reports/strategic", label: "Finance" },
   { key: "legal", href: "/reports/legal", label: "Legal" },
   { key: "markets", href: "/markets", label: "Markets" },
   { key: "industry", href: "/reports/industry", label: "By industry" },
@@ -62,19 +62,11 @@ export function PublicationCollectionPage({
   const filtered = Boolean(query.q || query.year || query.by || query.advisor || query.type);
 
   return (
-    <main className={styles.collectionPage}>
+    <main className={styles.collectionPage} aria-label={eyebrow}>
       <section className={styles.collectionHero}>
         <div className={styles.pageContainer}>
-          <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{eyebrow}</span>
-          </nav>
           <div className={styles.collectionHeroGrid}>
-            <div>
-              <p className={styles.eyebrow}>{eyebrow}</p>
-              <h1>{title}</h1>
-            </div>
+            <h1>{title}</h1>
             <p className={styles.collectionIntro}>{introduction}</p>
           </div>
           <PublicationCollectionTabs active={activeType ?? "all"} />
@@ -83,13 +75,16 @@ export function PublicationCollectionPage({
 
       <section className={styles.collectionContent} aria-labelledby="publication-results-title">
         <div className={styles.pageContainer}>
-          <PublicationFilters
-            action={basePath}
-            filters={filters}
-            query={query}
-            showAttribution={showAttributionFilter}
-            showType={showTypeFilter}
-          />
+          <details className={styles.refine} open={filtered}>
+            <summary>Search and filter</summary>
+            <PublicationFilters
+              action={basePath}
+              filters={filters}
+              query={query}
+              showAttribution={showAttributionFilter}
+              showType={showTypeFilter}
+            />
+          </details>
           <div className={styles.resultsHeader} aria-live="polite">
             <h2 id="publication-results-title">
               {filtered ? "Search results" : "Latest publications"}

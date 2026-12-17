@@ -487,7 +487,7 @@ input[type="file"] {
   display: grid;
   grid-template-columns: minmax(15rem, 1fr) minmax(30rem, 1.6fr);
   gap: clamp(4rem, 9vw, 9rem);
-  padding-block: clamp(4.5rem, 8vw, 7rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
 }
 
 .site-brand--footer {
@@ -2798,22 +2798,6 @@ input[type="file"] {
 }
 
 /* Footer */
-.site-footer {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #23262c 0%, var(--color-ink) 100%);
-}
-
-.site-footer::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-blue), var(--color-sky), var(--color-teal));
-  content: "";
-}
-
 .footer-wordmark {
   margin-top: clamp(3rem, 7vw, 6rem);
   overflow: hidden;

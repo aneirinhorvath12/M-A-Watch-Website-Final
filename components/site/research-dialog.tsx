@@ -3,13 +3,13 @@
 import { ArrowUpRight, Search, X } from "lucide-react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Story } from "@/lib/publications/front-page";
 import styles from "./research.module.css";
 
 function Sheet({ label, children, close }: { label: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     dialog.querySelector("input")?.focus();
@@ -57,7 +57,8 @@ function QuickRead({ story, close }: { story: Story; close: () => void }) {
           {story.facts && <dl>{story.facts.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}</dl>}
-          {!story.facts && <p aria-live="polite">{intro ? intro.text : "Loading preview…"}</p>}
+          {story.takeaway ? <p className={styles.takeaway}>{story.takeaway}</p> :
+            <p aria-live="polite">{intro ? intro.text : "Loading preview…"}</p>}
           {intro?.authors.length ? <p className={styles.byline}>By {intro.authors.join(", ")}</p> : null}
         </div>
         <div className={styles.quickAction}>
@@ -92,7 +93,8 @@ export function ResearchSearch({ close }: { close: () => void }) {
     const controller = new AbortController();
     fetch("/api/research", { signal: controller.signal })
       .then(response => response.ok ? response.json() as Promise<Result[]> : null)
-      .then(setItems).catch(() => setItems(null));
+      .then(data => { if (!controller.signal.aborted) setItems(data); })
+      .catch(() => { if (!controller.signal.aborted) setItems(null); });
     return () => controller.abort();
   }, []);
   const words = query.trim().toLowerCase().split(/\s+/);

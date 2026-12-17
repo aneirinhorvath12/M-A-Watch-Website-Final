@@ -12,6 +12,7 @@ interface Feature {
   tag?: string;
   colours: [string, string];
   position: number;
+  takeaway: string;
   facts: [string, string][];
 }
 
@@ -21,6 +22,7 @@ const picks: Feature[] = [
     headline: "The $55bn bid for Electronic Arts",
     deck: "A Saudi-led consortium offered $210 a share for EA. Can its sports franchises carry the debt?",
     sector: "Gaming", colours: ["#002c23", "#01563c"], position: 75,
+    takeaway: "EA’s buyers are counting on fans returning each season. With $18bn of debt expected at closing, EA will need to keep investing in its games while paying down that debt.",
     facts: [["Deal value", "$55bn"], ["Offer per share", "$210"], ["Premium", "25%"]],
   },
   {
@@ -28,6 +30,7 @@ const picks: Feature[] = [
     headline: "Why AMD bought ZT Systems",
     deck: "AMD spent $4.9bn on a server company and sold its factories. The engineers were the point.",
     sector: "Technology", colours: ["#45120d", "#a62816"], position: 69,
+    takeaway: "ZT’s engineers design complete server racks for cloud customers. The test for AMD is how quickly those customers can put a new chip to work at scale.",
     facts: [["Deal value", "$4.9bn"], ["Base valuation", "$5.5bn"], ["Closed", "Mar 2025"]],
   },
   {
@@ -35,6 +38,7 @@ const picks: Feature[] = [
     headline: "Celsius buys Alani Nu",
     deck: "The $1.8bn deal gives Celsius a new audience. How much can it change without losing that following?",
     sector: "Consumer & Retail", colours: ["#031e52", "#053985"], position: 74,
+    takeaway: "PepsiCo’s network can get Alani Nu into more shops. Repeat purchases will show whether the brand can keep its following as distribution grows.",
     facts: [["Headline price", "$1.8bn"], ["Net price", "$1.65bn"], ["Target savings", "$50m"]],
   },
   {
@@ -42,6 +46,7 @@ const picks: Feature[] = [
     headline: "Pfizer’s bid for Metsera",
     deck: "A rival bid from Novo Nordisk pushed Pfizer’s offer to as much as $10bn. What does Pfizer get for the premium?",
     sector: "Healthcare", colours: ["#31030f", "#650316"], position: 76,
+    takeaway: "Pfizer will pay most of the price upfront. The bet is that patients and doctors will switch treatments for the chance to go longer between injections.",
     facts: [["Maximum value", "$10bn"], ["Cash per share", "$65.60"], ["Extra per share", "≤ $20.65"]],
   },
   {
@@ -49,6 +54,7 @@ const picks: Feature[] = [
     headline: "Should Nintendo buy CRI Middleware?",
     deck: "More than 800 Nintendo titles already use CRI technology. We model what owning it might be worth.",
     tag: "Proposed transaction", sector: "Gaming", colours: ["#1b2438", "#67444d"], position: 87,
+    takeaway: "Licence savings alone would cover little of the modelled purchase price. The bigger question is whether Nintendo can keep CRI’s engineers and its outside customers.",
     facts: [["Modelled price", "¥9.57bn"], ["Premium", "25.6%"], ["EPS impact", "+1.85%"]],
   },
 ];
@@ -68,11 +74,13 @@ export function storyFor(report: Publication) {
     position: pick?.position ?? 72,
     colours: pick?.colours ?? ["#10161f", "#27394a"],
     facts: pick?.facts,
+    takeaway: pick?.takeaway,
   };
 }
 export type Story = ReturnType<typeof storyFor>;
 
-export function frontPage(reports: Publication[]) {
+export function frontPage(catalogue: Publication[]) {
+  const reports = catalogue.filter(report => report.status === "published" && report.visibility === "enabled");
   const illustrated = reports.filter(report => report.cover);
   const priority = [
     ...illustrated.filter(report => report.featured),
@@ -97,5 +105,7 @@ export function excerpt(report: Publication) {
   if (copy.length <= 540) return copy;
   const cut = copy.slice(0, 540);
   const stop = cut.lastIndexOf(". ");
-  return stop > 240 ? cut.slice(0, stop + 1) : cut.slice(0, cut.lastIndexOf(" ")).trimEnd() + "…";
+  if (stop > 240) return cut.slice(0, stop + 1);
+  const space = cut.lastIndexOf(" ");
+  return cut.slice(0, space > 0 ? space : 539).trimEnd() + "…";
 }

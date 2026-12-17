@@ -120,6 +120,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const payload = await readJsonObject(request);
   if (!payload) return apiError("The publication update could not be read.", 400);
   const intent = stringValue(payload.intent, 30) || "save";
+  if (payload.expectedUpdatedAt !== undefined && Number(payload.expectedUpdatedAt) !== existing.updated_at) {
+    return apiError("Someone changed this report in another tab. Copy your edits before reloading the latest version.", 409);
+  }
 
   let title = existing.title;
   let slug = existing.slug;
@@ -325,6 +328,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return apiError("Unsupported publication action.", 400);
   }
 
+  if (intent === "save" && bodyChanged && existing.status === "review") status = "draft";
+
   const createsRecoveryRevision =
     intent === "manual_draft" || intent === "acknowledge_warnings";
   // The revision number is computed inside the batch so a parser revision
@@ -425,7 +430,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           : intent === "restore"
             ? "Publication restored to draft."
             : `Publication moved to ${status.replace(/_/g, " ")}.`;
-  return Response.json({ ok: true, message });
+  return Response.json({ ok: true, message, updatedAt: now, status });
 }
 
 async function deleteUnreferencedManagedImages(keys: readonly string[]): Promise<void> {

@@ -1322,6 +1322,9 @@ test("an admin can classify a publication for Industry Watch and record its advi
   assert.equal(review.update, undefined);
 
   const classified = await save({ industry: "technology" });
+  const stale = await save({ webBody, expectedUpdatedAt: 1 });
+  assert.equal(stale.response.status, 409);
+  assert.equal(stale.update, undefined);
   assert.equal(classified.response.status, 200);
   assert.equal(classified.update?.bindings[17], "technology");
 

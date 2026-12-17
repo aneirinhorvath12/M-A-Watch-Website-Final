@@ -75,6 +75,16 @@ export function ReportContents({ items }: { items: ContentsItem[] }) {
             <li key={item.id}>
               <div className={styles.contentsRow}>
                 <a href={`#${encodeURIComponent(item.id)}`}
+                  onClick={event => {
+                    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    const heading = document.getElementById(item.id);
+                    if (!heading) return;
+                    event.preventDefault();
+                    if (location.hash !== event.currentTarget.hash) history.pushState(history.state, "", event.currentTarget.hash);
+                    heading.tabIndex = -1;
+                    heading.focus({ preventScroll: true });
+                    heading.scrollIntoView({ block: "start", behavior: "instant" });
+                  }}
                   aria-current={current === item.id ? "location" : undefined}>
                   {item.text}
                 </a>

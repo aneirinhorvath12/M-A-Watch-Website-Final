@@ -8,6 +8,7 @@ test("unarmed schedule checks only the health URL and sends no credentials",asyn
   const r=await run({MAINTENANCE_TOKEN:"test-value"},async(url,opts)=>{
     assert.equal(url,"https://ma-watch-research.aneirin12.chatgpt.site/api/health");
     assert.equal(opts.method,"GET");assert.equal(opts.headers.authorization,undefined);
+    assert.equal(opts.redirect,"manual");
     return Response.json(health);
   });assert.equal(r.mode,"health-only");
 });
@@ -16,7 +17,7 @@ test("active schedule sends one authenticated request and keeps counts only",asy
   const r=await run(config,async(url,opts)=>{
     calls++;assert.equal(url,"https://ma-watch-research.aneirin12.chatgpt.site/api/maintenance");
     assert.equal(opts.headers.authorization,"Bearer test-value");
-    assert.equal(opts.method,"POST");assert.equal(opts.redirect,"error");
+    assert.equal(opts.method,"POST");assert.equal(opts.redirect,"manual");
     return Response.json({ok:true,summary:{...summary,privateValue:"ignore"}});
   });assert.equal(calls,1);assert.deepEqual(r,{mode:"maintenance",...summary});
 });
@@ -26,6 +27,17 @@ test("missing credentials fail before sending",async()=>{
 test("rejects redirects, failed responses, login HTML and invalid counts",async()=>{
   for (const res of [new Response(null,{status:302}),new Response(null,{status:502}),new Response("login"),Response.json({ok:false}),Response.json({ok:true,summary:{...summary,failed:-1}})]) {
     await assert.rejects(run(config,async()=>res));
+  }
+});
+test("a redirect cannot replay the request or forward the token", async () => {
+  for (const env of [{}, config]) {
+    let calls = 0;
+    await assert.rejects(run(env, async (url, opts) => {
+      calls++;
+      assert.equal(opts.redirect, "manual");
+      return Response.redirect("https://example.invalid/other", 307);
+    }), /HTTP 307/);
+    assert.equal(calls, 1);
   }
 });
 test("rejects false health", async()=>assert.rejects(run({},async()=>Response.json({status:"ready"}))));

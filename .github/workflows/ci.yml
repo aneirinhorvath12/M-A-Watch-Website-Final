@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -24,5 +26,28 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node --test ops/maintenance/scheduler.test.mjs
+      - run: python3 -m unittest discover -s ops/release
       - run: npm run build
       - run: npm run test:rendered
+      - name: Assemble the tested site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          out="$RUNNER_TEMP/site-release"
+          mkdir -p "$out/source"
+          git archive HEAD | tar -x -C "$out/source"
+          cp -R dist "$out/dist"
+          test -s "$out/dist/server/index.js"
+          cmp "$out/source/.openai/hosting.json" "$out/dist/.openai/hosting.json"
+          printf '{"sha":"%s"}\n' "$GITHUB_SHA" > "$out/dist/client/release.json"
+          python3 ops/release/publisher.py validate "$out" "$GITHUB_SHA"
+      - name: Hand off the verified main build to the Sites publisher
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'aneirinhorvath12/M-A-Watch-Website-Final'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site-release/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

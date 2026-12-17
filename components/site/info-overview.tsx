@@ -22,7 +22,7 @@ const SERVICES = [
   },
   {
     title: "Legal Reports",
-    body: "Law is constantly evolving. In our Legal Reports on landmark M&A deals, we explore cases that led to new legislation, examine how these laws have evolved and assess if changes are needed.",
+    body: "Our Legal Reports analyse M&A and Strategic Investments through their legal challenges, breaking down how sector-specific regulation impacts commercial risk allocation. Legal Analysts are able to break down significant transactions and analyse how statutory and jurisprudential developments influence both clients and commercial lawyers.",
     href: "/reports/legal",
     linkLabel: "Explore Legal Reports",
   },

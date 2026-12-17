@@ -2564,10 +2564,22 @@ test("archive import requires a same-origin super user and the approved archive"
     const body = new FormData();
     body.set("record",new File(['{"id":"001","status":"published"}'],"001.json"));
     const response = await fetchSecurityRoute("/api/admin/publications/import", {
-      d1, r2, identity, method:"POST", headers:{origin}, body,
+      d1, r2, identity, method:"PUT", headers:{origin}, body,
     });
     assert.equal(response.status,status);
     assert.equal(r2.puts.length,0);
     assert.ok(!d1.calls.some(c=>/INSERT INTO publications/i.test(c.sql)));
   }
+});
+
+test("the archive route bounds single-report uploads independently of the ZIP", async () => {
+  const owner = adminRow({ role: "super_user", id: TEST_SUPER_USER_ID, email: "owner@mawatch.test" });
+  const body = new FormData();
+  body.set("record",new File([new Uint8Array(2*1024*1024)],"oversized.json"));
+  const r2 = securityR2();
+  const response = await fetchSecurityRoute("/api/admin/publications/import", {
+    d1:securityD1({admins:[owner]}), r2, identity:owner, method:"PUT", headers:{origin:"https://mawatch.test"}, body,
+  });
+  assert.equal(response.status,413);
+  assert.equal(r2.puts.length,0);
 });

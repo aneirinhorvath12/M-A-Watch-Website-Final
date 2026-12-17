@@ -44,7 +44,7 @@ export function ImportArchive() {
         if (paused.current) break;
         setMessage("Saving “" + item.title + "”…");
         const response = await fetch("/api/admin/publications/import", {
-          method: "POST", body: item.form(), credentials: "same-origin",
+          method: "PUT", body: item.form(), credentials: "same-origin",
         });
         const data = await response.json() as Result & { ok?: boolean; error?: string };
         if (!response.ok || !data.ok || typeof data.id !== "string") {

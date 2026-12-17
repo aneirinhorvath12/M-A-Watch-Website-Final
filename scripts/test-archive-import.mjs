@@ -47,7 +47,7 @@ await assert.rejects(importDraft(images.form(),"invalid",db,bucket),/FOREIGN KEY
 assert.equal(files.size,0);
 assert.equal(count("publications"),0);
 for (const item of records) {
-  const request = new Request("https://example.test/", {method:"POST",body:item.form()});
+  const request = new Request("https://example.test/", {method:"PUT",body:item.form()});
   const result = await readBoundedMultipartForm(request,{maxBytes:2097152,invalidMessage:"form",tooLargeMessage:"size"});
   assert.ok(result.ok,item.id);
   const before = JSON.parse(await result.form.get("record").text());
@@ -113,18 +113,21 @@ if (process.argv.includes("--worker")) {
       headers.set("oai-authenticated-user-email","owner@example.test");
     }
     if (method==="PATCH") headers.set("content-type","application/json");
-    return worker.fetch(new Request("https://mawatch.test"+path,{method,headers,body}),env,{waitUntil(){},passThroughOnException(){}});
+    const req=new Request("https://mawatch.test"+path,{method,headers,body});
+    const upload=body instanceof FormData ? await req.arrayBuffer():null;
+    if(upload) req.headers.set("content-length",String(upload.byteLength));
+    return worker.fetch(upload?new Request(req.url,{method,headers:req.headers,body:upload}):req,env,{waitUntil(){},passThroughOnException(){}});
   }
   const route="/api/admin/publications/import";
   const ui=await request("/admin/publications/import");
   assert.equal(ui.status,200);
   assert.match(await ui.text(),/M&amp;A Watch Archive.zip/);
-  for(const rec of records.filter((r,i)=>records.findIndex(x=>x.collection===r.collection)===i)) {
-    const response=await request(route,"POST",rec.form());
+  for(const rec of records) {
+    const response=await request(route,"PUT",rec.form());
     assert.equal(response.status,201);
     const {id,created}=await response.json();
     assert.equal(created,true);
-    assert.equal((await request(route,"POST",rec.form())).status,200);
+    assert.equal((await request(route,"PUT",rec.form())).status,200);
     const edit=await request("/admin/publications/"+id);
     assert.equal(edit.status,200);
     const html=await edit.text();
@@ -157,5 +160,5 @@ if (process.argv.includes("--worker")) {
     const html=await page.text();
     assert.ok(html.includes("Test edit for local rendering") && !html.includes("Open source report") && !html.includes("Hosted PDF"));
   }
-  console.log("Built Worker passed. Seven collections edited and previewed. All three types private until review and local publication.");
+  console.log("Built Worker passed. All 102 editor pages and previews checked. All three types private until review and local publication.");
 }

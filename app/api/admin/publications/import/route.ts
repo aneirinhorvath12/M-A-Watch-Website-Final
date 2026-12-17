@@ -6,7 +6,9 @@ import { ImportError, importDraft } from "@/lib/publications/import-draft";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: Request) {
+// This idempotent upload is a route handler. Vinext treats multipart POSTs
+// as potential Server Actions and caps those at 1 MiB before routing.
+export async function PUT(request: Request) {
   const auth = await authorizeAdminRequest(request, { mutation: true, superUser: true });
   if (!auth.ok) return auth.response;
   const upload = await readBoundedMultipartForm(request, {

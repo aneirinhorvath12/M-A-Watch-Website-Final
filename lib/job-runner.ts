@@ -848,10 +848,14 @@ async function invokeIntegration(
   if (job.type === "email") {
     const emailJob = safeJson<EmailJob | null>(job.payload, null);
     if (!emailJob) throw new PermanentJobError("The email job payload is invalid.");
-    const body = buildEmailPayload(emailJob, integration.canonicalSiteUrl);
     if (!integration.emailProvider) {
       throw new PermanentJobError("The email integration is invalid.");
     }
+    const body = buildEmailPayload(
+      emailJob,
+      integration.canonicalSiteUrl,
+      integration.emailProvider.kind === "resend" ? integration.emailProvider.replyTo : undefined,
+    );
     const response = await fetchWithTimeout(endpoint, {
       method: "POST",
       headers: { ...baseHeaders, "content-type": "application/json" },
@@ -2024,7 +2028,7 @@ function safeJobError(error: unknown): string {
   return message.replace(/[\r\n]+/g, " ").slice(0, 500);
 }
 
-function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string) {
+function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string, replyTo?: string) {
   const division = titleCase(job.data.division ?? "");
   const adminApplicationUrl =
     job.template === "new-application-admin"
@@ -2038,10 +2042,12 @@ function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string) {
       "The administrator application link is not securely configured.",
     );
   }
+  const contact = replyTo || job.data.contactEmail;
+  const help = contact ? `Questions? Contact ${contact}.` : "Questions? Contact the M&A Watch team.";
   const templates = {
     "applicant-confirmation": {
       subject: "We received your M&A Watch application",
-      text: `Hello ${job.data.name},\n\nThank you for applying to M&A Watch's ${division} ${job.data.divisionNoun === "divisions" ? "divisions" : "division"}. We have received your application. This confirmation does not imply acceptance.\n\nQuestions? Contact ${job.data.contactEmail ?? "hello@mawatch.org"}.`,
+      text: `Hello ${job.data.name},\n\nThank you for applying to M&A Watch's ${division} ${job.data.divisionNoun === "divisions" ? "divisions" : "division"}. We have received your application. This confirmation does not imply acceptance.\n\n${help}`,
     },
     "new-application-admin": {
       subject: `New ${division} application — ${job.data.name}`,

@@ -69,7 +69,8 @@ Sites environment controls and must never be committed.
 | `MAINTENANCE_SCHEDULER_ENABLED` | Explicit assertion that one recurring maintenance scheduler is enabled and monitored | Set `true` only after provisioning and a successful test run |
 | `MAINTENANCE_HEARTBEAT_URL` | HTTPS check-in destination for completed scheduled maintenance | Monitoring destination not configured |
 | `MAINTENANCE_ALERT_WEBHOOK_URL`, `MAINTENANCE_ALERT_WEBHOOK_TOKEN` | Authenticated HTTPS incident destination for scheduler and aggregate job failures | Monitoring destination not configured |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Recommended direct transactional email delivery | Provider not configured |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend secret and verified sender for transactional email | Test delivery before enabling invitations |
+| `EMAIL_REPLY_TO` | Optional monitored reply address for Resend | Check that replies reach the intended mailbox |
 | `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_TOKEN` | Optional custom transactional email adapter; a complete valid pair takes precedence over Resend | Provider not configured |
 | `CLOUDMERSIVE_API_KEY` | Recommended direct advanced PDF malware scanning | Provider not configured |
 | `MALWARE_SCAN_WEBHOOK_URL`, `MALWARE_SCAN_WEBHOOK_TOKEN` | PDF malware-scanning adapter | Provider not configured |
@@ -101,17 +102,18 @@ aggregate report at `/admin/analytics`.
 
 - `GET` or `HEAD /api/health` checks D1 and private R2 readiness without exposing
   record or provider details.
-- The Worker exports a scheduled handler for due publications and queued jobs.
-  A recurring production trigger still has to be provisioned by the hosting
-  owner.
-- As a deployable fallback, `.github/workflows/maintenance.yml` calls the
-  protected maintenance endpoint every five minutes. Configure the repository
-  secrets `MAINTENANCE_ENDPOINT` (the full HTTPS `/api/maintenance` URL) and
-  `MAINTENANCE_TOKEN`, run it manually once, then set the hosted
-  `MAINTENANCE_SCHEDULER_ENABLED=true`. Enable exactly one routine scheduler;
-  keep the other path only as a recovery option.
-- An external scheduler can instead call `POST /api/maintenance` with
-  `Authorization: Bearer <MAINTENANCE_TOKEN>`.
+- The [Cloudflare scheduler](ops/maintenance/worker.mjs) is deployed separately
+  from the site. Its five-minute trigger checks site health by default.
+  Run `node --test ops/maintenance/scheduler.test.mjs` for offline checks.
+  Store the same `MAINTENANCE_TOKEN` secret in the scheduler, site and GitHub.
+- Set the GitHub Actions repository variable `EXTERNAL_MAINTENANCE_ACTIVE=true`
+  to skip scheduled GitHub runs while keeping the manual fallback available.
+  Configure the `MAINTENANCE_ENDPOINT` repository secret with the direct HTTPS
+  URL ending in `/api/maintenance`. Keep only one recurring scheduler active.
+- Check pending work before enabling `RUN_MAINTENANCE=true` on the separate
+  Worker. It can send queued emails, publish due reports and remove expired
+  data. Verify that `maintenance_state.last_completed_at` advances and review
+  job outcomes before marking the hosted scheduler as ready.
 - Background jobs use atomic claims, a five-minute lease, per-claim fencing
   tokens, bounded retries and a stable provider `Idempotency-Key`. Provider
   adapters must honour that key.

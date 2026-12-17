@@ -45,6 +45,22 @@ test("Resend is available without a separate adapter service", () => {
   });
 });
 
+test("Resend uses a single configured mailbox for replies and ignores job overrides", () => {
+  const settings = { RESEND_API_KEY: "re_test_key", EMAIL_FROM: "updates@example.org" };
+  const provider = resolveEmailProvider({ ...settings, EMAIL_REPLY_TO: " admin@example.org " });
+  const job = { ...payload, data: { reply_to: "other@example.org" } };
+  assert.deepEqual(emailProviderRequestBody(provider!, job), {
+    from: settings.EMAIL_FROM,
+    reply_to: "admin@example.org",
+    to: job.to,
+    subject: job.subject,
+    text: job.text,
+  });
+  for (const value of ["bad", "a@b.org,b@a.org", "a@b.org\r\nBcc: b@a.org"]) {
+    assert.equal(resolveEmailProvider({ ...settings, EMAIL_REPLY_TO: value }), null);
+  }
+});
+
 test("partial Resend configuration fails closed", () => {
   assert.equal(resolveEmailProvider({ RESEND_API_KEY: "re_test_key" }), null);
   assert.equal(

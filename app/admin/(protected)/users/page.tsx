@@ -3,6 +3,8 @@ import { PageHeader, StatusBadge, adminStyles as styles } from "@/components/adm
 import { requireSuperUser } from "@/lib/admin-auth";
 import { formatAdminDate, titleCaseStatus } from "@/lib/admin-data";
 import { database } from "@/lib/platform";
+import { currentRecruitmentOperationsStatus } from "@/lib/recruitment-runtime";
+import { hasRecentMaintenanceSuccess } from "@/lib/maintenance-state";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ type UserRow = {
 
 export default async function UsersPage() {
   const actor = await requireSuperUser("/admin/users");
+  const { emailProvider } = currentRecruitmentOperationsStatus();
+  const recentRun = await hasRecentMaintenanceSuccess();
   const users = await database().prepare(
     `SELECT id, name, email, role, status, invitation_expires_at, last_login_at, created_at
      FROM admin_users ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'invited' THEN 1 ELSE 2 END, name COLLATE NOCASE`,
@@ -28,7 +32,14 @@ export default async function UsersPage() {
   return (
     <>
       <PageHeader eyebrow="Governance" title="User accounts" description="Invite and administer the people who can operate M&A Watch. Accounts are never permanently deleted, preserving attribution and audit history." />
-      <div className={styles.noticeWarning}>Invitation and disabled-account messages are queued, but a transactional email provider still needs to be connected. Sign-in credentials and multi-factor authentication are managed by the secure identity provider.</div>
+      <div className={emailProvider && recentRun ? styles.noticeSuccess : styles.noticeWarning}>
+        {emailProvider
+          ? `${emailProvider} credentials detected. ${recentRun
+            ? "Maintenance ran within the last 20 minutes. Check delivery before resending an invitation."
+            : "No maintenance run has completed in the last 20 minutes. Invitations and account notices may be delayed."}`
+          : "Connect an email provider to deliver queued invitations and account notices."}
+        {" "}The identity provider manages passwords and multi-factor authentication.
+      </div>
       <section className={styles.panel}>
         <div className={styles.panelHeader}><h2 className={styles.panelTitle}>Invite an administrator</h2><span className={styles.panelMeta}>Invitation expires after seven days</span></div>
         <div className={styles.panelBody}>

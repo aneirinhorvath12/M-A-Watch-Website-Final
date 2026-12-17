@@ -1,6 +1,6 @@
 import { BrandWave, DealTicker, HowWeWork } from "@/components/site/brand-elements";
 import Link from "next/link";
-import Image from "next/image";
+import { ReportCover } from "@/components/publications/ReportCover";
 import {
   formatPublicationDate,
   getPublicationHref,
@@ -81,36 +81,47 @@ export function HomePageContent({
             </ul>
           </div>
 
-          <div
-            className="deal-note"
-            aria-label={leadPublication ? `${hero.featuredLabel}: ${leadPublication.title}` : hero.deskLabel}
-          >
-            <div className="deal-note__topline">
-              <span>{leadPublication ? hero.featuredLabel : hero.deskLabel}</span>
-              <span>{leadPublication ? getPublicationTypeLabel(leadPublication.type) : hero.awaitingLabel}</span>
+          {leadPublication?.cover ? (
+            <Link className="lead-cover" href={getPublicationHref(leadPublication)}
+              aria-label={`${hero.readPublicationLabel} — ${leadPublication.title}`}>
+              <ReportCover cover={leadPublication.cover} type={leadPublication.type} placement="lead" />
+              <span className="lead-cover__caption">
+                <span>{hero.featuredLabel}</span>
+                <strong>{leadPublication.title}</strong>
+              </span>
+            </Link>
+          ) : (
+            <div
+              className="deal-note"
+              aria-label={leadPublication ? `${hero.featuredLabel}: ${leadPublication.title}` : hero.deskLabel}
+            >
+              <div className="deal-note__topline">
+                <span>{leadPublication ? hero.featuredLabel : hero.deskLabel}</span>
+                <span>{leadPublication ? getPublicationTypeLabel(leadPublication.type) : hero.awaitingLabel}</span>
+              </div>
+              <div className="deal-note__parties">
+                {leadParties.length ? leadParties.map((party, index) => (
+                  <span key={`${party}-${index}`}>
+                    {index > 0 ? <span className="deal-note__arrow" aria-hidden="true">→ </span> : null}
+                    {party}
+                  </span>
+                )) : <span>{hero.emptyMessage}</span>}
+              </div>
+              <div className="deal-note__chart" aria-hidden="true">
+                <span /><span /><span /><span /><span /><span /><span />
+              </div>
+              <dl className="deal-note__facts">
+                <div><dt>{hero.lensLabel}</dt><dd>{leadPublication ? getPublicationTypeLabel(leadPublication.type) : "—"}</dd></div>
+                <div><dt>{hero.publishedLabel}</dt><dd>{leadPublication ? leadPublication.publicationDate.slice(0, 4) : "—"}</dd></div>
+                <div><dt>{hero.chapterLabel}</dt><dd>{leadPublication?.chapter ?? hero.defaultChapter}</dd></div>
+              </dl>
+              {leadPublication ? (
+                <Link href={getPublicationHref(leadPublication)}>
+                  {hero.readPublicationLabel} <span aria-hidden="true">↗</span>
+                </Link>
+              ) : null}
             </div>
-            <div className="deal-note__parties">
-              {leadParties.length ? leadParties.map((party, index) => (
-                <span key={`${party}-${index}`}>
-                  {index > 0 ? <span className="deal-note__arrow" aria-hidden="true">→ </span> : null}
-                  {party}
-                </span>
-              )) : <span>{hero.emptyMessage}</span>}
-            </div>
-            <div className="deal-note__chart" aria-hidden="true">
-              <span /><span /><span /><span /><span /><span /><span />
-            </div>
-            <dl className="deal-note__facts">
-              <div><dt>{hero.lensLabel}</dt><dd>{leadPublication ? getPublicationTypeLabel(leadPublication.type) : "—"}</dd></div>
-              <div><dt>{hero.publishedLabel}</dt><dd>{leadPublication ? leadPublication.publicationDate.slice(0, 4) : "—"}</dd></div>
-              <div><dt>{hero.chapterLabel}</dt><dd>{leadPublication?.chapter ?? hero.defaultChapter}</dd></div>
-            </dl>
-            {leadPublication ? (
-              <Link href={getPublicationHref(leadPublication)}>
-                {hero.readPublicationLabel} <span aria-hidden="true">↗</span>
-              </Link>
-            ) : null}
-          </div>
+          )}
         </div>
         <BrandWave>
           <DealTicker
@@ -180,24 +191,8 @@ export function HomePageContent({
             {featured.map((publication, index) => (
               <article className={`featured-card featured-card--${publication.type}`} key={publication.id}>
                 <Link className="featured-card__visual" href={getPublicationHref(publication)} tabIndex={-1} aria-hidden="true">
-                  {publication.cover ? (
-                    <Image
-                      className="featured-card__cover"
-                      src={publication.cover.src}
-                      alt=""
-                      fill
-                      sizes="(max-width: 760px) 100vw, 33vw"
-                    />
-                  ) : (
-                    <>
-                      <span className="featured-card__edition">{latest.editionPrefix} / {String(index + 1).padStart(2, "0")}</span>
-                      <span className="featured-card__type">{getPublicationTypeLabel(publication.type)}</span>
-                      <span className="featured-card__monogram" aria-hidden="true">
-                        {publication.type === "strategic" ? "S" : publication.type === "legal" ? "L" : "M"}
-                      </span>
-                      <span className="featured-card__chapter">{publication.chapter ?? "M&A Watch"}</span>
-                    </>
-                  )}
+                  <ReportCover cover={publication.cover} type={publication.type} slug={publication.slug}
+                    edition={`${latest.editionPrefix} / ${String(index + 1).padStart(2, "0")}`} />
                 </Link>
                 <div className="featured-card__content">
                   <p className="featured-card__meta">

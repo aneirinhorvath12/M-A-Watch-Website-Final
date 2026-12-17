@@ -1,7 +1,7 @@
 import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import Link from "next/link";
-import Image from "next/image";
+import { ReportCover } from "@/components/publications/ReportCover";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { IndustrySelect, Panel, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
@@ -122,14 +122,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         <div className={styles.panelBody}>
           {cover ? (
             <div className={styles.previewBox}>
-              <Image
-                src={cover.src}
-                alt={cover.alt}
-                width={cover.width}
-                height={cover.height}
-                sizes="(max-width: 800px) 100vw, 520px"
-                unoptimized
-              />
+              <ReportCover cover={cover} type={publication.type} placement="admin" privatePreview />
               <p className={styles.hint}>{cover.alt} · {cover.width} × {cover.height}px</p>
             </div>
           ) : <p className={styles.emptyText}>No cover is set. The M&A Watch cover will appear by default.</p>}

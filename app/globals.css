@@ -931,79 +931,44 @@ input[type="file"] {
 }
 
 .featured-card__visual {
-  position: relative;
-  display: flex;
-  aspect-ratio: 4 / 4.6;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(1.25rem, 2.5vw, 2rem);
+  display: block;
   overflow: hidden;
-  background: var(--color-sky);
-  color: var(--color-ink);
   text-decoration: none;
 }
 
-.featured-card__cover {
-  object-fit: cover;
+.lead-cover {
+  display: block;
+  width: min(100%, 21rem);
+  justify-self: center;
+  overflow: hidden;
+  box-shadow: 0 2rem 4rem #07162455;
+  color: var(--color-midnight);
+  text-decoration: none;
+  background: white;
 }
 
-.featured-card--legal .featured-card__visual { background: var(--color-teal); color: var(--color-white); }
-.featured-card--markets .featured-card__visual { background: var(--color-midnight); color: var(--color-white); }
-
-.featured-card__visual::before,
-.featured-card__visual::after {
-  position: absolute;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  opacity: 0.2;
-  content: "";
+.lead-cover__caption {
+  display: block;
+  padding: 1rem 1.3rem 1.2rem;
 }
 
-.featured-card__visual::before {
-  top: 12%;
-  right: -35%;
-  width: 100%;
-  aspect-ratio: 1;
-}
-
-.featured-card__visual::after {
-  top: 25%;
-  right: -20%;
-  width: 70%;
-  aspect-ratio: 1;
-}
-
-.featured-card__edition,
-.featured-card__type,
-.featured-card__chapter {
-  position: relative;
-  z-index: 1;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.11em;
+.lead-cover__caption span {
+  display: block;
+  color: var(--color-blue-dark);
+  font: 700 .75rem/1.4 var(--font-sans);
+  letter-spacing: .1em;
   text-transform: uppercase;
+  margin-bottom: .35rem;
 }
 
-.featured-card__type {
-  position: absolute;
-  top: 50%;
-  left: 2rem;
-  transform: rotate(-90deg) translateX(-50%);
-  transform-origin: left center;
+.lead-cover__caption strong {
+  display: block;
+  font: 400 1.45rem/1.1 var(--font-serif-accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.featured-card__monogram {
-  position: relative;
-  z-index: 1;
-  align-self: center;
-  font-family: var(--font-serif-accent);
-  font-size: clamp(8rem, 16vw, 13rem);
-  font-weight: 500;
-  letter-spacing: -0.1em;
-  line-height: 0.75;
-}
-
-.featured-card__chapter { align-self: flex-end; }
+.lead-cover:hover strong { text-decoration: underline; text-underline-offset: .15em; }
 
 .featured-card__content {
   padding-top: 1.4rem;
@@ -1015,9 +980,10 @@ input[type="file"] {
   gap: 0.75rem;
   margin: 0;
   color: var(--color-dark-grey);
-  font-size: 0.64rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -2204,8 +2170,7 @@ input[type="file"] {
   .area-grid, .featured-grid { grid-template-columns: 1fr; }
   .area-card { min-height: 24rem; }
   .area-card > p:not(.area-card__label) { min-height: auto; }
-  .featured-grid { width: min(100%, 38rem); margin-inline: auto; gap: 3.5rem; }
-  .featured-card__monogram { font-size: clamp(9rem, 34vw, 15rem); }
+  .featured-grid { width: min(100%, 24rem); margin-inline: auto; gap: 3.5rem; }
 
   .impact-section__grid, .home-cta__panel { grid-template-columns: 1fr; }
   .impact-stats { margin-top: 1rem; }
@@ -2356,9 +2321,7 @@ input[type="file"] {
   background: var(--color-white);
 }
 
-.featured-card__visual {
-  border-radius: var(--radius-lg);
-}
+
 
 /* Brand slide "What is M&A Watch?": white tiles with Medium Blue figures. */
 .impact-stats {
@@ -2780,14 +2743,6 @@ input[type="file"] {
 /* Featured research */
 .featured-card__visual {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset;
-}
-
-.featured-card__monogram {
-  transition: transform 500ms var(--ease-out);
-}
-
-.featured-card:hover .featured-card__monogram {
-  transform: scale(1.06);
 }
 
 /* Impact */

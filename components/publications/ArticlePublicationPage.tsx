@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { ExpandableCover } from "./ExpandableCover";
 import {
   formatPublicationDate,
   getLiveAdjacentPublications,
@@ -57,13 +57,39 @@ export async function ArticlePublicationPage({
     mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
   };
 
+  const credits = (
+    <div className={publication.cover ? styles.coverCredits : styles.articleHeroAside}>
+      <dl className={styles.articleMeta}>
+        <div>
+          <dt>Published</dt>
+          <dd>
+            <time dateTime={publication.publicationDate}>
+              {formatPublicationDate(publication.publicationDate)}
+            </time>
+          </dd>
+        </div>
+        {publication.authors.length > 0 && <div>
+          <dt>{publication.authors.length === 1 ? "Author" : "Authors"}</dt>
+          <dd>{publication.authors.join(", ")}</dd>
+        </div>}
+        {publication.chapter ? (
+          <div>
+            <dt>Team</dt>
+            <dd>{publication.chapter}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {publication.pdfUrl && <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />}
+    </div>
+  );
+
   return (
     <main className={styles.detailPage}>
       <script
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema).replace(/</g, "\\u003c") }}
         type="application/ld+json"
       />
-      <header className={styles.articleHero} data-publication-type={publication.type}>
+      <header className={styles.articleHero} data-has-cover={Boolean(publication.cover)} data-publication-type={publication.type}>
         <div className={styles.pageContainer}>
           <nav className={styles.breadcrumbsLight} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
@@ -72,48 +98,17 @@ export async function ArticlePublicationPage({
             <span aria-hidden="true">/</span>
             <span aria-current="page">Report</span>
           </nav>
-          <div className={styles.articleHeroGrid}>
+          <div className={publication.cover ? styles.coverHeroGrid : styles.articleHeroGrid}>
             <div className={styles.articleHeroMain}>
               <p className={styles.eyebrowLight}>{getPublicationTypeLabel(publication.type)}</p>
               <h1>{publication.title}</h1>
               {publication.summary && <p className={styles.articleStandfirst}>{publication.summary}</p>}
+              {publication.cover && credits}
             </div>
-            <div className={styles.articleHeroAside}>
-              <dl className={styles.articleMeta}>
-                <div>
-                  <dt>Published</dt>
-                  <dd>
-                    <time dateTime={publication.publicationDate}>
-                      {formatPublicationDate(publication.publicationDate)}
-                    </time>
-                  </dd>
-                </div>
-                {publication.authors.length > 0 && <div>
-                  <dt>{publication.authors.length === 1 ? "Author" : "Authors"}</dt>
-                  <dd>{publication.authors.join(", ")}</dd>
-                </div>}
-                {publication.chapter ? (
-                  <div>
-                    <dt>Team</dt>
-                    <dd>{publication.chapter}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              {publication.pdfUrl && <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />}
-            </div>
+            {publication.cover
+              ? <ExpandableCover cover={publication.cover} type={publication.type} privatePreview={privatePreview} />
+              : credits}
           </div>
-          {publication.cover ? (
-            <figure className={styles.detailCover}>
-              <Image
-                src={publication.cover.src}
-                alt={publication.cover.alt}
-                width={publication.cover.width}
-                height={publication.cover.height}
-                sizes="(max-width: 900px) 100vw, 1180px"
-                unoptimized={privatePreview}
-              />
-            </figure>
-          ) : null}
         </div>
       </header>
 

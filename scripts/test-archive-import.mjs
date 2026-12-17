@@ -167,6 +167,13 @@ if (process.argv.includes("--worker")) {
     const preview=await request("/preview/publications/"+id);
     assert.equal(preview.status,200);
     const rendered=await preview.text();
+    const cover = sql.prepare("SELECT cover_image_key FROM publications WHERE id=?").get(id).cover_image_key;
+    assert.equal(rendered.includes('aria-label="Enlarge report cover"'), Boolean(cover), rec.id);
+    if (cover) {
+      assert.ok(rendered.includes('data-placement="detail"'));
+      assert.ok(rendered.includes("/api/publications/"+id+"/cover/"+JSON.parse(cover).assetId));
+      assert.ok(!rendered.includes("/_vinext/image?url=%2Fapi%2Fpublications%2F"+id+"%2Fcover"));
+    }
     assert.ok(!rendered.includes("Open source report") && !rendered.includes("Hosted PDF"),rec.id);
   }
   if (reviews.length) {

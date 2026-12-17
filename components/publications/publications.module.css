@@ -1003,7 +1003,6 @@
   margin-top: -0.72em;
 }
 
-
 .articleBody :is(h2, h3, h4) {
   font-family: var(--pub-display);
   letter-spacing: -0.015em;
@@ -1621,16 +1620,27 @@
     grid-template-columns: repeat(3, 1fr);
   }
 
+  .marketsIssueArtwork {
+    justify-self: center;
+    max-width: 19rem;
+    width: 80%;
+  }
+
+  .marketsMeta {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* At split-screen widths keep the text readable and the deal facts below it. */
+@media (max-width: 960px) {
   .articleLayout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 54rem);
     gap: 1.65rem;
   }
 
   .articleRail {
     position: static;
-    max-height: none;
-    overflow: visible;
-    padding: 0;
+    display: contents;
   }
 
   .articleColumn :is(h2, h3, h4)[id] {
@@ -1663,8 +1673,14 @@
   }
 
   .dealFacts {
+    order: 1;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+
+  .dealFacts > div:only-child {
+    grid-column: 1 / -1;
   }
 
   .dealFacts div:nth-child(even) {
@@ -1675,16 +1691,6 @@
   .sourceCard {
     display: none;
   }
-
-  .marketsIssueArtwork {
-    justify-self: center;
-    max-width: 19rem;
-    width: 80%;
-  }
-
-  .marketsMeta {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 640px) {
@@ -1693,8 +1699,16 @@
   }
 
   .breadcrumbs,
-  .breadcrumbsLight {
+  .marketsHero .breadcrumbsLight {
     margin-bottom: 3.5rem;
+  }
+
+  .articleHero .breadcrumbsLight {
+    margin-bottom: 1.5rem;
+  }
+
+  .articleHeroGrid {
+    gap: 1.5rem;
   }
 
   .collectionHero h1,

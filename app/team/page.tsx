@@ -2,7 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageIntro } from "@/components/site/page-intro";
+import { UniversityMap } from "@/components/site/university-map";
 import { getPublicTeamMembers, hasManagedTeamRecords } from "@/lib/public-content";
+import { UNIVERSITIES } from "@/lib/universities";
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+function countWord(count: number): string {
+  return NUMBER_WORDS[count] ?? String(count);
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("en-GB") + text.slice(1);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -107,6 +119,7 @@ export default async function TeamPage() {
           .sort((a, b) => groupRank(a.name) - groupRank(b.name))
       : defaultGroups
   ).filter((group) => group.members.length > 0);
+  const continentCount = new Set(UNIVERSITIES.map((university) => university.continent)).size;
   return (
     <main className="team-page">
       <PageIntro eyebrow="Team" title="The people who run M&A Watch">
@@ -128,6 +141,20 @@ export default async function TeamPage() {
               review and challenge each other&apos;s work.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="uni-map-section section-pad" aria-labelledby="uni-map-title">
+        <div className="site-shell">
+          <div className="uni-map-section__header">
+            <p className="section-index section-index--light">Where we study</p>
+            <h2 id="uni-map-title">
+              {capitalise(countWord(UNIVERSITIES.length))}{" "}
+              {UNIVERSITIES.length === 1 ? "university" : "universities"},{" "}
+              {countWord(continentCount)} {continentCount === 1 ? "continent" : "continents"}
+            </h2>
+          </div>
+          <UniversityMap universities={UNIVERSITIES} />
         </div>
       </section>
 

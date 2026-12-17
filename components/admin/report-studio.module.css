@@ -40,7 +40,7 @@
 .workspace .studio .tools button[aria-pressed=true],.workspace .studio .tools button[aria-expanded=true] { color:#154f88; background:#e3f0fc; }
 .tools i { width:1px; height:1.35rem; background:#d7dde4; margin-inline:.3rem; }
 .tools select { width:8.4rem; }
-.document { max-width:50rem; margin:auto; padding:clamp(1.2rem,4.5vw,4rem); }
+.document { max-width:60rem; margin:auto; padding:clamp(1.2rem,3vw,3rem); }
 .document :global(.ProseMirror) { min-height:48vh; outline:none; color:#253440; font:1.12rem/1.73 var(--font-serif-accent,Georgia,serif); overflow-wrap:anywhere; }
 .document :global(.ProseMirror) > :first-child { margin-top:0; }
 .document :global(.ProseMirror) > :last-child { margin-bottom:4rem; }

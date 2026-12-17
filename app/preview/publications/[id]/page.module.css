@@ -19,5 +19,6 @@
 .banner a { color: inherit; font-weight: 750; text-underline-offset: 0.2rem; }
 
 @media (max-width: 640px) {
-  .banner { align-items: flex-start; flex-direction: column; }
+  .banner { flex-wrap: wrap; justify-content: space-between; }
+  .banner span { display: none; }
 }

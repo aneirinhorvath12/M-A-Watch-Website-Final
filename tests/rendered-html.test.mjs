@@ -111,6 +111,11 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
 
   const report = await (await render("/reports/strategic/amd-acquisition-zt-systems")).text();
   assert.match(report, /<dt>Advisors<\/dt>/);
+  assert.match(report, /Deal at a glance/);
+  assert.match(report.replaceAll("<!-- -->", ""), /\d+ min read/);
+  for (const label of ["Reading settings", "Search this report", "Copy report link", "Print or save PDF"]) {
+    assert.ok(report.includes(`aria-label="${label}"`), label);
+  }
   const outline = report.match(/<nav[^>]+aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   const links = Array.from(outline.matchAll(/href="#([^"]+)"/g), match => match[1]);
   assert.ok(links.length >= 4);

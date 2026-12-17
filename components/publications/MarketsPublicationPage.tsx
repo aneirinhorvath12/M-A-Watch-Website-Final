@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { ExpandableCover } from "./ExpandableCover";
+import { ReportHeader } from "./ReportHeader";
 import {
-  formatPublicationDate,
   getLiveAdjacentPublications,
   getPublicationHref,
   getLiveRelatedPublications,
   type MarketsPublication,
 } from "@/lib/publications";
 import { ArticlePublicationPage } from "./ArticlePublicationPage";
-import { PdfActions } from "./PdfActions";
 import { PdfViewer } from "./PdfViewer";
 import { RelatedPublications } from "./RelatedPublications";
 import styles from "./publications.module.css";
@@ -30,55 +28,7 @@ export async function MarketsPublicationPage({
 
   return (
     <main className={styles.detailPage}>
-      <header className={styles.marketsHero}>
-        <div className={styles.pageContainer}>
-          <nav className={styles.breadcrumbsLight} aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/markets">Markets</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">Issue</span>
-          </nav>
-          <div className={styles.marketsHeroGrid}>
-            <div>
-              <p className={styles.eyebrowLight}>Markets · Monthly briefing</p>
-              <h1>{publication.title}</h1>
-              <p>{publication.summary}</p>
-              <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />
-            </div>
-            {publication.cover ? (
-              <ExpandableCover cover={publication.cover} type="markets" />
-            ) : (
-              <div className={styles.marketsIssueArtwork} aria-hidden="true">
-                <span>M&amp;A WATCH</span>
-                <strong>MARKETS</strong>
-                <small>{formatPublicationDate(publication.publicationDate)}</small>
-                <i />
-              </div>
-            )}
-          </div>
-          <dl className={styles.marketsMeta}>
-            <div>
-              <dt>Published</dt>
-              <dd>{formatPublicationDate(publication.publicationDate)}</dd>
-            </div>
-            <div>
-              <dt>Produced by</dt>
-              <dd>{publication.authors.join(", ")}</dd>
-            </div>
-            {publication.chapter ? (
-              <div>
-                <dt>Team</dt>
-                <dd>{publication.chapter}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Format</dt>
-              <dd>Hosted PDF</dd>
-            </div>
-          </dl>
-        </div>
-      </header>
+      <ReportHeader publication={publication} />
 
       {publication.placeholderContent ? (
         <div className={styles.demoNotice} role="note">

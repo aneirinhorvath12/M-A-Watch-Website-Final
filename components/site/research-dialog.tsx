@@ -92,6 +92,16 @@ export function ResearchLink({ story, className, children, label }: {
   </>;
 }
 
+export function ResearchTile({ story }: { story: Story }) {
+  return (
+    <ResearchLink story={story} className={styles.tile}>
+      <div><Art story={story} /></div>
+      <span>{story.sector}</span>
+      <h3>{story.title}</h3>
+    </ResearchLink>
+  );
+}
+
 type Result = { story: Story; terms: string };
 
 export function ResearchSearch({ close }: { close: () => void }) {

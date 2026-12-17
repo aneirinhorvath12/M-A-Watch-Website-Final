@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { excerpt, frontPage } from "../lib/publications/front-page";
+import { excerpt, frontPage, storyFor } from "../lib/publications/front-page";
 import { getPublishedPublications } from "../lib/publications/service";
 
 const report = getPublishedPublications("strategic")[0];
@@ -38,4 +38,12 @@ test("a deal overview takes precedence over a company biography and excludes sou
       : { type: "paragraph" as const, id: String(i), content: [{ text }] });
   assert.equal(excerpt({ ...report, body }), deal);
   assert.equal(excerpt({ ...report, body: body.slice(0, 2) }), bio);
+});
+
+test("Eaton editorial details stay with the legal report and respect its saved summary", () => {
+  const eaton = { ...getPublishedPublications("legal")[0], slug: "eaton-corporations-9-5b-acquisition-of-boyd-thermal", summary: "" };
+  assert.match(storyFor(eaton).deck, /competition/);
+  assert.equal(storyFor(eaton).facts?.length, 2);
+  assert.equal(storyFor({ ...eaton, summary: "Edited summary" }).deck, "Edited summary");
+  assert.equal(storyFor({ ...report, slug: eaton.slug }).facts, undefined);
 });

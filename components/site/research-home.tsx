@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import type { HomepageEditorialContent } from "@/lib/site-content";
 import type { Story } from "@/lib/publications/front-page";
-import { Art, ResearchLink } from "./research-dialog";
+import { Art, ResearchLink, ResearchTile } from "./research-dialog";
 import styles from "./research.module.css";
 
 export function ResearchHome({ stories, latest, featuredLabel }: {
@@ -82,11 +82,7 @@ export function ResearchHome({ stories, latest, featuredLabel }: {
         </div>
         <div className={styles.cards}>
           {cards.slice(0,limit).map(story => (
-            <ResearchLink key={story.href} story={story} className={styles.tile}>
-              <div><Art story={story} /></div>
-              <span>{story.sector}</span>
-              <h3>{story.title}</h3>
-            </ResearchLink>
+            <ResearchTile key={story.href} story={story} />
           ))}
         </div>
         <div className={styles.browse}>

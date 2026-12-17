@@ -61,20 +61,23 @@ const picks: Feature[] = [
 
 export function storyFor(report: Publication) {
   const pick = report.type === "strategic" ? picks.find(p => p.slug === report.slug) : undefined;
+  const eaton = report.type === "legal" && report.slug === "eaton-corporations-9-5b-acquisition-of-boyd-thermal";
   const group = resolvePublicationIndustry(report);
   const section = { strategic: "Finance", legal: "Legal", markets: "Markets" }[report.type];
   return {
     href: getPublicationHref(report),
     type: report.type,
     title: pick?.headline ?? report.title,
-    deck: pick?.deck || report.summary,
+    deck: pick?.deck || report.summary || (eaton
+      ? "One supplier can now power a data centre and cool it. When does that convenience become a barrier to competition?"
+      : ""),
     sector: pick?.sector ?? (group ? getIndustryLabel(group) : section),
     tag: pick?.tag ?? (report.type === "strategic" ? "Deal analysis" : section),
     date: report.publicationDate,
     cover: report.cover,
-    position: pick?.position ?? 72,
+    position: pick?.position ?? (eaton ? 62 : 70),
     colours: pick?.colours ?? ["#10161f", "#27394a"],
-    facts: pick?.facts,
+    facts: pick?.facts ?? (eaton ? [["Agreed price", "$9.5bn"], ["Closed", "12 March 2026"]] : undefined),
     takeaway: pick?.takeaway,
   };
 }

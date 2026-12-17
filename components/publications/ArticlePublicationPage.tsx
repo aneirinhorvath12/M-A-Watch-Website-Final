@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { ExpandableCover } from "./ExpandableCover";
+import { ReportHeader } from "./ReportHeader";
+import { Reader } from "./Reader";
+import { storyFor } from "@/lib/publications/front-page";
+import reader from "./reader.module.css";
 import {
-  formatPublicationDate,
   getLiveAdjacentPublications,
   getPublicationHref,
-  getPublicationTypeLabel,
   getLiveRelatedPublications,
   type ArticlePublication, type ArticleBlock, type MarketsPublication,
 } from "@/lib/publications";
 import { absoluteSiteUrl, publicationSocialImagePath } from "@/lib/seo";
 import { ArticleBody } from "./ArticleBody";
 import { reportContents } from "@/lib/publications/contents";
-import { ReportContents } from "./ReportContents";
-import { PdfActions } from "./PdfActions";
 import { RelatedPublications } from "./RelatedPublications";
 import styles from "./publications.module.css";
 
@@ -28,15 +27,15 @@ export async function ArticlePublicationPage({
     getLiveAdjacentPublications(publication),
   ]);
   const headings = reportContents(publication.body);
-  const collectionHref = publication.type === "markets" ? "/markets" : `/reports/${publication.type}`;
-  const collectionLabel = publication.type === "markets" ? "Markets" : publication.type === "strategic" ? "Strategic" : "Legal";
+  const story = storyFor(publication);
   const structured = publication.type === "markets" ? {} : publication.structured;
   const structuredItems = [
+    ["Deal value", structured.dealValue],
     ["Sector", structured.sector],
     ["Geography", structured.geography],
     ["Deal status", structured.dealStatus],
-    ["Deal value", structured.dealValue],
   ].filter((item): item is [string, string] => Boolean(item[1]));
+  const facts = structuredItems.length ? structuredItems : story.facts ?? [];
   const canonicalUrl = absoluteSiteUrl(getPublicationHref(publication));
 
   const articleSchema = {
@@ -57,60 +56,13 @@ export async function ArticlePublicationPage({
     mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
   };
 
-  const credits = (
-    <div className={publication.cover ? styles.coverCredits : styles.articleHeroAside}>
-      <dl className={styles.articleMeta}>
-        <div>
-          <dt>Published</dt>
-          <dd>
-            <time dateTime={publication.publicationDate}>
-              {formatPublicationDate(publication.publicationDate)}
-            </time>
-          </dd>
-        </div>
-        {publication.authors.length > 0 && <div>
-          <dt>{publication.authors.length === 1 ? "Author" : "Authors"}</dt>
-          <dd>{publication.authors.join(", ")}</dd>
-        </div>}
-        {publication.chapter ? (
-          <div>
-            <dt>Team</dt>
-            <dd>{publication.chapter}</dd>
-          </div>
-        ) : null}
-      </dl>
-      {publication.pdfUrl && <PdfActions filename={publication.pdfFilename} pdfUrl={publication.pdfUrl} publicationType={publication.type} />}
-    </div>
-  );
-
   return (
     <main className={styles.detailPage}>
       <script
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema).replace(/</g, "\\u003c") }}
         type="application/ld+json"
       />
-      <header className={styles.articleHero} data-has-cover={Boolean(publication.cover)} data-publication-type={publication.type}>
-        <div className={styles.pageContainer}>
-          <nav className={styles.breadcrumbsLight} aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <Link href={collectionHref}>{collectionLabel}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">Report</span>
-          </nav>
-          <div className={publication.cover ? styles.coverHeroGrid : styles.articleHeroGrid}>
-            <div className={styles.articleHeroMain}>
-              <p className={styles.eyebrowLight}>{getPublicationTypeLabel(publication.type)}</p>
-              <h1>{publication.title}</h1>
-              {publication.summary && <p className={styles.articleStandfirst}>{publication.summary}</p>}
-              {publication.cover && credits}
-            </div>
-            {publication.cover
-              ? <ExpandableCover cover={publication.cover} type={publication.type} />
-              : credits}
-          </div>
-        </div>
-      </header>
+      <ReportHeader publication={publication} />
 
       {publication.placeholderContent ? (
         <div className={styles.demoNotice} role="note">
@@ -124,51 +76,38 @@ export async function ArticlePublicationPage({
         </div>
       ) : null}
 
-      <div className={styles.articleLayout}>
-        <aside className={styles.articleRail} aria-label="Report navigation">
-          {headings.length ? <ReportContents items={headings} /> : null}
-          {structuredItems.length || publication.advisors?.length ? (
-            <dl className={styles.dealFacts}>
-              {structuredItems.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-              {publication.advisors?.length ? (
-                <div>
-                  <dt>Advisors</dt>
-                  <dd>
-                    <ul className={styles.dealAdvisors}>
-                      {publication.advisors.map((advisor) => (
-                        <li key={advisor}>
-                          <Link href={`/reports?advisor=${encodeURIComponent(advisor)}`}>{advisor}</Link>
-                        </li>
+      <Reader key={publication.id} items={headings} facts={
+        facts.length || publication.advisors?.length || publication.pdfUrl ? (
+          <aside className={reader.facts} aria-label="Report details">
+            <details open>
+              <summary>{publication.type === "markets" ? "Issue details" : "Deal at a glance"}</summary>
+              <dl>
+                {facts.map(([label, value]) => (
+                  <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                ))}
+                {publication.advisors?.length ? (
+                  <div>
+                    <dt>Advisors</dt>
+                    <dd>
+                      {publication.advisors.map(advisor => (
+                        <Link key={advisor} href={`/reports?advisor=${encodeURIComponent(advisor)}`}>{advisor}</Link>
                       ))}
-                    </ul>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
-          {publication.pdfUrl && <div className={styles.sourceCard}>
-            <span aria-hidden="true">PDF</span>
-            <p>Prefer the original?</p>
-            <a
-              data-analytics-event="report_pdf_view"
-              data-analytics-value={publication.type}
-              href={publication.pdfUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Open source report <span aria-hidden="true">↗</span>
-            </a>
-          </div>}
-        </aside>
-        <article className={styles.articleColumn}>
-          <ArticleBody blocks={publication.body} privatePreview={privatePreview} />
-        </article>
-      </div>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+              {publication.pdfUrl && (
+                <a data-analytics-event="report_pdf_view" data-analytics-value={publication.type}
+                  href={publication.pdfUrl} rel="noreferrer" target="_blank">
+                  Open source report <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </details>
+          </aside>
+        ) : null
+      }>
+        <ArticleBody blocks={publication.body} privatePreview={privatePreview} />
+      </Reader>
 
       <nav className={styles.adjacentNavigation} aria-label="Adjacent reports">
         <div className={styles.pageContainer}>

@@ -125,6 +125,9 @@
   min-height: 0;
   overflow: hidden;
 }
+.site-main .team-group__header { display: block; margin-bottom: 1.6rem; }
+.site-main .team-grid { padding-left: 0; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.site-main :is(.team-card, .team-group__header) { animation: none; }
 .site-main .team-card { background: var(--public-paper); }
 .site-main .team-card__content { padding: 1.35rem; }
 .site-main .team-card__role { font-size: .85rem; font-weight: 510; letter-spacing: normal; text-transform: none; }

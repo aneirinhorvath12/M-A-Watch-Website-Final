@@ -122,7 +122,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         <div className={styles.panelBody}>
           {cover ? (
             <div className={styles.previewBox}>
-              <ReportCover cover={cover} type={publication.type} placement="admin" privatePreview />
+              <ReportCover cover={cover} type={publication.type} placement="admin" />
               <p className={styles.hint}>{cover.alt} · {cover.width} × {cover.height}px</p>
             </div>
           ) : <p className={styles.emptyText}>No cover is set. The M&A Watch cover will appear by default.</p>}

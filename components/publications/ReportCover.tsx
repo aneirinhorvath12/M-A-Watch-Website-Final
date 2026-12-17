@@ -6,7 +6,6 @@ type Props = {
   cover?: PublicationCover;
   type: PublicationType;
   placement?: "card" | "lead" | "detail" | "admin";
-  privatePreview?: boolean;
   edition?: string;
   slug?: string;
 };
@@ -36,9 +35,9 @@ function SeriesArtwork({ type, edition, slug = "" }: Pick<Props, "type" | "editi
   );
 }
 
-export function ReportCover({ cover, type, placement = "card", privatePreview, edition, slug }: Props) {
-  // The illustrated series reserves the upper sky for the masthead. Other
-  // formats (including legacy title cards) keep their own typography.
+export function ReportCover({ cover, type, placement = "card", edition, slug }: Props) {
+  // Use the access-controlled original. The optimiser rejects nonstandard
+  // fallback widths such as 1086 even when the responsive sizes work.
   const illustrated = cover && Math.abs(cover.width / cover.height - 0.75) < 0.005;
   return (
     <span className={styles.stage} data-placement={placement} data-series={type}
@@ -46,13 +45,12 @@ export function ReportCover({ cover, type, placement = "card", privatePreview, e
       {cover ? (
         <span className={styles.paper}>
           <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
-            sizes="(max-width: 640px) 90vw, (max-width: 1050px) 44vw, 440px"
             loading={placement === "detail" || placement === "lead" ? "eager" : "lazy"}
-            unoptimized={privatePreview} />
+            unoptimized />
           {illustrated && (
             <span aria-hidden="true" className={styles.masthead}>
               <span>M&amp;A WATCH</span>
-              <span>{type}</span>
+              <span>{type === "strategic" ? "Finance" : type}</span>
             </span>
           )}
         </span>

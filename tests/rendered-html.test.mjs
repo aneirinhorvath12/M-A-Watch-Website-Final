@@ -1311,6 +1311,16 @@ test("an admin can classify a publication for Industry Watch and record its advi
     return { response, update };
   };
 
+  const webBody = JSON.stringify([
+    { id: "summary", type: "heading", level: 3, content: [{ text: "Overview" }] },
+    { id: "figure", type: "image", src: "/figures/example.png", width: 100, height: 100, alt: "" },
+  ]);
+  assert.equal((await save({ webBody })).response.status, 200);
+  const review = await save({ webBody, intent: "review" });
+  assert.equal(review.response.status, 422);
+  assert.match(await review.response.text(), /alternative text/);
+  assert.equal(review.update, undefined);
+
   const classified = await save({ industry: "technology" });
   assert.equal(classified.response.status, 200);
   assert.equal(classified.update?.bindings[17], "technology");

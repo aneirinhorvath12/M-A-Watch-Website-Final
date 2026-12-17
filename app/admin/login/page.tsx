@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -35,7 +36,7 @@ export default async function AdminLoginPage({
   return (
     <main className={`${styles.adminRoot} ${styles.loginRoot}`}>
       <section className={styles.loginCard} aria-labelledby="login-title">
-        <div className={styles.brandMark} aria-hidden="true">M&amp;A</div>
+        <Image className={styles.loginMark} src="/brand/logo-black-mark-96.png" width={36} height={39} alt="" unoptimized />
         <p className={styles.eyebrow}>Private workspace</p>
         <h1 id="login-title">Administration sign in</h1>
         <p>

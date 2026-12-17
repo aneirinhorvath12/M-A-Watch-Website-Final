@@ -18,6 +18,7 @@ export type ParseWarningCode =
   | "MISSING_DOCUMENT_TITLE"
   | "UNCERTAIN_READING_ORDER"
   | "LOW_CONFIDENCE_BLOCK"
+  | "UNSCORED_EXTRACTION"
   | "UNSUPPORTED_STRUCTURE"
   | "MISSING_IMAGE_ALT"
   | "MALFORMED_TABLE"
@@ -52,7 +53,8 @@ export interface ParsedBlock {
   sourcePage: number;
   /** Zero-based position among extracted structures on that page. */
   orderOnPage: number;
-  confidence: number;
+  /** Null when the extractor supplies no confidence score. */
+  confidence: number | null;
   block: ArticleBlock;
 }
 

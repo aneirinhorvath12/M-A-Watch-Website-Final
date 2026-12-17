@@ -67,6 +67,8 @@ export interface TableBlock {
   id: string;
   caption?: string;
   headers: string[];
+  /** First column contains a label for each body row. */
+  rowHeaders?: boolean;
   rows: string[][];
 }
 

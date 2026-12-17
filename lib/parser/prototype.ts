@@ -144,6 +144,11 @@ function validateExtraction(
       }),
     );
   }
+  if (extraction.blocks.some((item) => item.confidence === null)) {
+    warnings.push(warning(input, "UNSCORED_EXTRACTION",
+      "The extractor did not score every block. Compare the text, figures and tables with the source PDF before approval.",
+    ));
+  }
   const blockIds = new Set<string>();
   const hasTitle = extraction.blocks.some(
     ({ block }) =>
@@ -182,9 +187,8 @@ function validateExtraction(
       (pageCountIsValid && parsed.sourcePage > extraction.metadata.pageCount) ||
       !Number.isInteger(parsed.orderOnPage) ||
       parsed.orderOnPage < 0 ||
-      !Number.isFinite(parsed.confidence) ||
-      parsed.confidence < 0 ||
-      parsed.confidence > 1
+      (parsed.confidence !== null &&
+        (!Number.isFinite(parsed.confidence) || parsed.confidence < 0 || parsed.confidence > 1))
     ) {
       warnings.push(
         warning(
@@ -235,7 +239,7 @@ function validateExtraction(
       );
     }
 
-    if (parsed.confidence < 0.8) {
+    if (parsed.confidence !== null && parsed.confidence < 0.8) {
       warnings.push(
         warning(
           input,

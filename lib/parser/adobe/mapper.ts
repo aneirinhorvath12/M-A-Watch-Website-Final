@@ -13,7 +13,8 @@ import type {
 } from "@/lib/publications/types";
 
 const SUPPORTED_ADOBE_SCHEMA = "1.1.0";
-const ADOBE_BLOCK_CONFIDENCE = 0.79;
+// Extract omits block scores. The shared validator requires editorial review.
+const ADOBE_BLOCK_CONFIDENCE = null;
 const MAX_ADOBE_ELEMENTS = 100_000;
 
 type JsonRecord = Record<string, unknown>;
@@ -505,15 +506,19 @@ function mapTable(
       pages: uniquePages(cellElements),
     };
   }
-  if (
-    Array.from(cells.entries()).some(([key, cell]) =>
-      Number(key.split(":")[0]) > 0 ? cell.header : false,
-    )
-  ) {
-    return {
-      unsupported: "Row headers cannot be represented by the current article schema.",
-      pages: uniquePages(cellElements),
-    };
+  // Preserve explicit first-column row labels. A mix of header positions
+  // cannot be given a single accessible meaning, so require manual review.
+  const rowHeaders = cells.get("1:0")?.header === true;
+  for (let row = 1; row < rowCount; row += 1) {
+    for (let column = 0; column < columnCount; column += 1) {
+      const cell = cells.get(`${row}:${column}`)!;
+      if (cell.header !== (rowHeaders && column === 0) || (cell.header && !cell.text.trim())) {
+        return {
+          unsupported: "Check the original PDF and rebuild this table. Its row headers are incomplete or irregular.",
+          pages: uniquePages(cellElements),
+        };
+      }
+    }
   }
   const captionElement = descendants.find((item) => item.type === "CAPTION");
   return {
@@ -521,6 +526,7 @@ function mapTable(
       type: "table",
       id: "pending",
       caption: captionElement ? plainText(captionElement.raw) || undefined : undefined,
+      ...(rowHeaders ? { rowHeaders: true } : {}),
       headers: firstRow.map((cell) => cell?.text ?? ""),
       rows: Array.from({ length: rowCount - 1 }, (_, rowOffset) =>
         Array.from({ length: columnCount }, (_, column) =>

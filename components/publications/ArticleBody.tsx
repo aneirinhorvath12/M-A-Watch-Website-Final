@@ -103,9 +103,13 @@ export function ArticleBody({
                     <tbody>
                       {block.rows.map((row, rowIndex) => (
                         <tr key={`${block.id}-row-${rowIndex}`}>
-                          {row.map((cell, cellIndex) => (
-                            <td key={`${block.id}-cell-${rowIndex}-${cellIndex}`}>{cell}</td>
-                          ))}
+                          {row.map((cell, cellIndex) =>
+                            block.rowHeaders && cellIndex === 0 ? (
+                              <th key={cellIndex} scope="row">{cell}</th>
+                            ) : (
+                              <td key={cellIndex}>{cell}</td>
+                            ),
+                          )}
                         </tr>
                       ))}
                     </tbody>

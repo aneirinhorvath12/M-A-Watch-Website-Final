@@ -1050,7 +1050,7 @@
   vertical-align: top;
 }
 
-.articleTableFigure th {
+.articleTableFigure thead th {
   background: var(--pub-ink);
   color: #fff;
   font-size: 0.65rem;

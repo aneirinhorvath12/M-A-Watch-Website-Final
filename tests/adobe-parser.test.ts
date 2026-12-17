@@ -13,6 +13,7 @@ import {
   mapAdobeStructuredData,
 } from "../lib/parser/adobe/mapper";
 import { adobeCompletionToParserResult } from "../lib/parser/adobe/result";
+import { validateArticleBlocks } from "../lib/article-block-validation";
 import type { ParserInput } from "../lib/parser/contract";
 
 const euConfig = resolveAdobeParserConfig({
@@ -80,6 +81,7 @@ test("Adobe submission uploads and submits without synchronously polling", async
 
   assert.equal(result.kind, "pending");
   assert.equal(result.retryAfterMs, 7_000);
+  assert.ok(requests.every(({ init }) => init?.redirect === "manual"));
   assert.equal(result.state.notBefore, "2026-08-04T12:00:07.000Z");
   assert.deepEqual(
     requests.map((request) => [request.init?.method, request.url]),
@@ -332,8 +334,36 @@ test("Adobe mapper preserves source text, tables, links and explicit review gate
   );
   assert.equal(result.status, "draft");
   assert.match(result.parserVersion, /^adobe-pdf-extract/);
-  assert.ok(result.warnings.some((warning) => warning.code === "LOW_CONFIDENCE_BLOCK"));
+  const reviews = result.warnings.filter((warning) => warning.code === "UNSCORED_EXTRACTION");
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].requiresEditorialReview, true);
+  assert.ok(!result.warnings.some((warning) => warning.message.includes("79%")));
   assert.ok(result.warnings.some((warning) => warning.code === "UNSUPPORTED_STRUCTURE"));
+});
+
+test("Adobe preserves explicit first-column headers and rejects irregular labels", () => {
+  const data = structuredData();
+  const source = (data.elements as Record<string, unknown>[]).find(
+    (element) => String(element.Path).endsWith("/Table"),
+  );
+  assert.ok(source);
+  source.attributes = { NumRow: 3, NumCol: 2 };
+  const kids = [
+    tableCell("TH", 0, 0, "Metric"), tableCell("TH[2]", 0, 1, "Current year"),
+    tableCell("TH", 1, 0, "Revenue"), tableCell("TD", 1, 1, "£36 million"),
+    tableCell("TH", 2, 0, "Operating margin"), tableCell("TD", 2, 1, "13.9%"),
+  ];
+  source.Kids = kids;
+  const table = mapAdobeStructuredData(data).blocks.find(b => b.block.type === "table")?.block;
+  assert.ok(table?.type === "table" && table.rowHeaders);
+  assert.deepEqual(table.rows, [["Revenue", "£36 million"], ["Operating margin", "13.9%"]]);
+  assert.ok(validateArticleBlocks([table]));
+  assert.equal(validateArticleBlocks([{ ...table, rowHeaders: "true" }]), false);
+  assert.equal(validateArticleBlocks([{ ...table, rows: [["", "13.9%"]] }]), false);
+  kids[4] = tableCell("TD", 2, 0, "Operating margin");
+  const mixed = mapAdobeStructuredData(data);
+  assert.ok(mixed.unsupported.some(u => u.description.includes("irregular")));
+  assert.ok(!mixed.blocks.some(b => b.block.type === "table"));
 });
 
 test("Adobe mapper fails closed on unapproved schema and merged table cells", () => {

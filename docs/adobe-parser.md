@@ -104,15 +104,14 @@ durable orchestration layer is the stronger future mitigation.
 The mapper supports source-backed headings, paragraphs, styled inline text,
 safe links, lists, explicit rectangular tables and reference sections. Adobe
 does not provide block confidence in its public Extract schema, so mapped
-blocks use `0.79`; the shared parser deliberately turns that into visible
-low-confidence editorial warnings.
+blocks carry a null score. One document-level warning requires source review
+without presenting an invented confidence percentage.
 
 The mapper rejects an unapproved Adobe schema, invalid page sequence, elements
 outside the page range, oversized response, duplicate table coordinates,
-incomplete grids and tables without an explicit accessible header row. Merged
-cells and row headers cannot be represented by the current `ArticleBlock`
-table shape, so they become editorial unsupported-structure warnings rather
-than guessed data.
+incomplete grids and tables without an explicit accessible header row. A complete
+first column of explicit row headers is editable and renders with row scope.
+Merged cells and irregular header placement trigger editorial warnings.
 
 Figure renditions are requested explicitly. The adapter accepts only bounded
 PNG entries under the archive's `figures/` directory, validates their signature

@@ -781,6 +781,8 @@
 }
 
 .articleRail {
+  overflow-anchor: none;
+  overscroll-behavior: contain;
   align-self: start;
   display: grid;
   gap: 2rem;

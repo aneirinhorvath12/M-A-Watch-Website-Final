@@ -59,7 +59,7 @@ export default async function PublicationsAdminPage({
       <PageHeader
         eyebrow="Publishing"
         title="Publications"
-        description="Search every draft, review source warnings and control what becomes public. Only the Published status is visible on the public website."
+        description="Upload a PDF or open a report to edit and publish it."
         actions={<Link className={styles.button} href="/admin/publications/new">New publication</Link>}
       />
       <form className={styles.filters} method="get" aria-label="Filter publications">
@@ -97,9 +97,9 @@ export default async function PublicationsAdminPage({
                     item.parse_warnings,
                   ).length;
                   const attention = item.parse_error
-                    ? "Parse failed"
+                    ? "Check PDF"
                     : warningCount
-                      ? `${warningCount} warning${warningCount === 1 ? "" : "s"} to review`
+                      ? "Check draft"
                       : ["uploaded", "parsing"].includes(item.status) && item.scan_status
                         ? `Security scan ${item.scan_status}`
                         : null;
@@ -107,11 +107,11 @@ export default async function PublicationsAdminPage({
                     <tr key={item.id}>
                       <td><Link className={styles.primaryCell} href={`/admin/publications/${item.id}`}>{item.title}</Link></td>
                       <td>{titleCaseStatus(item.type)}</td>
-                      <td><StatusBadge value={titleCaseStatus(item.status)} /></td>
+                      <td><StatusBadge value={item.status==="parsing"?"Preparing article":item.status==="uploaded"?"Checking PDF":titleCaseStatus(item.status)} /></td>
                       <td>{formatAdminDate(item.publication_date)}</td>
                       <td>{formatAdminDate(item.updated_at, true)}</td>
                       <td>{attention ? <StatusBadge value={titleCaseStatus(attention)} /> : "—"}</td>
-                      <td><Link className={styles.buttonQuiet} href={`/admin/publications/${item.id}`}>Manage</Link></td>
+                      <td><Link className={styles.buttonQuiet} href={`/admin/publications/${item.id}`}>{item.status === "draft" ? "Edit" : "Open"}</Link></td>
                     </tr>
                   );
                 })}

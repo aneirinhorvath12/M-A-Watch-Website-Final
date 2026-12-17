@@ -39,7 +39,7 @@ function parseBody(value: unknown): { value?: string; blocks?: ArticleBlock[]; e
   try {
     const body: unknown = JSON.parse(value);
     if (!Array.isArray(body)) return { error: "Article blocks must be a JSON array." };
-    if (!validateArticleBlocks(body)) return { error: "One or more article blocks is incomplete, unsafe or uses an unsupported structure." };
+    if (!validateArticleBlocks(body)) return { error: "Check your links, images and tables before saving." };
     const serialised = JSON.stringify(body);
     if (utf8ByteLength(serialised) > MAX_ARTICLE_BODY_BYTES) {
       return { error: "The article body is too large for safe publication storage." };
@@ -120,6 +120,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const payload = await readJsonObject(request);
   if (!payload) return apiError("The publication update could not be read.", 400);
   const intent = stringValue(payload.intent, 30) || "save";
+  if (payload.webBody !== undefined && payload.expectedUpdatedAt === undefined) {
+    return apiError("The editor has been updated. Copy any unsaved text, then reload to open the new editor.", 409);
+  }
+  if (payload.expectedUpdatedAt !== undefined && Number(payload.expectedUpdatedAt) !== existing.updated_at) {
+    return apiError("Someone changed this report in another tab. Copy your edits before reloading the latest version.", 409);
+  }
 
   let title = existing.title;
   let slug = existing.slug;
@@ -143,7 +149,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   if (payload.slug !== undefined) {
     slug = normaliseSlug(payload.slug);
-    if (!slug) return apiError("Enter a valid URL slug.", 422);
+    if (!slug) return apiError("Use letters or numbers in the URL ending.", 422);
   }
   if (payload.summary !== undefined) summary = stringValue(payload.summary, 1_200);
   if (payload.publicationDate !== undefined) {
@@ -252,7 +258,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       safeJson<unknown[]>(webBody, []).length === 0
     ) {
       return apiError(
-        "Add and save at least one article block before marking parser warnings reviewed.",
+        "Write some text in your article before finishing your checks.",
         422,
       );
     }
@@ -262,11 +268,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   } else if (intent === "review") {
     if (bodyMissingAlt) return apiError("Every report image needs alternative text before review.", 422);
     if (existing.type !== "markets" && safeJson<unknown[]>(webBody, []).length === 0) {
-      return apiError("Add at least one approved article block before sending this publication to review.", 422);
+      return apiError("Write some text in your article first.", 422);
     }
     if (actionablePublicationWarnings(parseWarnings).length) {
       return apiError(
-        "Review and acknowledge every parser warning before sending this publication to Review.",
+        "Check the items listed under Review & publish first.",
         409,
       );
     }
@@ -278,7 +284,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       existing.status !== "scheduled"
     ) {
       return apiError(
-        "Strategic and Legal reports must be moved to Review before they can be published or scheduled.",
+        "Choose Review & publish and finish your checks first.",
         409,
       );
     }
@@ -288,7 +294,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (bodyMissingAlt) return apiError("Every report image needs alternative text before publication.", 422);
     if (actionablePublicationWarnings(parseWarnings).length) {
       return apiError(
-        "Review and acknowledge every parser warning before publishing or scheduling.",
+        "Return to the article and finish the checks under Review & publish.",
         409,
       );
     }
@@ -297,7 +303,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (intent === "schedule") {
       const time = londonLocalToUtc(payload.scheduledAt);
-      if (!time || time <= now) return apiError("Choose a future Europe/London date and time.", 422);
+      if (!time || time <= now) return apiError("Choose a future date and time in London.", 422);
       status = "scheduled";
       scheduledAt = time;
       publishedAt = null;
@@ -324,6 +330,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   } else if (intent !== "save") {
     return apiError("Unsupported publication action.", 400);
   }
+
+  if (intent === "save" && bodyChanged && existing.status === "review") status = "draft";
 
   const createsRecoveryRevision =
     intent === "manual_draft" || intent === "acknowledge_warnings";
@@ -419,13 +427,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     intent === "save"
       ? "Publication saved."
       : intent === "manual_draft"
-        ? "Manual draft created. Edit the article and review any retained parser warnings."
+        ? "Your draft is ready to edit."
         : intent === "acknowledge_warnings"
           ? `${acknowledgedWarningCount} parser warning${acknowledgedWarningCount === 1 ? "" : "s"} marked reviewed.`
           : intent === "restore"
             ? "Publication restored to draft."
             : `Publication moved to ${status.replace(/_/g, " ")}.`;
-  return Response.json({ ok: true, message });
+  return Response.json({ ok: true, message, updatedAt: now, status });
 }
 
 async function deleteUnreferencedManagedImages(keys: readonly string[]): Promise<void> {

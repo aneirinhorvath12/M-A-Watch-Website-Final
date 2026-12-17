@@ -1,83 +1,39 @@
 "use client";
+import { useEffect } from "react";
+import { Check, LoaderCircle, FileText } from "lucide-react";
+import styles from "./report-studio.module.css";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import styles from "./admin.module.css";
-
-const ACTIVE_STATUSES = new Set(["uploaded", "parsing"]);
-
-export function PublicationJobStatus({
-  publicationId,
-  initialStatus,
-}: {
-  publicationId: string;
-  initialStatus: string;
+export function PublicationJobStatus({publicationId, initialStatus, markets}: {
+  publicationId:string; initialStatus:string; markets:boolean;
 }) {
-  const router = useRouter();
-  const [announcement, setAnnouncement] = useState(
-    initialStatus === "uploaded"
-      ? "The source is queued for security scanning. You can leave this page."
-      : initialStatus === "parsing"
-        ? "PDF extraction is running. You can leave this page."
-        : "",
-  );
-
-  useEffect(() => {
-    if (!ACTIVE_STATUSES.has(initialStatus)) return;
-    let stopped = false;
-    const controller = new AbortController();
-
-    async function checkStatus() {
-      if (stopped) return;
+  useEffect(()=>{
+    const controller=new AbortController();
+    let active=false;
+    async function check(){
+      if(active || document.hidden)return;
+      active=true;
       try {
-        const response = await fetch(
-          `/api/admin/publications/${encodeURIComponent(publicationId)}`,
-          {
-            cache: "no-store",
-            credentials: "same-origin",
-            headers: { accept: "application/json" },
-            signal: controller.signal,
-          },
-        );
-        if (!response.ok || stopped) return;
-        const result = (await response.json()) as {
-          publication?: { status?: string };
-        };
-        const status = result.publication?.status;
-        if (!status || status === initialStatus) return;
-        stopped = true;
-        setAnnouncement(
-          status === "parse_failed"
-            ? "PDF processing finished with an error. The page has been updated with recovery options."
-            : status === "draft"
-              ? "PDF processing is complete. The editable draft is ready."
-              : `Publication processing moved to ${status.replaceAll("_", " ")}.`,
-        );
-        router.refresh();
-      } catch {
-        // A later poll or manual refresh can recover; status polling must not
-        // interfere with the editor itself.
-      }
+        const response=await fetch("/api/admin/publications/"+encodeURIComponent(publicationId),{
+          cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"},
+        });
+        if(!response.ok)return;
+        const { publication }=await response.json() as {publication?:{status:string}};
+        if(publication?.status && publication.status!==initialStatus && !controller.signal.aborted) window.location.reload();
+      } catch { /* The next check retries when connectivity returns. */ }
+      finally { active=false; }
     }
-
-    void checkStatus();
-    const interval = window.setInterval(() => void checkStatus(), 5_000);
-    return () => {
-      stopped = true;
-      window.clearInterval(interval);
-      controller.abort();
-    };
-  }, [initialStatus, publicationId, router]);
-
-  if (!announcement) return null;
-  return (
-    <p
-      aria-atomic="true"
-      aria-live="polite"
-      className={styles.notice}
-      role="status"
-    >
-      {announcement}
-    </p>
-  );
+    const timer=window.setInterval(check,15000);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",check);};
+  },[initialStatus,publicationId]);
+  const scan=initialStatus==="uploaded";
+  const steps=markets?["PDF uploaded","Security check","Ready to publish"]:["PDF uploaded","Security check","Create article","Ready to edit"];
+  const current=scan?1:2;
+  return <section className={styles.processing} role="status">
+    <FileText size={34} />
+    <h2>{scan?"Checking your PDF":"Creating your article"}</h2>
+    <p>{markets?"Your newsletter will be ready once the file passes its check.":"The editable article will open here automatically. Allow about 15 minutes."} You can close this page and return from Publications.</p>
+    <ol>{steps.map((step,i)=><li key={step} aria-current={i===current?"step":undefined}>
+      {i<current?<Check size={18}/>:i===current?<LoaderCircle className={styles.spin} size={18}/>:<span>{i+1}</span>}{step}</li>)}</ol>
+  </section>;
 }

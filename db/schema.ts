@@ -281,7 +281,7 @@ export const backgroundJobs = sqliteTable(
   {
     id: text("id").primaryKey(),
     type: text("type").notNull(),
-    status: text("status", { enum: ["queued", "running", "succeeded", "failed"] })
+    status: text("status", { enum: ["queued", "held", "running", "succeeded", "failed"] })
       .notNull()
       .default("queued"),
     payload: text("payload").notNull().default("{}"),

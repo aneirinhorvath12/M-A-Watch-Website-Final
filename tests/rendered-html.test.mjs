@@ -101,7 +101,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   assert.doesNotMatch(trainingHtml, /join (?:his|the banker(?:&#x27;|&apos;|')s) firm/);
   assert.match(trainingHtml, /<h3>Accounting<\/h3>/);
   assert.doesNotMatch(trainingHtml, /Live case study|The deal process|Apply to join M&amp;A Watch/i);
-  assert.match(trainingHtml, /<a[^>]*class="primary-nav__link"[^>]*aria-current="page"[^>]*>Training<\/a>/);
+  assert.match(trainingHtml, /<a[^>]*href="\/training"[^>]*aria-current="page"[^>]*>Training<\/a>/);
 
   const advised = await (await render("/reports?advisor=Sample%20Advisory%20Group")).text();
   assert.match(advised, /<option value="Sample Advisory Group" selected="">/);

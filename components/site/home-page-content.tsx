@@ -1,4 +1,7 @@
-import { BrandWave, DealTicker, HowWeWork } from "@/components/site/brand-elements";
+import { ResearchHome } from "./research-home";
+import { frontPage } from "@/lib/publications/front-page";
+import styles from "./research.module.css";
+import { DEAL_TICKER_LIMIT, BrandWave, DealTicker, HowWeWork } from "@/components/site/brand-elements";
 import Link from "next/link";
 import { ReportCover } from "@/components/publications/ReportCover";
 import {
@@ -27,21 +30,20 @@ function withContentKeys(values: readonly string[], prefix: string) {
 }
 
 export function HomePageContent({
-  featured,
-  tickerPublications = featured,
+  published,
   heroContent,
   overviewContent,
   editorialContent,
   applicationSettings,
 }: {
-  featured: Publication[];
-  /** Newest publications for the hero ticker. */
-  tickerPublications?: Publication[];
+  published: Publication[];
   heroContent: BasicPageContent;
   overviewContent: BasicPageContent;
   editorialContent: HomepageEditorialContent;
   applicationSettings: PublicApplicationSettings;
 }) {
+  const featured = [...published.filter(p => p.featured), ...published.filter(p => !p.featured)].slice(0, 3);
+  const tickerPublications = published.slice(0, DEAL_TICKER_LIMIT);
   const leadPublication = featured[0];
   const leadParties = leadPublication?.type !== "markets" &&
     leadPublication?.structured.acquirer &&
@@ -58,6 +60,25 @@ export function HomePageContent({
     impact,
     application,
   } = editorialContent;
+
+  if (published.some(report => report.cover)) {
+    return (
+      <main className={styles.home}>
+        <ResearchHome stories={frontPage(published)} />
+        <section className={styles.about}>
+          <div>
+            <p className={styles.kicker}>{hero.eyebrow}</p>
+            <h2>{heroContent.title}</h2>
+          </div>
+          <div>
+            <p>{heroContent.body}</p>
+            <Link href={overviewContent.ctaHref}>{overviewContent.ctaLabel}</Link>
+            <Link href={application.ctaHref}>{applicationSettings.open ? application.openCtaLabel : application.closedCtaLabel}</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="home-page">

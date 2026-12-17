@@ -1,0 +1,92 @@
+"use client";
+
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState } from "react";
+import type { Story } from "@/lib/publications/front-page";
+import { Art, ResearchLink } from "./research-dialog";
+import styles from "./research.module.css";
+
+export function ResearchHome({ stories }: { stories: Story[] }) {
+  const leads = stories.filter(s => s.cover).slice(0, 5);
+  const [index, setIndex] = useState(0);
+  const [sector, setSector] = useState("");
+  const [limit, setLimit] = useState(4);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const active = leads[index] ?? leads[0];
+  const sectors = [...new Set(stories.map(s => s.sector))].sort();
+  const cards = stories.filter(s => sector ? s.sector === sector : s.href !== active.href);
+  const step = (delta: number) => setIndex(i => (i + delta + leads.length) % leads.length);
+  return (
+    <>
+      <section className={styles.hero} aria-label="Featured research" aria-roledescription="carousel"
+        onKeyDown={event => {
+          if (event.target instanceof Element && event.target.closest("dialog")) return;
+          if (event.key === "ArrowRight") step(1);
+          if (event.key === "ArrowLeft") step(-1);
+        }}
+        onTouchStart={event => {
+          const touch = event.touches[0];
+          start.current = event.touches.length === 1 && !(event.target as Element).closest("dialog")
+            ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={event => {
+          if (!start.current) return;
+          const dx = event.changedTouches[0].clientX - start.current.x;
+          const dy = event.changedTouches[0].clientY - start.current.y;
+          if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+          start.current = null;
+        }}>
+        <div key={active.href} className={styles.backdrop}
+          style={{ backgroundImage: `linear-gradient(105deg, ${active.colours[0]} 5%, ${active.colours[1]} 65%)` }}>
+          <div className={styles.art}><Art story={active} eager /></div>
+        </div>
+        <div className={styles.lead}>
+          <div aria-live="polite" aria-atomic="true" className={styles.copy}>
+            <div key={active.href} className={styles.enter}>
+              <p className={styles.kicker}>{active.tag}</p>
+              <h1 data-long={active.title.length > 54}>{active.title}</h1>
+              {active.deck && <p className={styles.deck}>{active.deck}</p>}
+              <ResearchLink story={active} className={styles.read}>Read analysis</ResearchLink>
+            </div>
+          </div>
+          {leads.length > 1 && <div className={styles.controls}>
+            <button aria-label="Previous feature" onClick={() => step(-1)}><ChevronLeft size={18} /></button>
+            <button aria-label="Next feature" onClick={() => step(1)}><ChevronRight size={18} /></button>
+            <div role="group" aria-label="Choose a feature">
+              {leads.map((s, i) => <button key={s.href} aria-label={`Show ${s.title}`}
+                aria-current={s === active} onClick={() => setIndex(i)} />)}
+            </div>
+          </div>}
+        </div>
+      </section>
+      {stories.length > 1 && <section className={styles.more} aria-label="More research" id="research">
+        <div className={styles.row}>
+          <h2>{sector ? "Research" : "More research"}</h2>
+          <label>
+            <select aria-label="Filter by sector" value={sector} onChange={event => {
+              setSector(event.target.value);
+              setLimit(4);
+            }}>
+              <option value="">All sectors</option>
+              {sectors.map(name => <option key={name}>{name}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </label>
+        </div>
+        <div className={styles.cards}>
+          {cards.slice(0,limit).map(story => (
+            <ResearchLink key={story.href} story={story} className={styles.tile}>
+              <div><Art story={story} /></div>
+              <span>{story.sector}</span>
+              <h3>{story.title}</h3>
+            </ResearchLink>
+          ))}
+        </div>
+        <div className={styles.browse}>
+          {cards.length > limit && <button onClick={() => setLimit(n => n + 8)}>Show more</button>}
+          <a href="/reports">All reports</a>
+        </div>
+      </section>}
+    </>
+  );
+}

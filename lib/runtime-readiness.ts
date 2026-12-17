@@ -21,6 +21,7 @@ export type ProductionReadinessEnv = MaintenanceMonitoringEnv & ParserProviderEn
   EMAIL_WEBHOOK_TOKEN?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  EMAIL_REPLY_TO?: string;
   MALWARE_SCAN_WEBHOOK_URL?: string;
   MALWARE_SCAN_WEBHOOK_TOKEN?: string;
   CLOUDMERSIVE_API_KEY?: string;

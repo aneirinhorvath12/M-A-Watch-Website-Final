@@ -5,6 +5,7 @@ export type EmailProviderSecrets = {
   EMAIL_WEBHOOK_TOKEN?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  EMAIL_REPLY_TO?: string;
 };
 
 export type EmailProviderConfig =
@@ -18,6 +19,7 @@ export type EmailProviderConfig =
       endpoint: "https://api.resend.com/emails";
       token: string;
       from: string;
+      replyTo?: string;
     };
 
 export type RenderedEmailPayload = {
@@ -49,12 +51,16 @@ export function resolveEmailProvider(
   const apiKey = secrets.RESEND_API_KEY?.trim();
   const from = secrets.EMAIL_FROM?.trim();
   if (!apiKey || !from) return null;
+  // Only the server configuration may choose the reply mailbox.
+  const replyTo = secrets.EMAIL_REPLY_TO?.trim();
+  if (replyTo && (replyTo.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(replyTo))) return null;
 
   return {
     kind: "resend",
     endpoint: "https://api.resend.com/emails",
     token: apiKey,
     from,
+    ...(replyTo ? { replyTo } : {}),
   };
 }
 
@@ -63,6 +69,7 @@ export function emailProviderRequestBody(
   payload: RenderedEmailPayload,
 ): RenderedEmailPayload | {
   from: string;
+  reply_to?: string;
   to: string[];
   subject: string;
   text: string;
@@ -70,6 +77,7 @@ export function emailProviderRequestBody(
   if (provider.kind === "webhook") return payload;
   return {
     from: provider.from,
+    ...(provider.replyTo ? { reply_to: provider.replyTo } : {}),
     to: payload.to,
     subject: payload.subject,
     text: payload.text,

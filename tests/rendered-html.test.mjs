@@ -1630,6 +1630,27 @@ test("direct admin APIs deny anonymous, non-member, under-privileged and cross-o
   );
 });
 
+test("the users page distinguishes email setup and maintenance freshness without exposing credentials", async () => {
+  const actor = adminRow({ role: "super_user" });
+  const resend = { RESEND_API_KEY: "dummy-private-api-key", EMAIL_FROM: "admin@example.org" };
+  for (const [runtime, maintenanceLastCompletedAt, notice] of [
+    [{}, null, /Connect an email provider/],
+    [resend, null, /Resend credentials detected\. No maintenance run/],
+    [resend, Date.now(), /Resend credentials detected\. Maintenance ran/],
+  ]) {
+    const response = await fetchSecurityRoute("/admin/users", {
+      d1: securityD1({ admins: [actor], maintenanceLastCompletedAt }),
+      identity: actor,
+      headers: { accept: "text/html" },
+      runtime,
+    });
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, notice);
+    assert.doesNotMatch(html, /dummy-private-api-key/);
+  }
+});
+
 test("direct Super User page navigation redirects anonymous and regular administrators", async () => {
   const anonymousD1 = securityD1();
   const anonymous = await fetchSecurityRoute("/admin/users", {

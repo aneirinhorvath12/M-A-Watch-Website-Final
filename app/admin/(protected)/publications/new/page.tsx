@@ -56,7 +56,7 @@ export default async function NewPublicationPage() {
                 <input className={styles.input} id="authors" name="authors" placeholder="Separate names with commas" />
               </div>
               <div className={styles.fieldThird}>
-                <label className={styles.label} htmlFor="chapter">Chapter or team</label>
+                <label className={styles.label} htmlFor="chapter">Team</label>
                 <input className={styles.input} id="chapter" name="chapter" maxLength={180} />
               </div>
               <div className={styles.fieldThird}>

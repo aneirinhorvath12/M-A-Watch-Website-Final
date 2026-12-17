@@ -9,11 +9,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mawatch.org"),
   title: {
-    default: "M&A Watch | Student-led deal intelligence",
+    default: "M&A Watch | Student-led M&A research",
     template: "%s | M&A Watch",
   },
   description:
-    "Student-led analysis of landmark transactions across finance, law and global markets.",
+    "Student-led research on mergers and acquisitions, covering finance, law and global markets.",
   applicationName: "M&A Watch",
   keywords: [
     "mergers and acquisitions",
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "M&A Watch",
-    title: "M&A Watch | Student-led deal intelligence",
+    title: "M&A Watch | Student-led M&A research",
     description:
-      "Student-led analysis of landmark transactions across finance, law and global markets.",
+      "Student-led research on mergers and acquisitions, covering finance, law and global markets.",
     images: [
       {
         url: "/og.png",
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "M&A Watch | Student-led deal intelligence",
+    title: "M&A Watch | Student-led M&A research",
     description:
-      "Student-led analysis of landmark transactions across finance, law and global markets.",
+      "Student-led research on mergers and acquisitions, covering finance, law and global markets.",
     images: ["/og.png"],
   },
   icons: {

@@ -219,8 +219,8 @@ function HomepageEditor({
               <div className={styles.fieldWide}><InputField label="Empty desk message" value={value.hero.emptyMessage} maxLength={240} onChange={(emptyMessage) => setHero({ ...value.hero, emptyMessage })} /></div>
               <div className={styles.fieldQuarter}><InputField label="Lens fact label" value={value.hero.lensLabel} maxLength={40} onChange={(lensLabel) => setHero({ ...value.hero, lensLabel })} /></div>
               <div className={styles.fieldQuarter}><InputField label="Published fact label" value={value.hero.publishedLabel} maxLength={40} onChange={(publishedLabel) => setHero({ ...value.hero, publishedLabel })} /></div>
-              <div className={styles.fieldQuarter}><InputField label="Chapter fact label" value={value.hero.chapterLabel} maxLength={40} onChange={(chapterLabel) => setHero({ ...value.hero, chapterLabel })} /></div>
-              <div className={styles.fieldQuarter}><InputField label="Default chapter value" value={value.hero.defaultChapter} maxLength={80} onChange={(defaultChapter) => setHero({ ...value.hero, defaultChapter })} /></div>
+              <div className={styles.fieldQuarter}><InputField label="Team fact label" value={value.hero.chapterLabel} maxLength={40} onChange={(chapterLabel) => setHero({ ...value.hero, chapterLabel })} /></div>
+              <div className={styles.fieldQuarter}><InputField label="Default team value" value={value.hero.defaultChapter} maxLength={80} onChange={(defaultChapter) => setHero({ ...value.hero, defaultChapter })} /></div>
             </div>
           </Card>
         </div>

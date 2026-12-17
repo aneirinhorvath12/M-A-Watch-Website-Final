@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Reports | M&A Watch",
     description:
-      "Independent student analysis of transactions, deal law and global markets.",
+      "Strategic, legal and markets reports written by M&A Watch's student analysts.",
     type: "website",
     url: "/reports",
   },
@@ -37,13 +37,13 @@ export default async function ReportsPage({
   return (
     <PublicationCollectionPage
       basePath="/reports"
-      eyebrow="Research library"
+      eyebrow="Reports"
       filters={filters}
-      introduction="Independent, student-led perspectives on transactions, the legal questions around them and the market forces behind capital allocation."
+      introduction="Every strategic, legal and markets report we have published. Use the filters to narrow the list."
       query={query}
       result={result}
       showTypeFilter
-      title="Ideas for the deals shaping tomorrow."
+      title="All reports"
     />
   );
 }

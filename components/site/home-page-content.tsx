@@ -1,4 +1,4 @@
-import { BrandValues, BrandWave, DealTicker } from "@/components/site/brand-elements";
+import { BrandWave, DealTicker, HowWeWork } from "@/components/site/brand-elements";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -162,7 +162,7 @@ export function HomePageContent({
         </div>
       </section>
 
-      <BrandValues />
+      <HowWeWork />
 
       <section className="featured-work section-pad" aria-labelledby="featured-title">
         <div className="site-shell">

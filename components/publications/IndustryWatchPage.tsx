@@ -38,11 +38,11 @@ export function IndustryWatchPage({
           <div className={styles.collectionHeroGrid}>
             <div>
               <p className={styles.eyebrow}>Industry Watch</p>
-              <h1>Every deal, read by industry.</h1>
+              <h1>Reports grouped by industry</h1>
             </div>
             <p className={styles.collectionIntro}>
-              Strategic, legal and markets research in one place, grouped by the industries it shapes, so you can
-              follow a sector the way a coverage team does.
+              All of our strategic, legal and markets reports, sorted by industry, so you can follow one sector at a
+              time.
             </p>
           </div>
           <PublicationCollectionTabs active="industry" />

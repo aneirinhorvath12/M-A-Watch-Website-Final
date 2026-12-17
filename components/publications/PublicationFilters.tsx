@@ -77,7 +77,7 @@ export function PublicationFilters({
       ) : null}
       {showAttribution && filters.attributions.length ? (
         <label className={styles.selectField}>
-          <span>Author or chapter</span>
+          <span>Author or team</span>
           <select defaultValue={query.by ?? ""} name="by">
             <option value="">All contributors</option>
             {filters.attributions.map((attribution) => (

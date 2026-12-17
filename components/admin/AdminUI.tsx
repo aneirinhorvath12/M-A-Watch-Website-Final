@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { INDUSTRIES } from "@/lib/publications/industries";
 import styles from "./admin.module.css";
 
@@ -62,14 +63,30 @@ export function Panel({
   );
 }
 
-export function StatCard({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return (
-    <div className={styles.statCard}>
+export function StatCard({
+  label,
+  value,
+  note,
+  href,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+  /** Makes the whole card a link to the matching list. */
+  href?: string;
+  /** Highlights the figure when it represents work that needs action. */
+  tone?: "attention";
+}) {
+  const className = `${styles.statCard} ${tone === "attention" ? styles.statCardAttention : ""} ${href ? styles.statCardLink : ""}`;
+  const body = (
+    <>
       <div className={styles.statLabel}>{label}</div>
       <div className={styles.statValue}>{value}</div>
       {note ? <div className={styles.statNote}>{note}</div> : null}
-    </div>
+    </>
   );
+  return href ? <Link className={className} href={href}>{body}</Link> : <div className={className}>{body}</div>;
 }
 
 export { styles as adminStyles };

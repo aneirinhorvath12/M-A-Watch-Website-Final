@@ -91,10 +91,10 @@ export default async function AdminDashboardPage({
         <div className={styles.noticeError} role="alert">Your account does not have permission to manage administrative users.</div>
       ) : null}
       <section className={styles.stats} aria-label="Current workload">
-        <StatCard label="Awaiting review" value={review?.count ?? 0} note="Publication drafts" />
-        <StatCard label="Needs attention" value={attention?.count ?? 0} note="Parser failures or warnings" />
-        <StatCard label="New applicants" value={newApplicants?.count ?? 0} note="Not yet reviewed" />
-        <StatCard label="Scheduled" value={scheduled?.count ?? 0} note="Upcoming publications" />
+        <StatCard label="Awaiting review" value={review?.count ?? 0} note="Publication drafts" href="/admin/publications?status=review" />
+        <StatCard label="Needs attention" value={attention?.count ?? 0} note="Parser failures or warnings" href="/admin/publications" tone={attention?.count ? "attention" : undefined} />
+        <StatCard label="New applicants" value={newApplicants?.count ?? 0} note="Not yet reviewed" href="/admin/applicants?status=new" />
+        <StatCard label="Scheduled" value={scheduled?.count ?? 0} note="Upcoming publications" href="/admin/publications?status=scheduled" />
       </section>
 
       <div className={styles.gridTwo}>
@@ -122,7 +122,7 @@ export default async function AdminDashboardPage({
           <Panel title="Applications" meta={<StatusBadge value={applicationsOpen ? "Open" : applicationSettings?.open ? "Blocked" : "Closed"} />}>
             <div className={styles.panelBody}>
               {statusCounts.results.length ? (
-                <dl className={styles.detailList}>
+                <dl className={`${styles.detailList} ${styles.tallyList}`}>
                   {statusCounts.results.map((item) => (
                     <div className={styles.detailItem} key={item.status}>
                       <dt>{titleCaseStatus(item.status)}</dt><dd>{item.count}</dd>

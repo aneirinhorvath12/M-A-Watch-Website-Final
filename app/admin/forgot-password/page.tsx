@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { chatGPTSignInPath } from "@/app/chatgpt-auth";
 import styles from "@/components/admin/admin.module.css";
@@ -12,7 +13,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className={`${styles.adminRoot} ${styles.loginRoot}`}>
       <section className={styles.loginCard} aria-labelledby="recovery-title">
-        <div className={styles.brandMark} aria-hidden="true">M&amp;A</div>
+        <Image className={styles.loginMark} src="/brand/logo-black-mark-96.png" width={36} height={39} alt="" unoptimized />
         <p className={styles.eyebrow}>Account access</p>
         <h1 id="recovery-title">Recover your sign-in</h1>
         <p>

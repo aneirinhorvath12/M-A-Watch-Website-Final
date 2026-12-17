@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 import zipfile
 
 REPO = "aneirinhorvath12/M-A-Watch-Website-Final"
@@ -210,8 +209,14 @@ def check():
     job["dir"] = str(ROOT / f"release-{job['artifact']}")
     with LOCK.open("x") as f:
         json.dump(job, f)
-    Path(job["dir"]).mkdir()
-    require(sha == main_sha(), "Superseded while claiming build")
+    try:
+        if sha != main_sha():
+            LOCK.unlink()
+            return "SUPERSEDED"
+        Path(job["dir"]).mkdir()
+    except Exception:
+        LOCK.unlink(missing_ok=True)
+        raise
     # The verify job is a check run. Validate the workflow/attempt above rather
     # than looking up a legacy commit status with the same display name.
     result = api("deployments", {"ref": sha, "environment": ENV, "auto_merge": False,
@@ -245,17 +250,25 @@ def stage(job):
     return "STAGED"
 
 
+def fetch(path):
+    # Use macOS's system trust store, retaining certificate and hostname checks.
+    result = subprocess.check_output([
+        "/usr/bin/curl", "-q", "--fail", "--silent", "--show-error", "--max-time", "30",
+        "--header", "Cache-Control: no-cache", "--write-out", "%{http_code}", SITE + path,
+    ], timeout=35)
+    require(result[-3:] == b"200", "Unexpected response " + path)
+    return result[:-3]
+
+
 def live_check(sha):
     for path in ("/release.json?commit=" + sha, "/api/health", "/", "/reports/strategic", "/apply"):
-        req = urllib.request.Request(SITE + path, headers={"Cache-Control": "no-cache"})
-        with urllib.request.urlopen(req, timeout=30) as res:
-            require(res.status == 200 and res.url.startswith(SITE + "/"), "Unexpected response " + path)
-            if path.startswith("/release.json"):
-                require(json.load(res) == {"sha": sha}, "Unexpected live commit")
-            elif path == "/api/health":
-                require(json.load(res)["status"] == "ready", "Production health failed")
-            else:
-                require(b"<title>" in res.read(), "Missing page title " + path)
+        body = fetch(path)
+        if path.startswith("/release.json"):
+            require(json.loads(body) == {"sha": sha}, "Unexpected live commit")
+        elif path == "/api/health":
+            require(json.loads(body)["status"] == "ready", "Production health failed")
+        else:
+            require(b"<title>" in body, "Missing page title " + path)
 
 
 def transition(action, sha, version):

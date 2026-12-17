@@ -143,8 +143,13 @@ function BlockFields({ block, publicationId, onChange }: {
       return <>
         <label className={styles.label} htmlFor={`${block.id}-level`}>Heading level</label>
         <select className={styles.select} id={`${block.id}-level`} value={block.level} onChange={(event) => onChange({ ...block, level: Number(event.target.value) as 2 | 3 | 4 })}>
-          <option value={2}>Heading 2</option><option value={3}>Heading 3</option><option value={4}>Heading 4</option>
+          <option value={2}>Heading 2 · Section</option><option value={3}>Heading 3 · Subsection</option><option value={4}>Heading 4 · Subheading</option>
         </select>
+        <label className={styles.checkboxRow}>
+          <input type="checkbox" checked={!block.omitFromContents}
+            onChange={(event) => onChange({ ...block, omitFromContents: !event.target.checked || undefined })} />
+          Show in report contents
+        </label>
         <InlineEditor id={block.id} label="Heading text" value={block.content} onChange={(content) => onChange({ ...block, content })} />
       </>;
     case "paragraph":
@@ -172,7 +177,7 @@ function BlockFields({ block, publicationId, onChange }: {
           <ManagedImageUpload onUploaded={({ src, width, height }) => onChange({ ...block, src, width, height })} publicationId={publicationId} />
         </div>
         <div className={styles.fieldWide}><label className={styles.label} htmlFor={`${block.id}-src`}>Image URL</label><input className={styles.input} id={`${block.id}-src`} inputMode="url" value={block.src} onChange={(event) => onChange({ ...block, src: event.target.value })} /></div>
-        <div className={styles.fieldWide}><label className={styles.label} htmlFor={`${block.id}-alt`}>Alternative text</label><input className={styles.input} id={`${block.id}-alt`} value={block.alt} required onChange={(event) => onChange({ ...block, alt: event.target.value })} /></div>
+        <div className={styles.fieldWide}><label className={styles.label} htmlFor={`${block.id}-alt`}>Alternative text</label><input className={styles.input} id={`${block.id}-alt`} value={block.alt} onChange={(event) => onChange({ ...block, alt: event.target.value })} /></div>
         <div className={styles.fieldWide}><label className={styles.label} htmlFor={`${block.id}-caption`}>Caption</label><input className={styles.input} id={`${block.id}-caption`} value={block.caption ?? ""} onChange={(event) => onChange({ ...block, caption: event.target.value })} /></div>
         <div className={styles.fieldHalf}><label className={styles.label} htmlFor={`${block.id}-width`}>Intrinsic width</label><input className={styles.input} id={`${block.id}-width`} type="number" min={1} max={12000} value={block.width} onChange={(event) => onChange({ ...block, width: Number(event.target.value) })} /></div>
         <div className={styles.fieldHalf}><label className={styles.label} htmlFor={`${block.id}-height`}>Intrinsic height</label><input className={styles.input} id={`${block.id}-height`} type="number" min={1} max={12000} value={block.height} onChange={(event) => onChange({ ...block, height: Number(event.target.value) })} /></div>

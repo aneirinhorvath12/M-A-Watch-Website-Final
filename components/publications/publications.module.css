@@ -785,41 +785,114 @@
   display: grid;
   gap: 2rem;
   position: sticky;
-  top: 2rem;
+  top: 7rem;
+  max-height: calc(100dvh - 8.5rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pub-line) transparent;
+  padding-inline: 0.25rem 0.65rem;
+  min-width: 0;
+}
+
+.articleColumn :is(h2, h3, h4)[id] {
+  scroll-margin-top: 7rem;
 }
 
 .tableOfContents {
   border-top: 3px solid var(--pub-ink);
-  padding-top: 1rem;
+  padding-top: 0.875rem;
+  min-width: 0;
 }
 
-.tableOfContents > p {
-  font-size: 0.66rem;
+.tableOfContents > p,
+.contentsToggle {
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  margin: 0 0 1rem;
+  margin: 0 0 0.75rem;
   text-transform: uppercase;
 }
 
 .tableOfContents ol {
-  display: grid;
-  gap: 0.7rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+.tableOfContents ol ol {
+  margin: 0 0 0.5rem 0.4rem;
+  border-left: 1px solid var(--pub-line);
+  padding-left: 0.8rem;
+}
+
+.contentsRow {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .tableOfContents a {
-  color: var(--pub-ink-soft);
-  font-size: 0.81rem;
+  flex: 1;
+  padding-block: 0.55rem;
+  overflow-wrap: anywhere;
+  color: var(--pub-ink);
+  font-weight: 700;
+  font-size: 0.94rem;
   line-height: 1.35;
   text-decoration: none;
 }
 
-.tableOfContents a:hover {
-  color: var(--pub-ink);
+.tableOfContents ol ol a {
+  font-size: 0.875rem;
+  font-weight: 550;
+  padding-block: 0.45rem;
+}
+
+.tableOfContents ol ol ol a {
+  font-weight: 400;
+  color: var(--pub-ink-soft);
+}
+
+.tableOfContents a:is(:hover, [aria-current]) {
+  color: var(--pub-accent-deep);
   text-decoration: underline;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.22em;
+}
+
+.tableOfContents button {
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.contentsRow button {
+  display: flex;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+}
+
+.tableOfContents button:hover {
+  background: var(--pub-line);
+}
+
+.tableOfContents button span {
+  display: block;
+  width: 0.48rem;
+  height: 0.48rem;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+}
+
+.tableOfContents button[aria-expanded="true"] span {
+  transform: rotate(225deg);
+}
+
+.contentsToggle {
+  display: none;
 }
 
 .dealFacts {
@@ -919,7 +992,6 @@
   line-height: 1.04;
   margin: 2.25em 0 0.65em;
   padding-top: 0.55em;
-  scroll-margin-top: 2rem;
 }
 
 .articleBody > div:first-child .articleHeading2 {
@@ -933,7 +1005,6 @@
   letter-spacing: -0.015em;
   line-height: 1.1;
   margin: 2em 0 0.65em;
-  scroll-margin-top: 2rem;
 }
 
 .articleHeading4 {
@@ -1526,10 +1597,38 @@
 
   .articleRail {
     position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
   }
 
-  .tableOfContents ol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .articleColumn :is(h2, h3, h4)[id] {
+    scroll-margin-top: 8.5rem;
+  }
+
+  .tableOfContents:has(.contentsToggle) > p,
+  .tableOfContents[data-mobile-open="false"] > ol {
+    display: none;
+  }
+
+  .tableOfContents .contentsToggle {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem 1rem;
+    margin: 0;
+  }
+
+  .tableOfContents > ol {
+    max-height: 52dvh;
+    overflow-y: auto;
+    padding-inline: 0.25rem;
+  }
+
+  .contentsRow button {
+    flex-basis: 2.75rem;
+    height: 2.75rem;
   }
 
   .dealFacts {
@@ -1621,10 +1720,6 @@
     align-items: start;
     flex-direction: column;
     gap: 0.35rem;
-  }
-
-  .tableOfContents ol {
-    grid-template-columns: 1fr;
   }
 
   .articleLayout {

@@ -260,6 +260,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     parseWarnings = "[]";
     parseError = null;
   } else if (intent === "review") {
+    if (bodyMissingAlt) return apiError("Every report image needs alternative text before review.", 422);
     if (existing.type !== "markets" && safeJson<unknown[]>(webBody, []).length === 0) {
       return apiError("Add at least one approved article block before sending this publication to review.", 422);
     }

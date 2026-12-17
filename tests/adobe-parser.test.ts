@@ -14,6 +14,7 @@ import {
 } from "../lib/parser/adobe/mapper";
 import { adobeCompletionToParserResult } from "../lib/parser/adobe/result";
 import { validateArticleBlocks } from "../lib/article-block-validation";
+import { reportContents } from "../lib/publications/contents";
 import type { ParserInput } from "../lib/parser/contract";
 
 const euConfig = resolveAdobeParserConfig({
@@ -462,6 +463,43 @@ test("Adobe response-body deadlines cancel a provider stream that stalls after h
       error.retryable,
   );
   assert.equal(cancelled, true, "the stalled provider body is cancelled");
+});
+
+test("Adobe preserves three levels under the report title, including repeated headings", () => {
+  const elements = [
+    ["Title", "Report title"], ["H1", "Acquirer overview"], ["H2", "Silver Lake"],
+    ["H3", "History"], ["H2[2]", "Affinity Partners"], ["H3[2]", "History"],
+    ["H1[2]", "Target overview"], ["H2[3]", "EA"], ["H4", "Products"],
+  ].map(([tag, Text]) => ({ Path: `//Document/${tag}`, Page: 0, Text }));
+  const blocks = mapAdobeStructuredData({ ...structuredData(), elements }).blocks.map(({ block }) => block);
+  assert.ok(validateArticleBlocks(blocks));
+  assert.equal(blocks.length, elements.length);
+  const contents = reportContents(blocks);
+  assert.deepEqual(contents.map(item => item.text), ["Acquirer overview", "Target overview"]);
+  assert.deepEqual(contents[0].children.map(item => item.text), ["Silver Lake", "Affinity Partners"]);
+  const histories = contents[0].children.map(item => item.children[0]);
+  assert.deepEqual(histories.map(item => [item.level, item.text]), [[4, "History"], [4, "History"]]);
+  assert.notEqual(histories[0].id, histories[1].id);
+  assert.equal(contents[1].children[0].children[0].level, 4);
+});
+
+test("Adobe keeps H2 as the top level when the source starts at H2", () => {
+  const elements = ["H2", "H3", "H4"].map(tag => ({ Path: `//Document/${tag}`, Page: 0, Text: tag }));
+  const { blocks } = mapAdobeStructuredData({ ...structuredData(), elements });
+  assert.deepEqual(blocks.map(({ block }) => block.type === "heading" && block.level), [2, 3, 4]);
+});
+
+test("Contents retain source order and handle manual levels, empty labels and references", () => {
+  const tree = reportContents([
+    { type: "heading", level: 3, id: "start", content: [{ text: "Start" }] },
+    { type: "heading", level: 2, id: "section", content: [{ text: "Deal " }, { text: "terms " }] },
+    { type: "heading", level: 4, id: "sub", content: [{ text: "Financing" }] },
+    { type: "heading", level: 2, id: "blank", content: [{ text: " " }] },
+    { type: "references", id: "refs", entries: [] },
+  ]);
+  assert.deepEqual(tree.map(item => item.text), ["Start", "Deal terms", "References"]);
+  assert.equal(tree[1].children[0].id, "sub");
+  assert.equal(tree[2].id, "refs-title");
 });
 
 function structuredData(): Record<string, unknown> {

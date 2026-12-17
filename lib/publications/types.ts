@@ -29,6 +29,7 @@ export interface HeadingBlock {
   type: "heading";
   id: string;
   level: 2 | 3 | 4;
+  omitFromContents?: boolean;
   content: InlineText[];
 }
 

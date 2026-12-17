@@ -108,6 +108,7 @@ function isArticleBlock(value: unknown): value is ArticleBlock {
     case "heading":
       return (
         (value.level === 2 || value.level === 3 || value.level === 4) &&
+        (value.omitFromContents === undefined || typeof value.omitFromContents === "boolean") &&
         isInlineContent(value.content)
       );
     case "paragraph":

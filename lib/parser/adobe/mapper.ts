@@ -79,6 +79,8 @@ export function mapAdobeStructuredData(
   }
   const elements = value.elements.map((item, index) => adobeElement(item, index));
   const pageOrders = sourcePageOrders(elements, pageCount);
+  // The report page owns h1. Some PDFs start their sections at H2.
+  const hasH1 = elements.some((element) => element.type === "H1" && element.page !== null);
   const blocks: ParsedBlock[] = [];
   const unsupported: UnsupportedStructure[] = [];
   let index = 0;
@@ -120,7 +122,8 @@ export function mapAdobeStructuredData(
           block: {
             type: "heading",
             id,
-            level: headingLevel(element.type),
+            level: headingLevel(element.type, hasH1),
+            ...(element.type === "TITLE" ? { omitFromContents: true } : {}),
             content,
           },
         });
@@ -653,10 +656,10 @@ function isHeadingType(type: string): boolean {
   return type === "TITLE" || type === "H" || /^H[1-6]$/.test(type);
 }
 
-function headingLevel(type: string): 2 | 3 | 4 {
-  if (type === "H3") return 3;
-  if (/^H[4-6]$/.test(type)) return 4;
-  return 2;
+function headingLevel(type: string, hasH1: boolean): 2 | 3 | 4 {
+  if (!/^H[1-6]$/.test(type)) return 2;
+  const level = Number(type[1]) + (hasH1 ? 1 : 0);
+  return level <= 2 ? 2 : level === 3 ? 3 : 4;
 }
 
 function isParagraphType(type: string): boolean {

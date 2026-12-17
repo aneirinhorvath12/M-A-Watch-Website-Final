@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedSiteContact } from "@/lib/public-content";
 import { PolicyLayout } from "@/components/site/policy-layout";
 
 export const metadata: Metadata = {
@@ -8,12 +9,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/accessibility" },
 };
 
-export default function AccessibilityPage() {
+export default async function AccessibilityPage() {
+  const contact = await getPublishedSiteContact();
   return (
     <PolicyLayout
       eyebrow="Policies"
       title="Accessibility statement"
-      updated="4 August 2026"
+      updated="17 December 2026"
       introduction="We want everyone to be able to explore our research, understand M&A Watch and apply to join the organisation."
       sections={[
         {
@@ -34,7 +36,7 @@ export default function AccessibilityPage() {
         },
         {
           title: "Feedback and alternative formats",
-          content: <><p>If something is difficult to use, or if you need a publication in another format, email <a href="mailto:accessibility@mawatch.org">accessibility@mawatch.org</a>. Please tell us the page or document and the format that would help.</p><p>We aim to acknowledge accessibility feedback promptly. You can also review how we handle personal information in our <Link href="/privacy">privacy policy</Link>.</p></>,
+          content: <><p>If something is difficult to use, or if you need a publication in another format, email <a href={`mailto:${contact.email}`}>{contact.email}</a>. Please tell us the page or document and the format that would help.</p><p>We aim to acknowledge accessibility feedback promptly. You can also review how we handle personal information in our <Link href="/privacy">privacy policy</Link>.</p></>,
         },
       ]}
     />

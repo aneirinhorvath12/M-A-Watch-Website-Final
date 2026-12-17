@@ -524,6 +524,34 @@ input[type="file"] {
 .site-footer__social a:hover,
 .site-footer__social a:focus-visible { color: var(--color-white); }
 
+.site-footer__social li { min-width: 0; }
+
+.site-footer__social .site-footer__linkedin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgb(154 197 232 / 42%);
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
+  background: rgb(154 197 232 / 6%);
+  font-size: 0.9rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__linkedin svg {
+  flex: none;
+  color: var(--color-sky);
+}
+
+.site-footer__social .site-footer__linkedin:is(:hover, :focus-visible) {
+  border-color: var(--color-sky);
+  background: rgb(154 197 232 / 16%);
+}
+
 .site-footer__links {
   display: grid;
   grid-template-columns: repeat(3, minmax(8rem, 1fr));

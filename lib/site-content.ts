@@ -269,9 +269,9 @@ export const DEFAULT_INFO_PAGE: InfoPageContent = {
 
 export const DEFAULT_SITE_CONTACT: SiteContactContent = {
   body: "Student-led research on mergers and acquisitions, covering finance, law and global markets.",
-  email: "hello@mawatch.org",
-  emailLabel: "hello@mawatch.org",
-  socialLinks: [],
+  email: "admin@mnawatch.com",
+  emailLabel: "admin@mnawatch.com",
+  socialLinks: [{ label: "LinkedIn", href: "https://www.linkedin.com/company/mna-watch/" }],
 };
 
 export type ContentValidationResult =
@@ -423,7 +423,7 @@ export function coerceManagedContent(
     const legacyEmail = href.toLowerCase().startsWith("mailto:") ? href.slice(7) : "";
     if (body || isValidEmail(legacyEmail)) {
       return {
-        ...clone(DEFAULT_SITE_CONTACT),
+        socialLinks: [],
         body: body || DEFAULT_SITE_CONTACT.body,
         email: isValidEmail(legacyEmail) ? legacyEmail : DEFAULT_SITE_CONTACT.email,
         emailLabel: optionalText(input.ctaLabel, 80) || legacyEmail || DEFAULT_SITE_CONTACT.emailLabel,

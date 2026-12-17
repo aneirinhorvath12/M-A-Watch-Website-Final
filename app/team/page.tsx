@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageIntro } from "@/components/site/page-intro";
+import { AlumniDestinations } from "@/components/site/alumni-destinations";
 import { UniversityMap } from "@/components/site/university-map";
 import { getPublicTeamMembers, hasManagedTeamRecords } from "@/lib/public-content";
+import { getAlumniDestinations } from "@/lib/alumni-destinations";
 import { UNIVERSITIES } from "@/lib/universities";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -208,6 +210,8 @@ export default async function TeamPage() {
           </section>
         ))}
       </div>
+
+      <AlumniDestinations destinations={getAlumniDestinations()} />
 
       <section className="inline-cta">
         <div className="site-shell inline-cta__grid">

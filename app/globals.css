@@ -3719,3 +3719,91 @@ input[type="file"] {
     display: none;
   }
 }
+
+/* Alumni destinations (Team page). Firm names only, in house type: no logos. */
+.alumni {
+  background: var(--color-white);
+  border-top: 1px solid var(--color-border);
+}
+
+.alumni__header {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 8vw, 9rem);
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.alumni__header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 3.74vw, 3.7rem);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.04;
+}
+
+.alumni__header div > p {
+  margin: 1rem 0 0;
+  color: var(--color-dark-grey);
+}
+
+.alumni__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.alumni__group h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--color-ink);
+  font-size: 0.73rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.alumni__group h3 span {
+  color: var(--color-blue-dark);
+}
+
+.alumni__firms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alumni__firms li {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.2;
+}
+
+.alumni__note {
+  max-width: 44rem;
+  margin: clamp(2.5rem, 5vw, 3.5rem) 0 0;
+  color: var(--color-dark-grey);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 880px) {
+  .alumni__header,
+  .alumni__groups {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .alumni__firms {
+    grid-template-columns: 1fr;
+  }
+}

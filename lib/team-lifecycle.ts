@@ -11,7 +11,7 @@ export type TeamDivision = (typeof TEAM_DIVISIONS)[number];
 
 /** Sections of the public Team page, most senior first. */
 export const TEAM_GROUP_NAMES = [
-  "Founding members",
+  "Founders",
   "Managing Director",
   "Senior Vice Presidents",
   "Vice Presidents",

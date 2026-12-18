@@ -441,8 +441,8 @@ test("D1-backed public pages render fresh published content on the next request"
 
 // The public team as the lifecycle migration loads it, plus one alumnus.
 const TEAM_FIXTURE = [
-  ["Aneirin Horvath", "Co-Founder", "Founding members"],
-  ["Jack Hulford-Funnell", "Co-Founder", "Founding members"],
+  ["Aneirin Horvath", "Co-Founder", "Founders"],
+  ["Jack Hulford-Funnell", "Co-Founder", "Founders"],
   ["Arwel Horvath", "Managing Director", "Managing Director"],
   ["Jack Wilson", "Senior Vice President Markets", "Senior Vice Presidents", "https://www.linkedin.com/in/jack-wilson-6aber326/"],
   ["Drasti Vala", "Vice President Finance", "Vice Presidents", "https://www.linkedin.com/in/drasti-v/"],
@@ -487,7 +487,7 @@ test("server-renders the team by seniority with alumni last, and the home page w
   assert.equal(team.status, 200);
   const teamHtml = await team.text();
   const sections = [...teamHtml.matchAll(/<h2 id="team-group-\d+">([^<]+)<\/h2>/g)].map((match) => match[1]);
-  assert.deepEqual(sections, ["Founding members", "Managing Director", "Senior Vice Presidents", "Vice Presidents"]);
+  assert.deepEqual(sections, ["Founders", "Managing Director", "Senior Vice Presidents", "Vice Presidents"]);
   assert.match(teamHtml, /Aneirin Horvath/);
   assert.match(teamHtml, /Senior Vice President Markets/);
   assert.match(teamHtml, /href="https:\/\/www\.linkedin\.com\/in\/drasti-v\/"/);
@@ -576,7 +576,7 @@ test("D1-backed team photographs reach the public page with their approved alter
         id: "team-lead",
         name: "Ada Founder",
         role: "Co-Founder",
-        group_name: "Founding members",
+        group_name: "Founders",
         biography: "",
         photo_key: null,
         photo_alt: null,

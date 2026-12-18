@@ -38,7 +38,7 @@ test("groups follow seniority, hide empty groups and keep unknown groups last", 
   const groups = groupTeamMembers([
     { name: "A", role: "Analyst", groupName: "Analysts" },
     { name: "B", role: "Alumni", groupName: "Alumni" },
-    { name: "C", role: "Co-Founder", groupName: "founding members" },
+    { name: "C", role: "Co-Founder", groupName: "founders" },
   ]);
-  assert.deepEqual(groups.map((group) => group.name), ["founding members", "Analysts", "Alumni"]);
+  assert.deepEqual(groups.map((group) => group.name), ["founders", "Analysts", "Alumni"]);
 });

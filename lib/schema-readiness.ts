@@ -53,6 +53,10 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
   const hasApplicantPreferences =
     /\bdivisions\b/i.test(rows.get("applicants") ?? "") &&
     /\bindustry_preferences\b/i.test(rows.get("applicants") ?? "");
+  const hasTeamUniversity =
+    /\buniversity\b/i.test(rows.get("team_members") ?? "") &&
+    /\buniversity_latitude\b/i.test(rows.get("team_members") ?? "") &&
+    /\buniversity_longitude\b/i.test(rows.get("team_members") ?? "");
   return (
     hasRequiredTables &&
     hasSubmissionIdempotency &&
@@ -64,6 +68,7 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     hasMaintenanceHeartbeat &&
     hasPublicationIndustry &&
     hasPublicationAdvisors &&
-    hasApplicantPreferences
+    hasApplicantPreferences &&
+    hasTeamUniversity
   );
 }

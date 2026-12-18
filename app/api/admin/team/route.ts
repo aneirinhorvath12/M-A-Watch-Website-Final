@@ -2,6 +2,7 @@ import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest, stringValue } from "@/lib/admin-api";
 import { writeAudit } from "@/lib/audit";
 import { createId, database, privateFiles } from "@/lib/platform";
+import { resolveUniversityInput, teamMemberSavedMessage } from "@/lib/universities";
 import {
   inspectTeamPhoto,
   isValidLinkedInUrl,
@@ -27,6 +28,12 @@ export async function POST(request: Request) {
   const displayOrder = Math.max(0, Math.min(10_000, Number.parseInt(stringValue(payload.displayOrder, 8) || "0", 10) || 0));
   if (name.length < 2 || !role || !group) return apiError("Name, role and team/group are required.", 422);
   if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
+  const university = resolveUniversityInput(
+    stringValue(payload.university, 160),
+    stringValue(payload.universityLatitude, 24),
+    stringValue(payload.universityLongitude, 24),
+  );
+  if (!university.ok) return apiError(university.error, 422);
   if (photo && !photoAlt) return apiError("Add alternative text before uploading the photograph.", 422);
   if (isManagedTeamPhotoReference(requestedPhotoKey)) {
     return apiError("Upload the photograph for this team member instead of reusing another managed asset.", 422);
@@ -63,13 +70,17 @@ export async function POST(request: Request) {
   try {
     await database().prepare(
       `INSERT INTO team_members
-       (id, name, role, group_name, photo_key, photo_alt, biography, linkedin_url, display_order, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-    ).bind(id, name, role, group, photoKey, photoAlt || null, biography, linkedInUrl || null, displayOrder, now, now).run();
+       (id, name, role, group_name, photo_key, photo_alt, biography, linkedin_url, display_order,
+        university, university_latitude, university_longitude, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    ).bind(
+      id, name, role, group, photoKey, photoAlt || null, biography, linkedInUrl || null, displayOrder,
+      university.university, university.latitude, university.longitude, now, now,
+    ).run();
   } catch (error) {
     if (uploadedKey) await privateFiles().delete(uploadedKey);
     throw error;
   }
   await writeAudit({ actorId: auth.actor.id, action: "team_member.created", entityType: "team_member", entityId: id });
-  return Response.json({ ok: true, message: "Team member created." }, { status: 201 });
+  return Response.json({ ok: true, message: teamMemberSavedMessage("Team member created.", university) }, { status: 201 });
 }

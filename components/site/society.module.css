@@ -18,7 +18,7 @@
   min-height: min(47vw, 48rem);
 }
 .intro { max-width: 43rem; }
-.intro h1, .split h2, .divisions h2 {
+.intro h1, .split h2, .divisions h2, .campuses h2 {
   font-size: clamp(2.25rem, 3.3vw, 3.4rem);
   font-weight: 625;
   letter-spacing: -.05em;
@@ -32,8 +32,8 @@
   line-height: 1.025;
   text-wrap: balance;
 }
-.intro p:first-child, .split p:first-child, .divisions p:first-child { color: var(--subtle); }
-.intro h1 + p, .split h2 + p, .divisions h2 + p, .recruit .split > div + div p {
+.intro p:first-child, .split p:first-child, .divisions p:first-child, .campuses p:first-child { color: var(--subtle); }
+.intro h1 + p, .split h2 + p, .divisions h2 + p, .campuses h2 + p, .recruit .split > div + div p {
   max-width: 48ch;
   margin-top: 1.4rem;
   font-size: clamp(1.06rem, 1.36vw, 1.28rem);
@@ -99,6 +99,9 @@
 }
 .work dt { font-weight: 600; }
 .work dd, .areas h3 + p { color: #505055; line-height: 1.55; }
+/* Follows Our purpose on the same white page, so it needs no top padding. */
+.campuses .wrap { padding-top: 0; }
+.campuses h2 + p { max-width: 62ch; }
 .divisions { background: #f5f5f6; }
 .divisions h2 + p { max-width: 62ch; }
 .areas {

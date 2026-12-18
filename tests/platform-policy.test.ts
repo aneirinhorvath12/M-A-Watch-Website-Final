@@ -123,7 +123,9 @@ test("database readiness requires the migration-owned security fields", () => {
         ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
         : name === "publications"
           ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
-          : `CREATE TABLE ${name} (id TEXT)`,
+          : name === "team_members"
+            ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL)"
+            : `CREATE TABLE ${name} (id TEXT)`,
   }));
   definitions.push(
     {
@@ -149,6 +151,16 @@ test("database readiness requires the migration-owned security fields", () => {
       definitions.map((definition) =>
         definition.name === "applicants"
           ? { ...definition, sql: "CREATE TABLE applicants (id TEXT)" }
+          : definition,
+      ),
+    ),
+    false,
+  );
+  assert.equal(
+    hasExpectedSchema(
+      definitions.map((definition) =>
+        definition.name === "team_members"
+          ? { ...definition, sql: "CREATE TABLE team_members (id TEXT, university TEXT)" }
           : definition,
       ),
     ),

@@ -9,6 +9,8 @@ import { getPublicationHref, type Publication } from "@/lib/publications";
 import styles from "./research.module.css";
 import society from "./society.module.css";
 import type { PublicApplicationSettings } from "@/lib/public-content";
+import type { MappedUniversity } from "@/lib/universities";
+import { UniversityMap } from "./university-map";
 import {
   DEFAULT_HOMEPAGE_EDITORIAL,
   type BasicPageContent,
@@ -34,12 +36,15 @@ export function HomePageContent({
   overviewContent,
   editorialContent,
   applicationSettings,
+  universities = [],
 }: {
   published: Publication[];
   heroContent: BasicPageContent;
   overviewContent: BasicPageContent;
   editorialContent: HomepageEditorialContent;
   applicationSettings: PublicApplicationSettings;
+  /** Universities of active team members; the map is hidden while there are none. */
+  universities?: readonly MappedUniversity[];
 }) {
   const { hero, purpose, latest, research, impact, application } = editorialContent;
   const { open } = applicationSettings;
@@ -96,6 +101,21 @@ export function HomePageContent({
           </dl>
         </div>
       </section>
+
+      {universities.length > 0 && (
+        <section className={society.campuses} aria-labelledby="universities-title">
+          <div className={society.wrap}>
+            <p className={styles.kicker}>Where we study</p>
+            <h2 id="universities-title">
+              {universities.length === 1 ? "Our university" : `Students at ${universities.length} universities`}
+            </h2>
+            <p>
+              M&amp;A Watch is written by students. Select a dot to see who on the team studies there.
+            </p>
+            <UniversityMap universities={universities} />
+          </div>
+        </section>
+      )}
 
       <section className={society.divisions} aria-labelledby="research-areas-title">
         <div className={society.wrap}>

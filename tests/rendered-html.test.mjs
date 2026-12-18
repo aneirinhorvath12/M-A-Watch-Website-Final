@@ -216,7 +216,7 @@ function mockD1(store) {
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : name === "team_members"
-          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT)"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
@@ -571,6 +571,22 @@ test("D1-backed team photographs reach the public page with their approved alter
         university_latitude: null,
         university_longitude: null,
       },
+      {
+        // Leadership appears on the Team page but is kept off the map.
+        id: "team-lead",
+        name: "Ada Founder",
+        role: "Co-Founder",
+        group_name: "Founding members",
+        biography: "",
+        photo_key: null,
+        photo_alt: null,
+        linkedin_url: null,
+        display_order: 0,
+        university: "University of Oxford",
+        university_latitude: null,
+        university_longitude: null,
+        show_on_map: 0,
+      },
     ],
   };
   const DB = mockD1(store);
@@ -602,6 +618,8 @@ test("D1-backed team photographs reach the public page with their approved alter
       /id="purpose-title"[\s\S]*?Where we study[\s\S]*?aria-label="London School of Economics: 1 member"[\s\S]*?id="research-areas-title"/,
     );
     assert.doesNotMatch(homeHtml, /An unlisted university/);
+    assert.doesNotMatch(homeHtml, /University of Oxford/);
+    assert.match(html, /Ada Founder/);
   } finally {
     delete globalThis.__testCloudflareEnv;
   }
@@ -675,7 +693,7 @@ function securityD1({
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : name === "team_members"
-          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT)"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({

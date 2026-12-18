@@ -44,7 +44,7 @@ export default async function Home() {
       overviewContent={overviewContent}
       editorialContent={editorialContent}
       applicationSettings={applicationSettings}
-      universities={mapUniversities(teamMembers.filter((member) => member.stage === "current"))}
+      universities={mapUniversities(teamMembers.filter((member) => member.showOnMap))}
     />
   );
 }

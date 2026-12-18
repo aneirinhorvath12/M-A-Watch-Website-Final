@@ -2,6 +2,7 @@ ALTER TABLE `team_members` ADD `stage` text DEFAULT 'current' NOT NULL;--> state
 ALTER TABLE `team_members` ADD `division` text;--> statement-breakpoint
 ALTER TABLE `team_members` ADD `account_id` text REFERENCES admin_users(id);--> statement-breakpoint
 ALTER TABLE `team_members` ADD `applicant_id` text;--> statement-breakpoint
+ALTER TABLE `team_members` ADD `show_on_map` integer DEFAULT true NOT NULL;--> statement-breakpoint
 ALTER TABLE `team_members` ADD `consent_at` integer;--> statement-breakpoint
 ALTER TABLE `team_members` ADD `consent_by` text REFERENCES admin_users(id);--> statement-breakpoint
 ALTER TABLE `team_members` ADD `joined_at` integer;--> statement-breakpoint
@@ -12,14 +13,17 @@ CREATE UNIQUE INDEX `idx_team_applicant` ON `team_members` (`applicant_id`);
 -- Profiles that existed before the lifecycle were published by an administrator,
 -- so they keep their visibility: `active` stays the only switch for them.
 UPDATE `team_members` SET `consent_at` = `updated_at` WHERE `consent_at` IS NULL;--> statement-breakpoint
+-- The university map shows where analysts and team leads study, not leadership.
+UPDATE `team_members` SET `show_on_map` = 0
+WHERE lower(trim(`group_name`)) NOT IN ('analysts', 'team leads');--> statement-breakpoint
 -- The team that was previously written into the page source. It is loaded once,
 -- and only into an empty table, so a database that already manages its team is
 -- left exactly as it is.
 INSERT INTO `team_members`
 	(`id`, `name`, `role`, `group_name`, `linkedin_url`, `display_order`, `division`,
-	 `biography`, `active`, `stage`, `consent_at`, `created_at`, `updated_at`)
+	 `biography`, `active`, `stage`, `show_on_map`, `consent_at`, `created_at`, `updated_at`)
 SELECT seed.`id`, seed.`name`, seed.`role`, seed.`group_name`, seed.`linkedin_url`, seed.`display_order`, seed.`division`,
-	'', 1, 'current', 1797554000000, 1797554000000, 1797554000000
+	'', 1, 'current', 0, 1797554000000, 1797554000000, 1797554000000
 FROM (
 	SELECT '' AS `id`, '' AS `name`, '' AS `role`, '' AS `group_name`, NULL AS `linkedin_url`, 0 AS `display_order`, NULL AS `division` WHERE 0
 	UNION ALL VALUES

@@ -19,7 +19,7 @@ type TeamRow = {
   id: string; name: string; role: string; group_name: string; photo_key: string | null; photo_alt: string | null;
   biography: string; linkedin_url: string | null; display_order: number; active: number;
   university: string | null; university_latitude: number | null; university_longitude: number | null;
-  updated_at: number;
+  updated_at: number; show_on_map: number;
   stage: "current" | "alumni"; consent_at: number | null; consent_by: string | null;
   account_id: string | null; applicant_id: string | null; joined_at: number | null; left_at: number | null;
   account_email: string | null; account_status: "invited" | "active" | "disabled" | null; account_role: string | null;
@@ -128,7 +128,9 @@ function MemberFields({ member }: { member?: TeamRow }) {
       <div className={styles.fieldThird}>
         <label className={styles.label} htmlFor={`${fieldPrefix}-university`}>University</label>
         <input aria-describedby={`${fieldPrefix}-university-hint`} className={styles.input} id={`${fieldPrefix}-university`} name="university" list="known-universities" defaultValue={member?.university ?? ""} maxLength={160} autoComplete="off" />
-        <span className={styles.hint} id={`${fieldPrefix}-university-hint`}>Optional. Each university with an active member gets a dot on the homepage map. Pick a suggestion where one fits.</span>
+        <span className={styles.hint} id={`${fieldPrefix}-university-hint`}>Optional. Shown on their profile. Pick a suggestion where one fits.</span>
+        {member?.stage === "alumni" ? null : <input type="hidden" name="showOnMapPresent" value="true" />}
+        <label className={styles.checkboxRow}><input type="checkbox" name="showOnMap" value="true" defaultChecked={member ? Boolean(member.show_on_map) && member.stage === "current" : true} disabled={member?.stage === "alumni"} /> Count them on the homepage university map. Leave off for leadership; alumni are never counted.</label>
       </div>
       <div className={styles.fieldThird}>
         <label className={styles.label} htmlFor={`${fieldPrefix}-university-latitude`}>University latitude</label>
@@ -159,7 +161,7 @@ function MemberFields({ member }: { member?: TeamRow }) {
           <label className={styles.checkboxRow}><input type="checkbox" name="removePhoto" value="true" /> Remove the current photograph</label>
         </div>
       ) : null}
-      {member ? <div className={styles.fieldHalf}><input type="hidden" name="updatedAt" value={member.updated_at} /><input type="hidden" name="activePresent" value="true" /><label className={styles.checkboxRow}><input type="checkbox" name="active" value="true" defaultChecked={Boolean(member.active)} /> Visible. Untick to hide this profile everywhere, whatever its stage.</label></div> : <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="consentConfirmed" value="true" /> They have agreed to appear on the public website. Leave unticked to keep the profile private until they consent.</label></div>}
+      {member ? <div className={styles.fieldHalf}><input type="hidden" name="updatedAt" value={member.updated_at} /><input type="hidden" name="activePresent" value="true" /><label className={styles.checkboxRow}><input type="checkbox" name="active" value="true" defaultChecked={Boolean(member.active)} /> Visible. Untick to hide this profile everywhere, whatever its stage.</label></div> : <div className={styles.fieldWide}><label className={styles.label} htmlFor="new-team-member-stage">Stage</label><select className={styles.select} id="new-team-member-stage" name="stage" defaultValue="current"><option value="current">Current team</option><option value="alumni">Alumni</option></select><label className={styles.checkboxRow}><input type="checkbox" name="consentConfirmed" value="true" /> They have agreed to appear on the public website. Leave unticked to keep the profile private until they consent.</label></div>}
     </div>
   );
 }
@@ -206,7 +208,7 @@ export default async function TeamAdminPage({ searchParams }: { searchParams: Pr
       </section>
       <section className={styles.panel}>
         <details>
-          <summary className={styles.panelHeader}><h2 className={styles.panelTitle}>Add someone who did not apply through the website</h2><span className={styles.panelMeta}>Photographs are optional</span></summary>
+          <summary className={styles.panelHeader}><h2 className={styles.panelTitle}>Add a team member or alumnus who did not apply through the website</h2><span className={styles.panelMeta}>Photographs are optional</span></summary>
           <div className={styles.panelBody}><ActionForm action="/api/admin/team" mode="form-data" submitLabel="Add team member"><MemberFields /></ActionForm></div>
         </details>
       </section>

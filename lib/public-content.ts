@@ -30,6 +30,8 @@ export type PublicTeamMember = {
   stage: "current" | "alumni";
   joinedAt?: number;
   leftAt?: number;
+  /** Whether this person counts towards the homepage university map. */
+  showOnMap: boolean;
 };
 
 export type PublicApplicationSettings = {
@@ -84,7 +86,7 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
     const rows = await database()
       .prepare(
         `SELECT id, name, role, group_name, biography, photo_key, photo_alt, linkedin_url, display_order,
-                university, university_latitude, university_longitude, stage, joined_at, left_at
+                university, university_latitude, university_longitude, stage, joined_at, left_at, show_on_map
          FROM team_members WHERE active = 1 AND consent_at IS NOT NULL
          ORDER BY group_name ASC, display_order ASC, name ASC`,
       )
@@ -104,6 +106,7 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
         stage?: string | null;
         joined_at?: number | null;
         left_at?: number | null;
+        show_on_map?: number | null;
       }>();
     return rows.results.map((row) => ({
       id: row.id,
@@ -121,6 +124,8 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
       stage: row.stage === "alumni" ? "alumni" : "current",
       joinedAt: row.joined_at ?? undefined,
       leftAt: row.left_at ?? undefined,
+      // Alumni are never on the map; others follow their own setting.
+      showOnMap: row.stage !== "alumni" && row.show_on_map !== 0,
     }));
   } catch {
     return [];

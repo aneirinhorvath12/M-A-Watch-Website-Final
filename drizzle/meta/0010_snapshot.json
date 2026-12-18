@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0a2c1d0c-e90b-4958-b8de-82f859230d1c",
+  "id": "5882b9e7-7b66-40b6-8e28-cac46b5eb8f4",
   "prevId": "2081f60a-3a91-4f0b-9da1-79298bfbc2ce",
   "tables": {
     "admin_users": {
@@ -1514,6 +1514,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "show_on_map": {
+          "name": "show_on_map",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         },
         "consent_at": {
           "name": "consent_at",

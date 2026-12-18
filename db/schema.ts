@@ -243,6 +243,8 @@ export const teamMembers = sqliteTable(
     // Where the profile came from. Deliberately not a foreign key: applicant
     // records are deleted under the retention policy and the profile stays.
     applicantId: text("applicant_id"),
+    // Leadership and alumni are on the Team page but not the university map.
+    showOnMap: integer("show_on_map", { mode: "boolean" }).notNull().default(true),
     consentAt: integer("consent_at"),
     consentBy: text("consent_by").references(() => adminUsers.id),
     joinedAt: integer("joined_at"),

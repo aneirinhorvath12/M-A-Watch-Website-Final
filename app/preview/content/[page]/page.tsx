@@ -77,7 +77,7 @@ export default async function ContentPreviewPage({
           overviewContent={draft("homepage.overview") as BasicPageContent}
           editorialContent={draft("homepage.editorial") as HomepageEditorialContent}
           applicationSettings={applicationSettings}
-          universities={mapUniversities(teamMembers.filter((member) => member.stage === "current"))}
+          universities={mapUniversities(teamMembers.filter((member) => member.showOnMap))}
         />
       </>
     );

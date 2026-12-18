@@ -60,7 +60,8 @@ export function AccountProfileForm({ profile }: { profile: AccountProfileValues 
 
       <div className="account-form__field">
         <label htmlFor="account-linkedin">LinkedIn</label>
-        <input id="account-linkedin" name="linkedInUrl" type="url" defaultValue={profile.linkedInUrl} placeholder="https://www.linkedin.com/in/your-name" />
+        <input id="account-linkedin" name="linkedInUrl" type="text" inputMode="url" autoComplete="off" defaultValue={profile.linkedInUrl} placeholder="linkedin.com/in/your-name" aria-describedby="account-linkedin-hint" />
+        <span className="account-form__hint" id="account-linkedin-hint">Paste the link to your profile in any form.</span>
       </div>
 
       <div className="account-form__field">

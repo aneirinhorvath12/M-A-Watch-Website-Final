@@ -6,7 +6,7 @@ import { database, privateFiles } from "@/lib/platform";
 import { hasSafeRequestOrigin } from "@/lib/security";
 import {
   inspectTeamPhoto,
-  isValidLinkedInUrl,
+  normaliseLinkedInUrl,
   managedTeamPhotoKey,
   managedTeamPhotoPath,
   readTeamMemberRequest,
@@ -46,11 +46,11 @@ export async function PATCH(request: Request) {
   if (!current) return apiError("No team profile is linked to your account.", 404);
 
   const biography = stringValue(payload.biography, 1_500);
-  const linkedInUrl = stringValue(payload.linkedInUrl, 500);
+  const linkedInUrl = normaliseLinkedInUrl(stringValue(payload.linkedInUrl, 500));
   const photoAlt = stringValue(payload.photoAlt, 220);
   const removePhoto = isChecked(payload.removePhoto);
   const consent = isChecked(payload.publicConsent);
-  if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
+  if (linkedInUrl === null) return apiError("Enter a LinkedIn profile address, for example linkedin.com/in/your-name.", 422);
   if (photo && removePhoto) return apiError("Choose either a new photograph or remove the current one.", 422);
   if (photo && !photoAlt) return apiError("Describe the photograph in a few words before uploading it.", 422);
 

@@ -11,6 +11,7 @@ export type TeamMemberProfile = {
   photoKey?: string;
   photoAlt?: string;
   linkedInUrl?: string;
+  university?: string;
 };
 
 export type TeamGroup<T> = {

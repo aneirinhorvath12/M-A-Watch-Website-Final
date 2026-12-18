@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { isTrainingVisible } from "@/lib/training-visibility";
+import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/site/page-intro";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Investment banking training",
@@ -81,7 +85,8 @@ function BuyTrainingButton() {
   );
 }
 
-export default function TrainingPage() {
+export default async function TrainingPage() {
+  if (!(await isTrainingVisible())) notFound();
   return (
     <main className="training-page">
       <PageIntro eyebrow="Training" title="Investment banking training" tone="dark">

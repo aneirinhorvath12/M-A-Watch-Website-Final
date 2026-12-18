@@ -4,6 +4,7 @@ import {
   getPublicApplicationsOpen,
   getPublishedSiteContact,
 } from "@/lib/public-content";
+import { isTrainingVisible } from "@/lib/training-visibility";
 import "./globals.css";
 import "./public-site.css";
 
@@ -59,15 +60,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Loaded on the server so the header and footer SSR output reflects the
-  // published content; both loaders fall back to defaults on failure.
-  const [siteContact, applicationsOpen] = await Promise.all([
+  // published content. Each loader has a fallback for unavailable data.
+  const [siteContact, applicationsOpen, trainingVisible] = await Promise.all([
     getPublishedSiteContact(),
     getPublicApplicationsOpen(),
+    isTrainingVisible(),
   ]);
   return (
     <html lang="en">
       <body>
-        <SiteChrome siteContact={siteContact} applicationsOpen={applicationsOpen}>
+        <SiteChrome siteContact={siteContact} applicationsOpen={applicationsOpen} trainingVisible={trainingVisible}>
           {children}
         </SiteChrome>
       </body>

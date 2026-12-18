@@ -11,10 +11,12 @@ export function SiteChrome({
   children,
   siteContact,
   applicationsOpen,
+  trainingVisible,
 }: {
   children: ReactNode;
   siteContact: SiteContactContent;
   applicationsOpen: boolean | null;
+  trainingVisible: boolean;
 }) {
   const pathname = usePathname() ?? "/";
 
@@ -27,7 +29,7 @@ export function SiteChrome({
   return (
     <>
       <AnalyticsTracker />
-      <SiteHeader applicationsOpen={applicationsOpen} />
+      <SiteHeader applicationsOpen={applicationsOpen} trainingVisible={trainingVisible} />
       <div id="main-content" tabIndex={-1} className="site-main">
         {children}
       </div>

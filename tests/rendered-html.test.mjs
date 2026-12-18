@@ -72,7 +72,7 @@ test("server-renders the branded home page", async () => {
 });
 
 test("the header keeps the application link without a second recruitment panel", async () => {
-  for (const path of ["/", "/training", "/team", "/info"]) {
+  for (const path of ["/", "/team", "/info"]) {
     const html = (await (await render(path)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
     const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
     const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? "";
@@ -95,9 +95,13 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const legalOnly = await (await render("/reports/industry?type=legal")).text();
   assert.doesNotMatch(legalOnly, /Markets briefing — July 2026/);
 
-  const training = await render("/training");
+  const training = await fetchSecurityRoute("/training", {
+    d1: securityD1({ contentEntries: [{ key: "training.visible", published_value: "true", published_at: 1 }] }),
+    headers: { accept: "text/html" },
+  });
   assert.equal(training.status, 200);
   const trainingHtml = await training.text();
+  assert.doesNotMatch(trainingHtml, /inline-cta|How to join M&amp;A Watch/);
   assert.match(trainingHtml, /<h1>Investment banking training<\/h1>/);
   assert.match(trainingHtml, /separate from joining M&amp;A Watch/);
   // Until a checkout link is set, the remaining buy button stays disabled.
@@ -820,7 +824,7 @@ function securityD1({
       if (sql.includes("SELECT key, draft_value FROM content_entries")) {
         return { results: contentEntries };
       }
-      if (sql.includes("SELECT key, draft_value, published_at FROM content_entries")) {
+      if (sql.includes("SELECT key, draft_value, published_at, published_value FROM content_entries")) {
         return { results: contentEntries };
       }
       if (sql.includes("SELECT id, cv_key, submitted_at, retention_expires_at") && sql.includes("FROM applicants")) {
@@ -847,6 +851,14 @@ function securityD1({
     },
     run: async () => {
       calls.push({ operation: "run", sql, bindings });
+      if (sql.includes("INSERT INTO content_entries") && bindings[0] === "training.visible") {
+        const [key, draft_value, published_value, updated_by, updated_at, published_at] = bindings;
+        const existing = contentEntries.find((row) => row.key === key);
+        const row = { key, draft_value, published_value, updated_by, updated_at, published_at };
+        if (existing) Object.assign(existing, row);
+        else contentEntries.push(row);
+        return { meta: { changes: 1 } };
+      }
       if (modelPublicationParserFailure && bindings[1] === "publication.parse_failed" && sql.includes("INSERT INTO audit_log")) {
         const publication = publications.find(
           (candidate) => candidate.id === bindings[4] && candidate.source_pdf_key === bindings[5],
@@ -959,7 +971,7 @@ function securityR2(entries = {}) {
 }
 
 // The root layout loads the public header/footer content (published
-// site.contact and the recruitment state) for every page, including ones that
+// site.contact, Training visibility and the recruitment state) for every page, including ones that
 // then deny access. Those reads (and the schema readiness seed) are public, so
 // denial assertions only require that no other D1 access happened.
 function nonChromeD1Calls(calls) {
@@ -967,7 +979,7 @@ function nonChromeD1Calls(calls) {
     call.sql.includes("FROM sqlite_schema") ||
     /^\s*INSERT OR IGNORE INTO (?:application_settings|maintenance_state)\b/.test(call.sql) ||
     (call.sql.includes("FROM content_entries WHERE key = ? AND published_at IS NOT NULL") &&
-      call.bindings[0] === "site.contact") ||
+      ["site.contact", "training.visible"].includes(call.bindings[0])) ||
     /^\s*SELECT open, introduction, closed_message, notification_recipients,\s+privacy_policy_version, retention_days\s+FROM application_settings WHERE id = 1\s*$/.test(call.sql)
   ));
 }
@@ -1745,6 +1757,42 @@ test("aggregate analytics reporting is Admin-only and appears in regular Admin n
   assert.match(html, /Aggregate analytics/i);
   assert.match(html, /href="\/admin\/analytics"/i);
   assert.match(html, /Cookie-free, first-party daily counters/i);
+});
+
+test("Training is private by default and admins can show and hide it without a deployment", async () => {
+  const admin = adminRow();
+  const member = adminRow({ id: "user_member", email: "member@mawatch.test", role: "member" });
+  const d1 = securityD1({ admins: [admin, member] });
+  const page = (path, identity) => fetchSecurityRoute(path, { d1, identity, headers: { accept: "text/html" } });
+  const setVisibility = (visibility, identity, origin = "https://mawatch.test") =>
+    fetchSecurityRoute("/api/admin/training", {
+      d1, identity, method: "PATCH", headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ visibility }),
+    });
+  async function checkVisibility(visible) {
+    const adminPage = await page("/admin/content", admin);
+    assert.match(await adminPage.text(), visible ? /Hide training/ : /Show training/);
+    const team = await page("/team");
+    assert.equal((await team.text()).includes('href="/training"'), visible);
+    const sitemap = await fetchSecurityRoute("/sitemap.xml", { d1 });
+    assert.equal(sitemap.status, 200);
+    assert.equal((await sitemap.text()).includes("/training</loc>"), visible);
+    const training = await page("/training");
+    assert.equal(training.status, visible ? 200 : 404);
+    assert.equal((await training.text()).includes("Buy the training"), visible);
+  }
+
+  await checkVisibility(false);
+  assert.equal((await setVisibility("show")).status, 401);
+  assert.equal((await setVisibility("show", member)).status, 401);
+  assert.equal((await setVisibility("show", admin, "https://elsewhere.test")).status, 403);
+  assert.equal((await setVisibility("invalid", admin)).status, 422);
+  assert.equal((await setVisibility("show", admin)).status, 200);
+  await checkVisibility(true);
+  assert.equal((await setVisibility("hide", admin)).status, 200);
+  await checkVisibility(false);
+  assert.deepEqual(d1.calls.filter(c => c.sql.includes("INSERT INTO audit_log") &&
+    c.bindings[4] === "training.visible").map(c => c.bindings[2]), ["training.shown", "training.hidden"]);
 });
 
 test("page content administration opens as a focused area navigator", async () => {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { TRAINING_VISIBILITY_KEY } from "@/lib/training-visibility";
 import {
   ManagedContentEditor,
   type ManagedEditorEntry,
@@ -16,6 +18,7 @@ export const dynamic = "force-dynamic";
 type Entry = {
   key: string;
   draft_value: string;
+  published_value: string;
   published_at: number | null;
 };
 
@@ -116,7 +119,7 @@ export default async function ContentPage({
   const params = await searchParams;
   const selectedWorkspace = contentWorkspace(params.section);
   const rows = await database()
-    .prepare("SELECT key, draft_value, published_at FROM content_entries")
+    .prepare("SELECT key, draft_value, published_at, published_value FROM content_entries")
     .all<Entry>();
   const map = new Map(rows.results.map((row) => [row.key, row]));
   const entries = SECTIONS.map((section) => {
@@ -132,12 +135,14 @@ export default async function ContentPage({
   }) as ManagedEditorEntry[];
 
   if (!selectedWorkspace) {
+    const training = map.get(TRAINING_VISIBILITY_KEY);
+    const visible = training?.published_at != null && training.published_value === "true";
     return (
       <>
         <PageHeader
           eyebrow="Website"
           title="Page content"
-          description="Choose an area to edit. Each workspace contains only the fields for that part of the public website, with its own draft, preview and publish controls."
+          description="Choose an area to edit. You can also show or hide the Training page here."
         />
         <div className={styles.contentNavigation}>
           {["Homepage", "Other website content"].map((group) => (
@@ -156,6 +161,24 @@ export default async function ContentPage({
                     </Link>
                   );
                 })}
+                {group === "Other website content" && (
+                  <div className={styles.contentNavCard}>
+                    <h3 className={styles.contentNavCardTitle}>Training</h3>
+                    <p className={styles.contentNavCardDescription}>
+                      {visible ? "Visible on the website and in the menu." : "Hidden from visitors. The page is saved."}
+                    </p>
+                    <ActionForm
+                      key={String(visible)}
+                      action="/api/admin/training"
+                      method="PATCH"
+                      submitLabel={visible ? "Hide training" : "Show training"}
+                      buttonTone="secondary"
+                      pendingLabel="Updating…"
+                    >
+                      <input type="hidden" name="visibility" value={visible ? "hide" : "show"} />
+                    </ActionForm>
+                  </div>
+                )}
               </nav>
             </section>
           ))}

@@ -112,7 +112,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="chapter">Team</label><input className={styles.input} id="chapter" name="chapter" defaultValue={publication.chapter ?? ""} /></div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="industry">Industry</label><IndustrySelect id="industry" defaultValue={publication.industry ?? ""} /><span className={styles.hint}>Groups the report on Industry Watch.</span></div>
               <div className={styles.fieldWide}><label className={styles.label} htmlFor="advisors">Advisors</label><input className={styles.input} id="advisors" name="advisors" maxLength={2000} defaultValue={advisorsFromStored(publication.advisors).join(", ")} placeholder="Separate firms with commas" /><span className={styles.hint}>Banks, law firms and other advisers on the deal. Use the same spelling each time so the Advisor filter groups reports together.</span></div>
-              <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="featured" value="true" defaultChecked={Boolean(publication.featured)} /> Feature when published</label></div>
+              <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="featured" value="true" defaultChecked={Boolean(publication.featured)} /> Feature on the homepage</label><span className={styles.hint}>Each division gets one spot. The newest featured report with a cover wins. If none are featured, we show the latest report with a cover.</span></div>
             </div>
           </ActionForm>
         </div>

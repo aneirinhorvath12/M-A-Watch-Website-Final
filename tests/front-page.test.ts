@@ -6,18 +6,31 @@ import { getPublishedPublications } from "../lib/publications/service";
 const report = getPublishedPublications("strategic")[0];
 const cover = { src: "/cover.webp", width: 1086, height: 1448, alt: "Illustration" };
 
-test("the front page respects editorial priority and never invents a missing story", () => {
-  const pick = { ...report, cover, featured: false, slug: "amds-4-9bn-acquisition-of-zt-systems" };
-  const featured = { ...report, cover, featured: true, slug: "editors-pick" };
-  const stories = frontPage([
-    { ...report, cover: undefined, slug: "text-only" }, pick, featured,
-    { ...pick, status: "draft", slug: "draft" },
-    { ...pick, visibility: "disabled", slug: "hidden" },
+test("the homepage selects the latest featured cover per division, then the latest cover", () => {
+  const finance = { ...report, cover, featured: true, slug: "finance-choice", publicationDate: "2026-03-12" };
+  const law = { ...getPublishedPublications("legal")[0], cover, featured: false, publicationDate: "2026-04-15" };
+  const markets = { ...getPublishedPublications("markets")[0], cover, featured: false };
+  const { features, stories } = frontPage([
+    markets, { ...finance, slug: "older-choice", publicationDate: "2026-03-11" },
+    { ...law, slug: "older-law", publicationDate: "2026-04-14" },
+    { ...finance, slug: "newer-unfeatured", publicationDate: "2026-03-13", featured: false },
+    { ...law, slug: "no-cover", featured: true, cover: undefined },
+    { ...law, slug: "private", featured: true, visibility: "disabled" },
+    { ...markets, slug: "draft", featured: true, status: "draft" }, law, finance,
   ]);
-  assert.deepEqual(stories.map(s => s.href), [featured.slug, pick.slug, "text-only"].map(slug => "/reports/strategic/" + slug));
-  assert.equal(stories[1].facts?.length, 3);
-  assert.equal(stories[0].title, report.title);
-  assert.deepEqual(frontPage([]), []);
+  assert.deepEqual(features.map(s => s.href), [finance, law, markets].map(p => storyFor(p).href));
+  assert.equal(stories.length, 7);
+  assert.ok(stories.some(s => s.href.endsWith("/no-cover")));
+});
+
+test("cover lines never pin a report or fill a missing division", () => {
+  const pick = { ...report, cover, featured: false, slug: "amds-4-9bn-acquisition-of-zt-systems", publicationDate: "2026-02-10" };
+  const newest = { ...pick, slug: "newest", publicationDate: "2026-02-11" };
+  const { features, stories } = frontPage([pick, newest]);
+  assert.deepEqual(features, [storyFor(newest)]);
+  assert.equal(stories[0].facts?.length, 3);
+  assert.deepEqual(frontPage([]), { stories: [], features: [] });
+  assert.deepEqual(frontPage([{ ...pick, cover: undefined }]).features, []);
 });
 
 test("quick reads skip short captions and repeated summaries and stop at a complete sentence", () => {

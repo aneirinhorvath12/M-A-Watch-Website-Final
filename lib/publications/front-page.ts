@@ -16,7 +16,7 @@ interface Feature {
   facts: [string, string][];
 }
 
-const picks: Feature[] = [
+const coverLines: Feature[] = [
   {
     slug: "silver-lake-affinity-partners-and-saudi-arabia-pifs-55bn-acquistion-of-ea",
     headline: "The $55bn bid for Electronic Arts",
@@ -60,7 +60,7 @@ const picks: Feature[] = [
 ];
 
 export function storyFor(report: Publication) {
-  const pick = report.type === "strategic" ? picks.find(p => p.slug === report.slug) : undefined;
+  const pick = report.type === "strategic" ? coverLines.find(p => p.slug === report.slug) : undefined;
   const eaton = report.type === "legal" && report.slug === "eaton-corporations-9-5b-acquisition-of-boyd-thermal";
   const group = resolvePublicationIndustry(report);
   const section = { strategic: "Finance", legal: "Legal", markets: "Markets" }[report.type];
@@ -85,14 +85,17 @@ export type Story = ReturnType<typeof storyFor>;
 
 export function frontPage(catalogue: Publication[]) {
   const reports = catalogue.filter(report => report.status === "published" && report.visibility === "enabled");
-  const illustrated = reports.filter(report => report.cover);
-  const priority = [
-    ...illustrated.filter(report => report.featured),
-    ...picks.flatMap(pick => illustrated.filter(report => report.type === "strategic" && report.slug === pick.slug)),
-    ...illustrated,
-  ];
-  const leads = [...new Set(priority)].slice(0, 5);
-  return [...new Set([...leads, ...reports])].map(storyFor);
+  // Feature one illustrated report per division. Cover copy never determines placement.
+  const illustrated = reports.filter(report => report.cover).sort((a, b) =>
+    Number(b.featured) - Number(a.featured) ||
+    b.publicationDate.localeCompare(a.publicationDate) ||
+    a.slug.localeCompare(b.slug)
+  );
+  const features = (["strategic", "legal", "markets"] as const).flatMap(type => {
+    const report = illustrated.find(item => item.type === type);
+    return report ? [storyFor(report)] : [];
+  });
+  return { features, stories: reports.map(storyFor) };
 }
 
 export function excerpt(report: Publication) {

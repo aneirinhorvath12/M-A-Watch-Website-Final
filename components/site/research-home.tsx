@@ -5,26 +5,28 @@ import { useRef, useState } from "react";
 import type { HomepageEditorialContent } from "@/lib/site-content";
 import type { Story } from "@/lib/publications/front-page";
 import { Art, ResearchLink, ResearchTile } from "./research-dialog";
+import { useFeatureRotation } from "./featured-covers";
 import styles from "./research.module.css";
 
-export function ResearchHome({ stories, latest, featuredLabel }: {
+export function ResearchHome({ stories, leads, latest, featuredLabel }: {
   stories: Story[];
+  leads: Story[];
   latest: HomepageEditorialContent["latest"];
   featuredLabel: string;
 }) {
-  const leads = stories.filter(s => s.cover).slice(0, 5);
-  const [index, setIndex] = useState(0);
+  const { container, index, select, toggle, paused } = useFeatureRotation(leads.length);
   const [sector, setSector] = useState("");
   const [limit, setLimit] = useState(4);
   const start = useRef<{ x: number; y: number } | null>(null);
   const active = leads[index] ?? leads[0];
   const sectors = [...new Set(stories.map(s => s.sector))].sort();
-  const cards = stories.filter(s => sector ? s.sector === sector : s.href !== active?.href)
+  // Keep the grid still when a different feature comes into view.
+  const cards = stories.filter(s => !sector || s.sector === sector)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const step = (delta: number) => setIndex(i => (i + delta + leads.length) % leads.length);
+  const step = (delta: number) => select(index + delta);
   return (
     <>
-      {active && <section className={styles.hero} aria-label={featuredLabel} aria-roledescription="carousel"
+      {active && <section ref={container} className={styles.hero} aria-label={featuredLabel} aria-roledescription="carousel"
         onKeyDown={event => {
           if (event.target instanceof Element && event.target.closest("dialog")) return;
           if (event.key === "ArrowRight") step(1);
@@ -47,20 +49,23 @@ export function ResearchHome({ stories, latest, featuredLabel }: {
           <div className={styles.art}><Art story={active} /></div>
         </div>
         <div className={styles.lead}>
-          <div aria-live="polite" aria-atomic="true" className={styles.copy}>
-            <div key={active.href} className={styles.enter}>
-              <p className={styles.kicker}>{active.tag}</p>
-              <h2 data-long={active.title.length > 54}>{active.title}</h2>
-              {active.deck && <p className={styles.deck}>{active.deck}</p>}
-              <ResearchLink story={active} className={styles.read}>Read analysis</ResearchLink>
-            </div>
+          <div aria-live={paused ? "polite" : "off"} aria-atomic="true" className={styles.copy}>
+            {leads.map(story => (
+              <div key={story.href} className={story === active ? styles.enter : styles.inactive}>
+                <p className={styles.kicker}>{{ strategic: "Finance", legal: "Law", markets: "Markets" }[story.type]}</p>
+                <h2 data-long={story.title.length > 54}>{story.title}</h2>
+                {story.deck && <p className={styles.deck}>{story.deck}</p>}
+                <ResearchLink story={story} className={styles.read}>Read analysis</ResearchLink>
+              </div>
+            ))}
           </div>
           {leads.length > 1 && <div className={styles.controls}>
+            {toggle}
             <button aria-label="Previous feature" onClick={() => step(-1)}><ChevronLeft size={18} /></button>
             <button aria-label="Next feature" onClick={() => step(1)}><ChevronRight size={18} /></button>
             <div role="group" aria-label="Choose a feature">
               {leads.map((s, i) => <button key={s.href} aria-label={`Show ${s.title}`}
-                aria-current={s === active} onClick={() => setIndex(i)} />)}
+                aria-current={s === active} onClick={() => select(i)} />)}
             </div>
           </div>}
         </div>

@@ -1,5 +1,4 @@
-import { ReportCover } from "@/components/publications/ReportCover";
-import { ResearchLink } from "./research-dialog";
+import { FeaturedCovers } from "./featured-covers";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { ResearchHome } from "./research-home";
@@ -31,15 +30,14 @@ export function HomePageContent({
   universities?: readonly MappedUniversity[];
 }) {
   const { hero, purpose, latest, research, impact } = editorialContent;
-  const stories = frontPage(published);
+  const { stories, features } = frontPage(published);
   // Replace the original placeholder only. Keep custom labels and figures intact.
   const reportStat = DEFAULT_HOMEPAGE_EDITORIAL.impact.stats[0];
-  const covers = stories.filter(story => story.cover).slice(0, 3);
 
   return (
     <main className={styles.home}>
       <section className={society.welcome} aria-labelledby="society-title">
-        <div className={society.wrap} data-illustrated={covers.length > 0}>
+        <div className={society.wrap} data-illustrated={features.length > 0}>
           <div className={society.intro}>
             <p className={styles.kicker}>{hero.eyebrow}</p>
             <h1 id="society-title">{heroContent.title}</h1>
@@ -53,14 +51,8 @@ export function HomePageContent({
               </Link>
             </div>
           </div>
-          {covers.length > 0 && (
-            <div className={society.editions} aria-label={hero.featuredLabel} role="group">
-              {covers.map(story => (
-                <ResearchLink key={story.href} className={society.issue} label={hero.readPublicationLabel + " — " + story.title} story={story}>
-                  <ReportCover cover={story.cover} type={story.type} placement="lead" />
-                </ResearchLink>
-              ))}
-            </div>
+          {features.length > 0 && (
+            <FeaturedCovers features={features} label={hero.featuredLabel} readLabel={hero.readPublicationLabel} />
           )}
         </div>
       </section>
@@ -122,7 +114,7 @@ export function HomePageContent({
 
       {stories.length ? (
         <>
-          <ResearchHome stories={stories} latest={latest} featuredLabel={hero.featuredLabel} />
+          <ResearchHome stories={stories} leads={features} latest={latest} featuredLabel={hero.featuredLabel} />
           <DealTicker items={published.slice(0, DEAL_TICKER_LIMIT).map(report => ({
             title: report.title, href: getPublicationHref(report),
           }))} />

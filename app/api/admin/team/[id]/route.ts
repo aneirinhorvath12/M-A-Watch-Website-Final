@@ -4,7 +4,7 @@ import { createId, database, privateFiles } from "@/lib/platform";
 import { resolveUniversityInput, teamMemberSavedMessage } from "@/lib/universities";
 import {
   inspectTeamPhoto,
-  isValidLinkedInUrl,
+  normaliseLinkedInUrl,
   managedTeamPhotoKey,
   isManagedTeamPhotoReference,
   managedTeamPhotoPath,
@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const role = payload.role === undefined ? current.role : stringValue(payload.role, 160);
   const group = payload.groupName === undefined ? current.group_name : stringValue(payload.groupName, 120);
   const biography = payload.biography === undefined ? current.biography : stringValue(payload.biography, 1_500);
-  const linkedInUrl = payload.linkedInUrl === undefined ? current.linkedin_url ?? "" : stringValue(payload.linkedInUrl, 500);
+  const linkedInUrl = payload.linkedInUrl === undefined ? current.linkedin_url ?? "" : normaliseLinkedInUrl(stringValue(payload.linkedInUrl, 500));
   const removePhoto = ["on", "true", true].includes(payload.removePhoto as never);
   const requestedPhotoKey = removePhoto
     ? ""
@@ -56,7 +56,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const active = payload.activePresent === undefined ? Boolean(current.active) : ["on", "true", true].includes(payload.active as never);
   const showOnMap = payload.showOnMapPresent === undefined ? Boolean(current.show_on_map) : ["on", "true", true].includes(payload.showOnMap as never);
   if (name.length < 2 || !role || !group) return apiError("Name, role and team/group are required.", 422);
-  if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
+  if (linkedInUrl === null) return apiError("Enter a LinkedIn profile address, for example linkedin.com/in/your-name.", 422);
   // A request that leaves the university out keeps the stored one and its position.
   const university =
     payload.university === undefined

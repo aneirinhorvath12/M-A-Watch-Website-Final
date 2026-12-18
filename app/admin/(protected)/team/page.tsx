@@ -143,7 +143,7 @@ function MemberFields({ member }: { member?: TeamRow }) {
       </div>
       <div className={styles.fieldWide}><label className={styles.label} htmlFor={`${fieldPrefix}-biography`}>Short biography</label><textarea className={styles.textarea} id={`${fieldPrefix}-biography`} name="biography" defaultValue={member?.biography} maxLength={1500} /></div>
       <div className={styles.fieldThird}><label className={styles.label} htmlFor={`${fieldPrefix}-order`}>Display order</label><input className={styles.input} id={`${fieldPrefix}-order`} name="displayOrder" type="number" min="0" max="10000" defaultValue={member?.display_order ?? 0} /></div>
-      <div className={styles.fieldThird}><label className={styles.label} htmlFor={`${fieldPrefix}-linkedin`}>LinkedIn URL</label><input className={styles.input} id={`${fieldPrefix}-linkedin`} name="linkedInUrl" type="url" defaultValue={member?.linkedin_url ?? ""} /></div>
+      <div className={styles.fieldThird}><label className={styles.label} htmlFor={`${fieldPrefix}-linkedin`}>LinkedIn URL</label><input className={styles.input} id={`${fieldPrefix}-linkedin`} name="linkedInUrl" type="text" inputMode="url" autoComplete="off" placeholder="linkedin.com/in/their-name" defaultValue={member?.linkedin_url ?? ""} /></div>
       <div className={styles.fieldThird}>
         <label className={styles.label} htmlFor={`${fieldPrefix}-photo-upload`}>{member?.photo_key ? "Replace photograph" : "Upload photograph"}</label>
         <input aria-describedby={`${fieldPrefix}-photo-hint`} className={styles.input} id={`${fieldPrefix}-photo-upload`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" />

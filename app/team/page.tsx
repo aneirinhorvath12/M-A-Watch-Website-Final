@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import { TeamProfileDialog } from "@/components/site/team-profile-dialog";
 import { PageIntro } from "@/components/site/page-intro";
 import { getTeamDirectory } from "@/lib/team-directory";
+import { NEW_MEMBER_GROUP } from "@/lib/team-lifecycle";
 import { ALUMNI_GROUP_NAME } from "@/lib/team-profiles";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +17,14 @@ export const metadata: Metadata = {
 
 export default async function TeamPage() {
   const directory = await getTeamDirectory();
-  const groups = directory.filter((group) => group.name !== ALUMNI_GROUP_NAME);
-  const alumni = directory.find((group) => group.name === ALUMNI_GROUP_NAME)?.members ?? [];
+  const isAnalystGroup = (name: string) => name.trim().toLowerCase() === NEW_MEMBER_GROUP.toLowerCase();
+  const groups = directory.filter(({ name }) => name !== ALUMNI_GROUP_NAME && !isAnalystGroup(name));
+  const analysts = directory.filter(({ name }) => isAnalystGroup(name)).flatMap(group => group.members);
+  const alumni = directory.find(group => group.name === ALUMNI_GROUP_NAME)?.members ?? [];
+  const lists = [
+    { id: "team-analysts", title: NEW_MEMBER_GROUP, members: analysts },
+    { id: "team-alumni", title: ALUMNI_GROUP_NAME, members: alumni },
+  ];
   return (
     <main className="team-page">
       <PageIntro eyebrow="Team" title="The people who run M&A Watch">
@@ -27,7 +34,7 @@ export default async function TeamPage() {
         </p>
       </PageIntro>
 
-      <div className="site-shell team-groups">
+      <TeamProfileDialog>
         {directory.length === 0 ? (
           <section className="team-group" aria-labelledby="team-empty-title">
             <header className="team-group__header">
@@ -62,7 +69,7 @@ export default async function TeamPage() {
                   <div className="team-card__content">
                     <p className="team-card__role">{member.role}</p>
                     <h3>
-                      <Link className="team-card__profile" href={`/team/${member.slug}`}>{member.name}</Link>
+                      <a aria-haspopup="dialog" className="team-card__profile" href={`#profile-${member.slug}`}>{member.name}</a>
                     </h3>
                     {member.bio ? <p className="team-card__bio">{member.bio}</p> : null}
                     <p className="team-card__more" aria-hidden="true">View profile <span>→</span></p>
@@ -77,27 +84,30 @@ export default async function TeamPage() {
             </div>
           </section>
         ))}
-        {alumni.length ? (
-          <section className="team-group team-alumni" aria-labelledby="team-alumni-title">
+        {lists.map(({ id, title, members }) => members.length ? (
+          <section key={id} id={id} className={`team-group ${id}`} aria-labelledby={`${id}-title`}>
             <header className="team-group__header">
               <div>
-                <h2 id="team-alumni-title">Alumni</h2>
-                <p>People who helped build M&amp;A Watch and have since moved on.</p>
+                <h2 id={`${id}-title`}>{title}</h2>
+                {title === ALUMNI_GROUP_NAME ? <p>People who helped build M&amp;A Watch and have since moved on.</p> : null}
               </div>
             </header>
-            <ul className="team-alumni__list">
-              {alumni.map((member) => (
-                <li key={member.slug}>
-                  <Link className="team-alumni__name" href={`/team/${member.slug}`}>{member.name}</Link>
-                  <span className="team-alumni__detail">
-                    {[member.role, member.years].filter(Boolean).join(" · ")}
-                  </span>
-                </li>
-              ))}
+            <ul className="team-roster">
+              {members.map(member => {
+                const detail = member.stage === "alumni"
+                  ? [member.role, member.years].filter(Boolean).join(" · ")
+                  : member.university;
+                return (
+                  <li key={member.slug}>
+                    <a aria-haspopup="dialog" className="team-roster__name" href={`#profile-${member.slug}`}>{member.name}</a>
+                    {detail ? <span className="team-roster__detail">{detail}</span> : null}
+                  </li>
+                );
+              })}
             </ul>
           </section>
-        ) : null}
-      </div>
+        ) : null)}
+      </TeamProfileDialog>
     </main>
   );
 }

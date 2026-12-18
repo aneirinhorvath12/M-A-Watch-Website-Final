@@ -25,6 +25,29 @@ export function PageHeader({
   );
 }
 
+export function directoryPage<T>(matches: T[], requested?: string) {
+  const size = 25;
+  const pages = Math.max(1, Math.ceil(matches.length / size));
+  const number = Number(requested);
+  const page = Number.isSafeInteger(number) && number > 1 ? Math.min(number, pages) : 1;
+  return { page, pages, shown: matches.slice((page - 1) * size, page * size) };
+}
+
+export function DirectoryPager({ page, pages, url }: {
+  page: number; pages: number; url: (page: number) => string;
+}) {
+  if (pages <= 1) return null;
+  return (
+    <nav className={styles.panelHeader} aria-label="Directory pages">
+      <span className={styles.panelMeta}>Page {page} of {pages}</span>
+      <div className={styles.inlineActions}>
+        {page > 1 && <Link className={styles.buttonSecondary} prefetch={false} href={url(page - 1)}>Previous</Link>}
+        {page < pages && <Link className={styles.buttonSecondary} prefetch={false} href={url(page + 1)}>Next</Link>}
+      </div>
+    </nav>
+  );
+}
+
 export function StatusBadge({ value }: { value: string }) {
   const normalised = value.toLowerCase().replace(/\s+/g, "_");
   const good = ["active", "published", "accepted", "open", "succeeded", "live"].includes(normalised);

@@ -1501,3 +1501,26 @@
   .statCardLink,
   .contentNavCard { transition: none; }
 }
+
+.teamRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 9rem auto;
+  align-items: center;
+  gap: 1rem;
+  padding: .85rem 1.25rem;
+  color: var(--admin-ink);
+  font-size: .875rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.teamRow + .teamRow { border-top: 1px solid var(--admin-line); }
+.teamRow:hover, .teamRow:focus-visible { background: #f5f8fb; outline-offset: -3px; }
+.teamRow > :nth-child(2) { color: var(--admin-subtle); font-size: .8rem; }
+.teamRow > :nth-child(3) { justify-self: start; }
+.teamRow > :last-child { color: var(--admin-accent); font-weight: 550; }
+@media (max-width: 800px) {
+  .teamRow { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; padding: .85rem 1rem; }
+  .teamRow > :nth-child(2) { grid-column: 1; }
+  .teamRow > :nth-child(3) { grid-area: 1 / 2; justify-self: end; }
+  .teamRow > :last-child { justify-self: end; }
+}

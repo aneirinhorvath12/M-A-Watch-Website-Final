@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest, readJsonObject, stringValue } from "@/lib/admin-api";
+import { listUserAccounts } from "@/lib/admin-data";
 import { writeAudit } from "@/lib/audit";
 import { queueEmail } from "@/lib/email-queue";
 import { createId, database, normaliseEmail } from "@/lib/platform";
@@ -12,11 +13,8 @@ export async function GET(request: Request) {
   const auth = await authorizeAdminRequest(request, { superUser: true });
   if (!auth.ok) return auth.response;
   await ensureDatabase();
-  const users = await database().prepare(
-    `SELECT id, name, email, role, status, invitation_expires_at, last_login_at, created_at, updated_at
-     FROM admin_users WHERE role != 'member' ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'invited' THEN 1 ELSE 2 END, name COLLATE NOCASE`,
-  ).all();
-  return Response.json({ ok: true, users: users.results });
+  const { users } = await listUserAccounts(Object.fromEntries(new URL(request.url).searchParams));
+  return Response.json({ ok: true, users });
 }
 
 export async function POST(request: Request) {
@@ -32,7 +30,7 @@ export async function POST(request: Request) {
   if (role !== "admin" && role !== "super_user") return apiError("Choose Admin or Super User.", 422);
   await ensureDatabase();
   const existing = await database().prepare("SELECT id FROM admin_users WHERE email = ? LIMIT 1").bind(email).first<{ id: string }>();
-  if (existing) return apiError("An administrative account or invitation already uses this email address.", 409);
+  if (existing) return apiError("An account or invitation already uses this email address.", 409);
   const id = createId("user");
   const now = Date.now();
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;

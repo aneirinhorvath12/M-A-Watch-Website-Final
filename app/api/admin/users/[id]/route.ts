@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest, readJsonObject, stringValue } from "@/lib/admin-api";
+import type { AccountRole } from "@/lib/admin-auth";
 import { writeAudit } from "@/lib/audit";
 import { queueEmail } from "@/lib/email-queue";
 import { database } from "@/lib/platform";
@@ -11,7 +12,7 @@ type UserRow = {
   external_user_id: string | null;
   name: string;
   email: string;
-  role: "admin" | "super_user";
+  role: AccountRole;
   status: "invited" | "active" | "disabled";
 };
 
@@ -27,7 +28,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     "SELECT id, external_user_id, name, email, role, status FROM admin_users WHERE id = ? LIMIT 1",
   ).bind(id).first<UserRow>();
   if (!target) return apiError("Administrative account not found.", 404);
-  if ((target.role as string) === "member") {
+  if (target.role === "member") {
     return apiError("Team member sign-ins are managed on the Team screen.", 409);
   }
   const confirmationRequired = ["set_role", "disable", "reactivate", "revoke"].includes(action);

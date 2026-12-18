@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { isTrainingVisible } from "@/lib/training-visibility";
+import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/site/page-intro";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Investment banking training",
@@ -18,10 +21,10 @@ export const metadata: Metadata = {
 
 /**
  * Booking details. While these are null the page shows the price as "to be
- * confirmed" and the buy buttons are visible but cannot be clicked.
+ * confirmed" and the buy button is visible but cannot be clicked.
  * - price: the price as it should appear on the page, for example "£150".
- * - checkoutUrl: the payment page the buy buttons open, for example a Stripe
- *   Payment Link. Setting it turns the buttons on.
+ * - checkoutUrl: the payment page the buy button opens, for example a Stripe
+ *   Payment Link. Setting it turns the button on.
  * When the price and dates are set, also update "Price and dates" in
  * BEFORE_YOU_BOOK below.
  */
@@ -82,7 +85,8 @@ function BuyTrainingButton() {
   );
 }
 
-export default function TrainingPage() {
+export default async function TrainingPage() {
+  if (!(await isTrainingVisible())) notFound();
   return (
     <main className="training-page">
       <PageIntro eyebrow="Training" title="Investment banking training" tone="dark">
@@ -143,11 +147,7 @@ export default function TrainingPage() {
           <div>
             <p className="section-index">03 / Booking</p>
             <h2 id="training-booking-title">Before you book</h2>
-            <p>
-              The training is separate from joining M&amp;A Watch. If you would like to write reports with us, you
-              apply separately.
-            </p>
-            <Link className="text-link" href="/apply">How to join M&amp;A Watch <span aria-hidden="true">→</span></Link>
+            <p>The training is separate from joining M&amp;A Watch.</p>
           </div>
           <ul className="training-facts">
             {BEFORE_YOU_BOOK.map((item) => (
@@ -157,14 +157,6 @@ export default function TrainingPage() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="inline-cta">
-        <div className="site-shell inline-cta__grid">
-          <p className="eyebrow eyebrow--light">Price: {priceLabel}</p>
-          <h2>Book the training</h2>
-          <BuyTrainingButton />
         </div>
       </section>
     </main>

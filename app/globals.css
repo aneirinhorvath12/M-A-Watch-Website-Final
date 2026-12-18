@@ -1188,29 +1188,6 @@ input[type="file"] {
   font-weight: 700;
 }
 
-.inline-cta {
-  padding-block: clamp(5rem, 10vw, 9rem);
-  background: var(--color-midnight);
-  color: var(--color-white);
-}
-
-.inline-cta__grid {
-  display: grid;
-  grid-template-columns: 0.5fr 1fr auto;
-  align-items: end;
-  gap: 3rem;
-}
-
-.inline-cta__grid h2 {
-  max-width: 13ch;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.25rem, 3.9vw, 3.7rem);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-tracking);
-  line-height: 1.04;
-}
-
 /* Info */
 .info-managed { background: var(--color-white); }
 
@@ -2058,7 +2035,6 @@ input[type="file"] {
   .team-overview__grid, .home-intro__grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .home-intro__body { grid-template-columns: 1fr; align-items: start; }
   .team-grid { padding-left: 0; }
-  .inline-cta__grid { grid-template-columns: 1fr; align-items: start; }
 
   .story-section__grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .story-section__copy { grid-column: auto; }
@@ -2141,7 +2117,6 @@ input[type="file"] {
   .site-header,
   .site-footer,
   .button-row,
-  .inline-cta,
   .home-cta,
   .policy-layout__aside {
     display: none !important;
@@ -2829,10 +2804,6 @@ input[type="file"] {
   box-shadow: var(--shadow-card);
 }
 
-.inline-cta {
-  background: var(--gradient-midnight);
-}
-
 /* Light page intros get a soft sky glow. */
 .page-intro--light {
   background:
@@ -2927,10 +2898,6 @@ input[type="file"] {
   padding-block: clamp(3rem, 6vw, 5rem);
 }
 
-.inline-cta {
-  padding-block: clamp(3.5rem, 7vw, 6rem);
-}
-
 .footer-wordmark {
   margin-top: clamp(1.5rem, 4vw, 3.5rem);
 }
@@ -2972,8 +2939,7 @@ input[type="file"] {
 .home-hero__content h1,
 .section-heading h2,
 .impact-section__copy h2,
-.home-cta__panel h2,
-.inline-cta__grid h2 {
+.home-cta__panel h2 {
   line-height: 1.08;
 }
 
@@ -3121,7 +3087,7 @@ input[type="file"] {
 }
 
 .training-selection {
-  background: var(--color-sky);
+  background: var(--color-white);
 }
 
 .training-selection__grid {
@@ -3146,11 +3112,6 @@ input[type="file"] {
   margin: 1.5rem 0 0;
   color: var(--color-dark-grey);
   font-size: 0.9rem;
-}
-
-.training-selection .text-link {
-  margin-top: 0.4rem;
-  color: var(--color-midnight);
 }
 
 .training-facts {

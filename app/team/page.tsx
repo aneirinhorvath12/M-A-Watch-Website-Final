@@ -98,14 +98,6 @@ export default async function TeamPage() {
           </section>
         ) : null}
       </div>
-
-      <section className="inline-cta">
-        <div className="site-shell inline-cta__grid">
-          <p className="eyebrow eyebrow--light">Join us</p>
-          <h2>Want to write for M&amp;A Watch?</h2>
-          <Link className="button button--light" href="/apply">Apply to join <span aria-hidden="true">→</span></Link>
-        </div>
-      </section>
     </main>
   );
 }

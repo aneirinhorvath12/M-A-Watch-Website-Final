@@ -8,7 +8,7 @@ import { ensureDatabase } from "@/db/bootstrap";
 import { getAdminActor } from "@/lib/admin-auth";
 import { database, safeJson } from "@/lib/platform";
 import { getLivePublishedPublications } from "@/lib/publications";
-import { getPublicApplicationSettings, getPublicTeamMembers } from "@/lib/public-content";
+import { getPublicTeamMembers } from "@/lib/public-content";
 import { mapUniversities } from "@/lib/universities";
 import {
   coerceManagedContent,
@@ -63,9 +63,8 @@ export default async function ContentPreviewPage({
   );
 
   if (page === "homepage") {
-    const [published, applicationSettings, teamMembers] = await Promise.all([
+    const [published, teamMembers] = await Promise.all([
       getLivePublishedPublications(),
-      getPublicApplicationSettings(),
       getPublicTeamMembers(),
     ]);
     return (
@@ -76,7 +75,6 @@ export default async function ContentPreviewPage({
           heroContent={draft("homepage.hero") as BasicPageContent}
           overviewContent={draft("homepage.overview") as BasicPageContent}
           editorialContent={draft("homepage.editorial") as HomepageEditorialContent}
-          applicationSettings={applicationSettings}
           universities={mapUniversities(teamMembers.filter((member) => member.showOnMap))}
         />
       </>

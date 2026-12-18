@@ -254,16 +254,6 @@ export const DEFAULT_INFO_PAGE: InfoPageContent = {
       type: "paragraph",
       text: "Each report is written by a team of analysts working on one deal to a deadline. They split the research between them, write the report together and publish it on this site.",
     },
-    {
-      type: "cta",
-      eyebrow: "Our reports",
-      heading: "See what our members have written",
-      body: "Start with our latest strategic reports, or find out how to join the society and write one yourself.",
-      primaryLabel: "Read reports",
-      primaryHref: "/reports/strategic",
-      secondaryLabel: "Apply to join",
-      secondaryHref: "/apply",
-    },
   ],
 };
 

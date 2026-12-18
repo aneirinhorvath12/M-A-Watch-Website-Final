@@ -21,7 +21,6 @@ const publicRoutes = [
   "/reports/industry",
   "/markets",
   "/apply",
-  "/training",
   "/team",
   "/info",
   "/privacy",
@@ -90,6 +89,12 @@ if (!robots?.includes("/admin") || !robots.includes("/preview")) {
 }
 
 const sitemap = await responses.get("/sitemap.xml")?.text();
+const trainingListed = sitemap?.includes("/training</loc>") ?? false;
+const trainingLinked = (await home.text()).includes('href="/training"');
+const training = await request("/training");
+if (trainingListed !== trainingLinked || training.status !== (trainingListed ? 200 : 404)) {
+  failures.push("Training page visibility differs between the navigation, sitemap and public URL");
+}
 if (sitemap?.includes("/admin") || sitemap?.includes("/preview")) {
   failures.push("sitemap contains a private route");
 }
@@ -101,7 +106,7 @@ if (failures.length) {
 } else {
   console.log(
     `${releaseMode ? "Release" : "Smoke"} acceptance passed for ${baseUrl.origin} ` +
-      `(${publicRoutes.length + 2} checks).`,
+      `(${publicRoutes.length + 3} checks).`,
   );
 }
 

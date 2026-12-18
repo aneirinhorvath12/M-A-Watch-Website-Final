@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getLivePublishedPublications, getPublicationHref } from "@/lib/publications";
+import { isTrainingVisible } from "@/lib/training-visibility";
 import { getTeamDirectory } from "@/lib/team-directory";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,9 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mawatch.org";
   const now = new Date();
-  const staticPages = ["", "/reports", "/reports/strategic", "/reports/legal", "/reports/industry", "/markets", "/apply", "/training", "/team", "/info", "/privacy", "/retention", "/terms", "/accessibility"];
+  const staticPages = ["", "/reports", "/reports/strategic", "/reports/legal", "/reports/industry", "/markets", "/apply", "/team", "/info", "/privacy", "/retention", "/terms", "/accessibility"];
+
+  if (await isTrainingVisible()) staticPages.push("/training");
 
   return [
     ...staticPages.map((path) => ({

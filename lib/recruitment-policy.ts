@@ -201,6 +201,11 @@ export function secureAdminLoginUrl(siteUrl: unknown): string | null {
   return origin ? new URL("/admin/login", origin).toString() : null;
 }
 
+export function secureMemberAccountUrl(siteUrl: unknown): string | null {
+  const origin = canonicalHttpsSiteUrl(siteUrl);
+  return origin ? new URL("/account", origin).toString() : null;
+}
+
 export const APPLICANT_DELETION_REASONS = [
   "retention_expired",
   "privacy_request",

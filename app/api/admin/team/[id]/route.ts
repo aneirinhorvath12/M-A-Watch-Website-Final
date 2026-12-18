@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     name: string; role: string; group_name: string; photo_key: string | null; photo_alt: string | null;
     biography: string; linkedin_url: string | null; display_order: number; active: number;
     university: string | null; university_latitude: number | null; university_longitude: number | null;
-    updated_at: number;
+    show_on_map: number; updated_at: number;
   }>();
   if (!current) return apiError("Team member not found.", 404);
   const expectedUpdatedAt =
@@ -54,6 +54,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const photoAlt = payload.photoAlt === undefined ? current.photo_alt ?? "" : stringValue(payload.photoAlt, 220);
   const displayOrder = payload.displayOrder === undefined ? current.display_order : Math.max(0, Math.min(10_000, Number.parseInt(stringValue(payload.displayOrder, 8) || "0", 10) || 0));
   const active = payload.activePresent === undefined ? Boolean(current.active) : ["on", "true", true].includes(payload.active as never);
+  const showOnMap = payload.showOnMapPresent === undefined ? Boolean(current.show_on_map) : ["on", "true", true].includes(payload.showOnMap as never);
   if (name.length < 2 || !role || !group) return apiError("Name, role and team/group are required.", 422);
   if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
   // A request that leaves the university out keeps the stored one and its position.
@@ -111,7 +112,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       db.prepare(
         `UPDATE team_members SET name = ?, role = ?, group_name = ?, photo_key = ?, photo_alt = ?,
           biography = ?, linkedin_url = ?, display_order = ?,
-          university = ?, university_latitude = ?, university_longitude = ?, active = ?, updated_at = ?
+          university = ?, university_latitude = ?, university_longitude = ?, show_on_map = ?, active = ?, updated_at = ?
          WHERE id = ? AND updated_at = ? AND photo_key IS ?`,
       ).bind(
         name,
@@ -125,6 +126,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         university.university,
         university.latitude,
         university.longitude,
+        showOnMap ? 1 : 0,
         active ? 1 : 0,
         now,
         id,

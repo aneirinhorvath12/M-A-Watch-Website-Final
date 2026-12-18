@@ -27,6 +27,11 @@ export type PublicTeamMember = {
   universityLatitude?: number;
   universityLongitude?: number;
   displayOrder: number;
+  stage: "current" | "alumni";
+  joinedAt?: number;
+  leftAt?: number;
+  /** Whether this person counts towards the homepage university map. */
+  showOnMap: boolean;
 };
 
 export type PublicApplicationSettings = {
@@ -71,14 +76,18 @@ export async function getPublishedSiteContact(): Promise<SiteContactContent> {
   return getPublishedManagedContent("site.contact") as Promise<SiteContactContent>;
 }
 
+/**
+ * Everyone who may be shown publicly: the profile is active and the person's
+ * consent is on record. Alumni are included, marked by `stage`.
+ */
 export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
   try {
     await ensureDatabase();
     const rows = await database()
       .prepare(
         `SELECT id, name, role, group_name, biography, photo_key, photo_alt, linkedin_url, display_order,
-                university, university_latitude, university_longitude
-         FROM team_members WHERE active = 1
+                university, university_latitude, university_longitude, stage, joined_at, left_at, show_on_map
+         FROM team_members WHERE active = 1 AND consent_at IS NOT NULL
          ORDER BY group_name ASC, display_order ASC, name ASC`,
       )
       .all<{
@@ -94,6 +103,10 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
         university: string | null;
         university_latitude: number | null;
         university_longitude: number | null;
+        stage?: string | null;
+        joined_at?: number | null;
+        left_at?: number | null;
+        show_on_map?: number | null;
       }>();
     return rows.results.map((row) => ({
       id: row.id,
@@ -108,21 +121,14 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
       universityLatitude: row.university_latitude ?? undefined,
       universityLongitude: row.university_longitude ?? undefined,
       displayOrder: row.display_order,
+      stage: row.stage === "alumni" ? "alumni" : "current",
+      joinedAt: row.joined_at ?? undefined,
+      leftAt: row.left_at ?? undefined,
+      // Alumni are never on the map; others follow their own setting.
+      showOnMap: row.stage !== "alumni" && row.show_on_map !== 0,
     }));
   } catch {
     return [];
-  }
-}
-
-export async function hasManagedTeamRecords(): Promise<boolean> {
-  try {
-    await ensureDatabase();
-    const row = await database()
-      .prepare("SELECT COUNT(*) AS count FROM team_members")
-      .first<{ count: number }>();
-    return (row?.count ?? 0) > 0;
-  } catch {
-    return false;
   }
 }
 

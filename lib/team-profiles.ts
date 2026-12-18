@@ -3,6 +3,11 @@
  * Nothing here touches the database, so it can be tested directly.
  */
 
+import { TEAM_GROUP_NAMES, type TeamStage } from "@/lib/team-lifecycle";
+
+/** Heading of the final section of the Team page. */
+export const ALUMNI_GROUP_NAME = "Alumni";
+
 export type TeamMemberProfile = {
   name: string;
   role: string;
@@ -12,6 +17,9 @@ export type TeamMemberProfile = {
   photoAlt?: string;
   linkedInUrl?: string;
   university?: string;
+  stage: TeamStage;
+  /** "2024 to 2026" and similar, when the dates are known. */
+  years?: string;
 };
 
 export type TeamGroup<T> = {
@@ -20,62 +28,14 @@ export type TeamGroup<T> = {
 };
 
 /**
- * Sections in order of seniority, shown until team members are added in the
- * admin area. Add names to a group to show it; groups with no members are
- * hidden.
+ * Team members are shown in order of seniority when their group name matches
+ * one of the standard sections; other groups follow.
  */
-export const DEFAULT_TEAM_GROUPS: TeamGroup<Omit<TeamMemberProfile, "groupName">>[] = [
-  {
-    name: "Founding members",
-    members: [
-      { name: "Aneirin Horvath", role: "Co-Founder" },
-      { name: "Alp Lester", role: "Co-Founder" },
-      { name: "Jack Hulford-Funnell", role: "Co-Founder" },
-      { name: "Meriel Horvath", role: "Co-Founder" },
-      { name: "Alina Vyas", role: "Co-Founder" },
-    ],
-  },
-  {
-    name: "Managing Director",
-    members: [{ name: "Arwel Horvath", role: "Managing Director" }],
-  },
-  {
-    name: "Senior Vice Presidents",
-    members: [
-      { name: "Shaun Johnson", role: "Senior Vice President Law", linkedInUrl: "https://www.linkedin.com/in/shaun-johnson-b33100250/" },
-      { name: "Rishi Samant", role: "Senior Vice President Law", linkedInUrl: "https://www.linkedin.com/in/rishi-samant-b6a293243/" },
-      { name: "John Colman", role: "Senior Vice President Finance" },
-      { name: "Seb Lama", role: "Senior Vice President Finance" },
-      { name: "Jack Wilson", role: "Senior Vice President Markets", linkedInUrl: "https://www.linkedin.com/in/jack-wilson-6aber326/" },
-      { name: "Krish Kothari", role: "Senior Vice President Markets" },
-    ],
-  },
-  {
-    name: "Vice Presidents",
-    members: [
-      { name: "Drasti Vala", role: "Vice President Finance", linkedInUrl: "https://www.linkedin.com/in/drasti-v/" },
-      { name: "Samuel Bral", role: "Vice President Finance", linkedInUrl: "https://www.linkedin.com/in/samuel-bral/" },
-    ],
-  },
-  { name: "Team Leads", members: [] },
-  { name: "Analysts", members: [] },
-];
-
-/**
- * Team members added in the admin area are shown in the same order of
- * seniority when their group name matches; other groups follow.
- */
-const TEAM_GROUP_ORDER = DEFAULT_TEAM_GROUPS.map((group) => group.name.toLocaleLowerCase("en-GB"));
+const TEAM_GROUP_ORDER = TEAM_GROUP_NAMES.map((name) => name.toLocaleLowerCase("en-GB"));
 
 function groupRank(name: string): number {
   const index = TEAM_GROUP_ORDER.indexOf(name.trim().toLocaleLowerCase("en-GB"));
   return index === -1 ? TEAM_GROUP_ORDER.length : index;
-}
-
-export function defaultTeamMembers(): TeamMemberProfile[] {
-  return DEFAULT_TEAM_GROUPS.flatMap((group) =>
-    group.members.map((member) => ({ ...member, groupName: group.name })),
-  );
 }
 
 /** Groups members by seniority. Members keep the order they arrive in. */

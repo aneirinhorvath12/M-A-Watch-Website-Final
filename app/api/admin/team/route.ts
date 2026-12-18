@@ -40,6 +40,10 @@ export async function POST(request: Request) {
   }
   if (requestedPhotoKey && !normaliseTeamPhotoPath(requestedPhotoKey)) return apiError("Enter a same-site image path ending in AVIF, GIF, JPEG, PNG or WebP.", 422);
   if (requestedPhotoKey && !photoAlt) return apiError("Add alternative text when a photograph asset is supplied.", 422);
+  const stage = payload.stage === "alumni" ? "alumni" : "current";
+  const showOnMap = stage === "current" && ["on", "true", true].includes(payload.showOnMap as never);
+  // Without the person's agreement the profile is saved but stays private.
+  const consentConfirmed = ["on", "true", true].includes(payload.consentConfirmed as never);
   await ensureDatabase();
   const id = createId("team");
   const now = Date.now();
@@ -71,16 +75,20 @@ export async function POST(request: Request) {
     await database().prepare(
       `INSERT INTO team_members
        (id, name, role, group_name, photo_key, photo_alt, biography, linkedin_url, display_order,
-        university, university_latitude, university_longitude, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        university, university_latitude, university_longitude, active, stage, show_on_map,
+        consent_at, consent_by, joined_at, left_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       id, name, role, group, photoKey, photoAlt || null, biography, linkedInUrl || null, displayOrder,
-      university.university, university.latitude, university.longitude, now, now,
+      university.university, university.latitude, university.longitude,
+      stage, showOnMap ? 1 : 0,
+      consentConfirmed ? now : null, consentConfirmed ? auth.actor.id : null,
+      stage === "alumni" ? null : now, null, now, now,
     ).run();
   } catch (error) {
     if (uploadedKey) await privateFiles().delete(uploadedKey);
     throw error;
   }
-  await writeAudit({ actorId: auth.actor.id, action: "team_member.created", entityType: "team_member", entityId: id });
-  return Response.json({ ok: true, message: teamMemberSavedMessage("Team member created.", university) }, { status: 201 });
+  await writeAudit({ actorId: auth.actor.id, action: "team_member.created", entityType: "team_member", entityId: id, metadata: { consentRecordedOnBehalf: consentConfirmed } });
+  return Response.json({ ok: true, message: teamMemberSavedMessage(consentConfirmed ? "Team member created and shown on the website." : "Team member created. The profile stays private until consent is recorded.", university) }, { status: 201 });
 }

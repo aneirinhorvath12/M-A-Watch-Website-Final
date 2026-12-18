@@ -6,6 +6,7 @@ export type EmailJob = {
     | "applicant-confirmation"
     | "new-application-admin"
     | "account-invitation"
+    | "member-invitation"
     | "account-disabled";
   to: string[];
   data: Record<string, string>;

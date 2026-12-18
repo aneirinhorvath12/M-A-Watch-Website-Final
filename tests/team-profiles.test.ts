@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DEFAULT_TEAM_GROUPS,
   groupTeamMembers,
   publicationsByMember,
   teamMemberSlug,
@@ -42,5 +41,4 @@ test("groups follow seniority, hide empty groups and keep unknown groups last", 
     { name: "C", role: "Co-Founder", groupName: "founding members" },
   ]);
   assert.deepEqual(groups.map((group) => group.name), ["founding members", "Analysts", "Alumni"]);
-  assert.ok(DEFAULT_TEAM_GROUPS.some((group) => group.members.length === 0));
 });

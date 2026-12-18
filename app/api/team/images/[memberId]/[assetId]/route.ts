@@ -1,5 +1,5 @@
 import { ensureDatabase } from "@/db/bootstrap";
-import { getAdminActor } from "@/lib/admin-auth";
+import { getAccountActor, isAdminActor } from "@/lib/admin-auth";
 import { database, privateFiles } from "@/lib/platform";
 import {
   managedTeamPhotoKey,
@@ -24,15 +24,19 @@ export async function GET(
   if (!photoPath) return new Response("Not found", { status: 404 });
   const member = await database()
     .prepare(
-      "SELECT active FROM team_members WHERE id = ? AND photo_key = ? LIMIT 1",
+      "SELECT active, consent_at, account_id FROM team_members WHERE id = ? AND photo_key = ? LIMIT 1",
     )
     .bind(memberId, photoPath)
-    .first<{ active: number }>();
+    .first<{ active: number; consent_at: number | null; account_id: string | null }>();
   if (!member) return new Response("Not found", { status: 404 });
 
-  const isPublic = Boolean(member.active);
-  if (!isPublic && !(await getAdminActor())) {
-    return new Response("Not found", { status: 404 });
+  // Public only once the person has consented; until then the photograph is
+  // visible to administrators and to the member it belongs to.
+  const isPublic = Boolean(member.active) && member.consent_at != null;
+  if (!isPublic) {
+    const actor = await getAccountActor();
+    const allowed = isAdminActor(actor) || (actor !== null && actor.id === member.account_id);
+    if (!allowed) return new Response("Not found", { status: 404 });
   }
   const key = managedTeamPhotoKey(photoPath);
   if (!key) return new Response("Not found", { status: 404 });

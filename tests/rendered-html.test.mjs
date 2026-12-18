@@ -398,8 +398,10 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.doesNotMatch(firstHtml, /Managed applications closed/);
 
     // Illustrated reports must never displace the saved society introduction or main join link.
-    store.published = ["first", "second"].map(slug => ({
-      id: slug, slug, title: "Illustrated report " + slug, type: "strategic", summary: "",
+    store.published = ["first", "second", "law", "markets"].map(slug => ({
+      id: slug, slug, title: "Illustrated report " + slug,
+      type: slug === "law" ? "legal" : slug === "markets" ? "markets" : "strategic",
+      featured: Number(slug === "second"), summary: "",
       created_at: 1, updated_at: 1, publication_date: 1, authors: "[]", search_text: "",
       structured_metadata: "{}", parse_warnings: "[]", web_body: "[]",
       cover_image_key: JSON.stringify({
@@ -416,6 +418,15 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(html, /<h1[^>]*>Second live editorial headline<\/h1>/);
     assert.match(html, /Managed secondary action[\s\S]*?aria-haspopup="dialog"[\s\S]*?Report artwork/);
     assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
+    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+    const welcome = main.split("</section>")[0];
+    const carousel = main.split('aria-roledescription="carousel"')[1].split("</section>")[0];
+    for (const area of [welcome, carousel]) {
+      const links = [...area.matchAll(/<a href="([^"]+)"[^>]+aria-haspopup="dialog"/g)];
+      assert.deepEqual(links.map(match => match[1]), [
+        "/reports/strategic/second", "/reports/legal/law", "/markets/markets",
+      ]);
+    }
     assert.match(html, /Managed current thinking/);
     assert.match(html, /Managed chapters/);
     assert.doesNotMatch(html, /Read managed application details/);

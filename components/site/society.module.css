@@ -71,7 +71,7 @@
   border-radius: 2px;
   box-shadow: 0 1px 2px #0004, 0 12px 25px -6px #0004, 0 32px 46px -15px #0003;
   overflow: hidden;
-  transform: rotate(var(--rotation, 0deg));
+  transform: translate(var(--x, 0%), var(--y, 0%)) rotate(var(--rotation, 0deg));
 }
 .issue::after {
   content: "";
@@ -80,12 +80,35 @@
   background: linear-gradient(90deg, #0002, #fff3 .8%, #0002 1.4%, transparent 2%, #fff1 3%, transparent 35%);
   pointer-events: none;
 }
-.issue:first-child { z-index: 2; }
-.issue:nth-child(2) { --rotation: -13deg; left: 4%; top: 9%; z-index: 1; }
-.issue:nth-child(3) { --rotation: 13deg; left: 40%; top: 9%; }
+.front { z-index: 2; }
+.left { --rotation: -13deg; --x: -32%; --y: 8%; z-index: 1; }
+.right { --rotation: 13deg; --x: 32%; --y: 8%; z-index: 0; }
 .issue:hover, .issue:focus-visible { translate: 0 -5%; }
+.issue:focus-visible { z-index: 3; }
+.editions .rotation {
+  position: absolute;
+  bottom: -1.5rem;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: #ffffffde;
+  border: 1px solid #15151722;
+  z-index: 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.rotation { display: none !important; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .issue { transition: translate .35s cubic-bezier(.2,.75,.25,1); }
+  .issue {
+    transition: translate .35s ease, transform .8s cubic-bezier(.22,.68,.22,1), z-index .8s;
+  }
+  .front { animation: turn .8s ease-in-out; }
+}
+@keyframes turn {
+  50% { scale: 1.045; translate: 0 -6%; }
 }
 .split .link { margin-top: 1.5rem; }
 .work h2 { font-size: clamp(1.7rem, 2.1vw, 2.25rem); letter-spacing: -.04em; }

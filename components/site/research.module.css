@@ -71,7 +71,10 @@
 }
 .noArt { display: grid; place-items: center; background: #183344; color: white; text-align: center; font-weight: 600; }
 .lead { min-height: var(--height); display: flex; align-items: center; position: relative; padding-block: 3.3rem 6.2rem; }
-.copy { width: 51%; max-width: 42rem; }
+.copy { display: grid; width: 51%; max-width: 42rem; }
+/* Reserve space for the tallest feature so rotation never moves the page. */
+.copy > div { grid-area: 1 / 1; align-self: center; min-width: 0; }
+.inactive { visibility: hidden; }
 .kicker { font-size: .8rem; font-weight: 640; letter-spacing: .115em; text-transform: uppercase; line-height: 1.35; }
 .copy .kicker { color: #ffffffdb; margin-bottom: 1.3rem; }
 .copy h2, .row h2, .quick h2 {

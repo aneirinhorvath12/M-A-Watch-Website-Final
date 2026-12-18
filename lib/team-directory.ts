@@ -27,6 +27,7 @@ export async function getTeamDirectory(): Promise<TeamGroup<TeamDirectoryMember>
         photoKey: member.photoKey,
         photoAlt: member.photoAlt,
         linkedInUrl: member.linkedInUrl,
+        university: member.university,
       }))
     : defaultTeamMembers();
   // Addresses are assigned in display order so they match on every page.

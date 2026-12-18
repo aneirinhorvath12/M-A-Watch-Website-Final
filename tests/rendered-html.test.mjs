@@ -536,6 +536,15 @@ test("D1-backed team photographs reach the public page with their approved alter
       /id="purpose-title"[\s\S]*?Where we study[\s\S]*?aria-label="London School of Economics: 1 member"[\s\S]*?id="research-areas-title"/,
     );
     assert.doesNotMatch(homeHtml, /An unlisted university/);
+
+    // A profile names the member's university, with its location when known.
+    const profileHtml = async (slug) => (await worker.fetch(
+      new Request(`http://localhost/team/${slug}`),
+      { DB, ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    )).text();
+    assert.match(await profileHtml("priya-shah"), /<dt>University<\/dt><dd>London School of Economics, United Kingdom<\/dd>/);
+    assert.match(await profileHtml("sam-okoro"), /<dt>University<\/dt><dd>An unlisted university<\/dd>/);
   } finally {
     delete globalThis.__testCloudflareEnv;
   }

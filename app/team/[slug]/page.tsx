@@ -11,6 +11,7 @@ import {
 } from "@/lib/publications";
 import { getTeamMemberBySlug } from "@/lib/team-directory";
 import { publicationsByMember } from "@/lib/team-profiles";
+import { findKnownUniversity } from "@/lib/universities";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,14 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
   };
 }
 
+/** Adds the city and country when the university is one the site knows. */
+function universityLabel(name: string): string {
+  const known = findKnownUniversity(name);
+  if (!known) return name;
+  const place = known.name.includes(known.city) ? known.country : `${known.city}, ${known.country}`;
+  return `${known.name}, ${place}`;
+}
+
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return [words[0], words.length > 1 ? words[words.length - 1] : undefined]
@@ -62,6 +71,7 @@ export default async function TeamMemberPage({ params }: ProfilePageProps) {
   const details: { label: string; value: string }[] = [
     { label: "Role", value: member.role },
     { label: "Team", value: member.groupName },
+    ...(member.university ? [{ label: "University", value: universityLabel(member.university) }] : []),
     ...(work.length
       ? [
           {
@@ -105,7 +115,9 @@ export default async function TeamMemberPage({ params }: ProfilePageProps) {
               </div>
             )}
             <div>
-              <p className="team-profile__role">{member.role}</p>
+              <p className="team-profile__role">
+                {member.role}{member.university ? ` · ${member.university}` : ""}
+              </p>
               <h1>{member.name}</h1>
               {member.linkedInUrl ? (
                 <a className="button team-profile__linkedin" href={member.linkedInUrl} rel="noreferrer" target="_blank">

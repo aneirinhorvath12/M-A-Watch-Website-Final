@@ -44,6 +44,20 @@ test("managed team image paths remain member-scoped", () => {
   assert.equal(managedTeamPhotoKey(`/api/team/images/${memberId}/../cv.pdf`), null);
 });
 
+test("original team IDs round-trip through upload and storage without accepting arbitrary paths", () => {
+  const id = "team_founding_example-double-name";
+  const jpg = assetId.replace(".png", ".jpg");
+  const path = `/api/team/images/${id}/${jpg}`;
+  assert.equal(managedTeamPhotoPath(id, jpg), path);
+  assert.equal(managedTeamPhotoKey(path), `private/team-assets/${id}/${jpg}`);
+  for (const invalid of ["team_founding_", "team_founding_a--b", "team_founding_a-b/", "team_founding_a-b%2Fc", "team_founding_../a-b", "team_other_a-b"]) {
+    assert.equal(managedTeamPhotoPath(invalid, jpg), null);
+    assert.equal(managedTeamPhotoKey(`/api/team/images/${invalid}/${jpg}`), null);
+  }
+  assert.equal(managedTeamPhotoPath(id, "not-an-asset.jpg"), null);
+  assert.equal(managedTeamPhotoKey(path + "/extra"), null);
+});
+
 test("team upload inspection accepts complete, decodable fixture files", async () => {
   const fixtures = [
     { bytes: VALID_PNG, name: "portrait.png", type: "image/png", extension: "png" },

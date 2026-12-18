@@ -205,14 +205,16 @@ export function normaliseTeamPhotoPath(value: string): string | undefined {
   }
 }
 
+// Migration 0010 seeded the original team with name-based IDs. Later profiles
+// use createId("team"). Both formats must stay within one URL path segment.
+const TEAM_PHOTO_MEMBER_ID = /^team_(?:[0-9a-f-]{36}|founding_[a-z]+(?:-[a-z]+)+)$/i;
+const TEAM_PHOTO_ASSET_ID = /^[0-9a-f-]{36}\.(?:jpe?g|png|webp)$/i;
+
 export function managedTeamPhotoPath(
   memberId: string,
   assetId: string,
 ): string | null {
-  if (
-    !/^team_[0-9a-f-]{36}$/i.test(memberId) ||
-    !/^[0-9a-f-]{36}\.(?:jpe?g|png|webp)$/i.test(assetId)
-  ) {
+  if (memberId.length > 100 || !TEAM_PHOTO_MEMBER_ID.test(memberId) || !TEAM_PHOTO_ASSET_ID.test(assetId)) {
     return null;
   }
   return `/api/team/images/${memberId}/${assetId}`;
@@ -234,10 +236,9 @@ export function isManagedTeamPhotoReference(value: string): boolean {
 }
 
 export function managedTeamPhotoKey(path: string): string | null {
-  const match = path.match(
-    /^\/api\/team\/images\/(team_[0-9a-f-]{36})\/([0-9a-f-]{36}\.(?:jpe?g|png|webp))$/i,
-  );
-  return match ? `private/team-assets/${match[1]}/${match[2]}` : null;
+  const match = path.match(/^\/api\/team\/images\/([^/]+)\/([^/]+)$/i);
+  if (!match || !managedTeamPhotoPath(match[1], match[2])) return null;
+  return `private/team-assets/${match[1]}/${match[2]}`;
 }
 
 export async function inspectTeamPhoto(file: File): Promise<InspectedTeamPhoto> {

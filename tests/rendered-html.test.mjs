@@ -813,6 +813,9 @@ function securityD1({
       if (sql.includes("FROM content_entries WHERE key = ?")) {
         return contentEntries.find((entry) => entry.key === bindings[0]) ?? null;
       }
+      if (sql.includes("SELECT * FROM team_members WHERE id = ? LIMIT 1")) {
+        return teamMembers.find(member => member.id === bindings[0]) ?? null;
+      }
       if (sql.includes("FROM team_members WHERE id = ? AND photo_key = ?")) {
         const member = teamMembers.find(
           (candidate) =>
@@ -2683,6 +2686,28 @@ test("the image optimizer resolves only public managed routes and keeps derivati
   assert.equal(optimized.status, 200);
   assert.equal(optimized.headers.get("content-type"), "image/webp");
   assert.equal(optimized.headers.get("cache-control"), "public, max-age=300, s-maxage=300, must-revalidate");
+  const member = {
+    id: "team_founding_example-member", name: "Example Member", role: "Director", group_name: "Founders",
+    active: 1, consent_at: 1, updated_at: 1, photo_key: null, university_latitude: null, university_longitude: null,
+  };
+  const admin = adminRow();
+  const teamD1 = securityD1({ teamMembers: [member], admins: [admin] });
+  const form = new FormData();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  form.set("photo", new File([png], "portrait.png", { type: "image/png" }));
+  form.set("photoAlt", "Test portrait");
+  const upload = await fetchSecurityRoute(`/api/admin/team/${member.id}`, {
+    d1: teamD1, r2, method: "PATCH", identity: admin, headers: { origin: "https://mawatch.test" }, body: form,
+  });
+  assert.equal(upload.status, 200, await upload.text());
+  const update = teamD1.calls.find(call => call.sql.includes("UPDATE team_members SET name"));
+  member.photo_key = update.bindings[3];
+  assert.ok(member.photo_key.startsWith(`/api/team/images/${member.id}/`));
+  const portrait = `/_vinext/image?url=${encodeURIComponent(member.photo_key)}&w=640&q=75`;
+  const options = { d1: teamD1, r2, runtime, headers: { accept: "image/webp,image/*" } };
+  assert.equal((await fetchSecurityRoute(portrait, options)).status, 200);
+  member.consent_at = null;
+  assert.equal((await fetchSecurityRoute(portrait, { ...options, identity: admin })).status, 404);
   assert.equal(staticFetches, 0, "managed API images must be sourced through their reference-gated route");
 
   const unpublished = securityD1({ publications: [{ ...publication, status: "draft" }] });

@@ -7,6 +7,7 @@ import {
   type MaintenanceMonitoringEnv,
 } from "@/lib/maintenance-monitoring";
 import { resolvePublicationContentMode } from "@/lib/publications/content-mode";
+import { managedTeamPhotoKey } from "@/lib/team-media";
 import { applyResponseSecurity } from "@/lib/response-security";
 import type { JobRunSummary } from "@/lib/job-runner";
 
@@ -144,7 +145,7 @@ function isManagedImageSourcePath(pathname: string): boolean {
   return (
     /^\/api\/publications\/[^/]+\/(?:images|cover)\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/i.test(pathname) ||
     /^\/api\/content\/info\/assets\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/i.test(pathname) ||
-    /^\/api\/team\/images\/team_[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpe?g|png|webp)$/i.test(pathname)
+    managedTeamPhotoKey(pathname) !== null
   );
 }
 

@@ -457,6 +457,22 @@ test("server-renders the team by seniority and the home page without chapters", 
   assert.doesNotMatch(homeHtml, /brand-values__icon/);
 });
 
+test("each team member opens a profile with their details and an unknown address is not found", async () => {
+  const teamHtml = await (await render("/team")).text();
+  assert.match(teamHtml, /href="\/team\/jack-hulford-funnell"[^>]*>Jack Hulford-Funnell</);
+
+  const profile = await render("/team/jack-wilson");
+  assert.equal(profile.status, 200);
+  const html = await profile.text();
+  assert.match(html, /<h1>Jack Wilson<\/h1>/);
+  assert.match(html, /Senior Vice President Markets/);
+  assert.match(html, /href="https:\/\/www\.linkedin\.com\/in\/jack-wilson-6aber326\/"/);
+  assert.match(html, /href="\/team"/);
+  assert.match(html, /Reports[\s\S]{0,40}Jack[\s\S]{0,40}writes will appear here/);
+
+  assert.equal((await render("/team/not-a-member")).status, 404);
+});
+
 test("D1-backed team photographs reach the public page with their approved alternative text", async () => {
   const store = {
     content: {},

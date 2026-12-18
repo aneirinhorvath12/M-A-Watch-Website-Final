@@ -8,7 +8,6 @@ import { DEAL_TICKER_LIMIT, DealTicker, WAYS_OF_WORKING } from "./brand-elements
 import { getPublicationHref, type Publication } from "@/lib/publications";
 import styles from "./research.module.css";
 import society from "./society.module.css";
-import type { PublicApplicationSettings } from "@/lib/public-content";
 import type { MappedUniversity } from "@/lib/universities";
 import { UniversityMap } from "./university-map";
 import {
@@ -17,37 +16,21 @@ import {
   type HomepageEditorialContent,
 } from "@/lib/site-content";
 
-/**
- * Pairs editor-managed strings with content-derived keys that stay stable when
- * an editor removes or reorders entries (duplicates get an occurrence suffix).
- */
-function withContentKeys(values: readonly string[], prefix: string) {
-  const seen = new Map<string, number>();
-  return values.map((value) => {
-    const occurrence = seen.get(value) ?? 0;
-    seen.set(value, occurrence + 1);
-    return { key: `${prefix}-${value}-${occurrence}`, value };
-  });
-}
-
 export function HomePageContent({
   published,
   heroContent,
   overviewContent,
   editorialContent,
-  applicationSettings,
   universities = [],
 }: {
   published: Publication[];
   heroContent: BasicPageContent;
   overviewContent: BasicPageContent;
   editorialContent: HomepageEditorialContent;
-  applicationSettings: PublicApplicationSettings;
   /** Universities of active team members; the map is hidden while there are none. */
   universities?: readonly MappedUniversity[];
 }) {
-  const { hero, purpose, latest, research, impact, application } = editorialContent;
-  const { open } = applicationSettings;
+  const { hero, purpose, latest, research, impact } = editorialContent;
   const stories = frontPage(published);
   // Replace the original placeholder only. Keep custom labels and figures intact.
   const reportStat = DEFAULT_HOMEPAGE_EDITORIAL.impact.stats[0];
@@ -174,24 +157,6 @@ export function HomePageContent({
             </div>
           ))}
         </dl>
-      </section>
-
-      <section className={society.recruit} aria-labelledby="join-title">
-        <div className={society.split}>
-          <div>
-            <p className={styles.kicker}>{open ? application.openEyebrow : application.closedEyebrow}</p>
-            <h2 id="join-title">{open ? application.openTitle : application.closedTitle}</h2>
-            <ul aria-label={hero.disciplinesAriaLabel}>
-              {withContentKeys(hero.disciplines, "discipline").map(({ key, value }) => <li key={key}>{value}</li>)}
-            </ul>
-          </div>
-          <div>
-            <p>{application.body}</p>
-            <Link className={society.button} href={application.ctaHref}>
-              {open ? application.openCtaLabel : application.closedCtaLabel} <ArrowUpRight size={18} aria-hidden />
-            </Link>
-          </div>
-        </div>
       </section>
     </main>
   );

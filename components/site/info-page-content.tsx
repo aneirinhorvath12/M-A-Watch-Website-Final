@@ -57,6 +57,11 @@ function InfoBlock({ block, privatePreview }: { block: InfoContentBlock; private
       </p>
     );
   }
+  // Published About pages may still contain the former default closing panel.
+  if (block.heading === "See what our members have written" &&
+      block.primaryHref === "/reports/strategic" && block.secondaryHref === "/apply") {
+    return null;
+  }
   return (
     <section className="info-managed__cta" aria-label={block.heading}>
       <div>

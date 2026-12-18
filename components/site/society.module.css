@@ -33,7 +33,7 @@
   text-wrap: balance;
 }
 .intro p:first-child, .split p:first-child, .divisions p:first-child, .campuses p:first-child { color: var(--subtle); }
-.intro h1 + p, .split h2 + p, .divisions h2 + p, .campuses h2 + p, .recruit .split > div + div p {
+.intro h1 + p, .split h2 + p, .divisions h2 + p, .campuses h2 + p {
   max-width: 48ch;
   margin-top: 1.4rem;
   font-size: clamp(1.06rem, 1.36vw, 1.28rem);
@@ -124,13 +124,6 @@
 .stats div { display: flex; flex-direction: column-reverse; gap: .5rem; }
 .stats dt { color: var(--subtle); }
 .stats dd { font-weight: 590; font-size: clamp(2.4rem, 4vw, 4.75rem); letter-spacing: -.055em; line-height: 1; }
-.recruit { background: #06372e; color: white; }
-.recruit .split { align-items: center; }
-.recruit .split p:first-child, .recruit .split > div + div p { color: #ffffffe0; margin-top: 0; }
-.recruit ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 1.4rem 0 0; list-style: none; }
-.recruit li + li::before { content: '·'; margin-right: .5rem; }
-.recruit .button { background: white; color: var(--ink); margin-top: 1.6rem; }
-.recruit .button:hover { background: #e5efed; }
 
 @media (max-width: 63rem) {
   .actions { gap: 1rem; }

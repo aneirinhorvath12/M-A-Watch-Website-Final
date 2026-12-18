@@ -71,6 +71,18 @@ test("server-renders the branded home page", async () => {
   assert.doesNotMatch(ticker, />(?:Strategy|Regulation|Valuation|Execution)</);
 });
 
+test("the header keeps the application link without a second recruitment panel", async () => {
+  for (const path of ["/", "/training", "/team", "/info"]) {
+    const html = (await (await render(path)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
+    const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
+    const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? "";
+    assert.match(header, /href="\/apply"[^>]*>(Join us|How to apply)<\/a>/, path);
+    assert.ok(main, path);
+    assert.doesNotMatch(main, /join-title|inline-cta|info-managed__cta|Start your application/, path);
+    assert.equal(main.match(/href="\/apply"/g)?.length ?? 0, path === "/" ? 1 : 0, path);
+  }
+});
+
 test("server-renders Industry Watch, Training and the advisor filter", async () => {
   const industry = await render("/reports/industry");
   assert.equal(industry.status, 200);
@@ -88,9 +100,9 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const trainingHtml = await training.text();
   assert.match(trainingHtml, /<h1>Investment banking training<\/h1>/);
   assert.match(trainingHtml, /separate from joining M&amp;A Watch/);
-  // Until a checkout link is set, both buy buttons are placeholders that cannot be clicked.
+  // Until a checkout link is set, the remaining buy button stays disabled.
   const buyButtons = [...trainingHtml.matchAll(/<(a|button)[^>]*class="[^"]*training-buy[^"]*"[^>]*>/g)];
-  assert.equal(buyButtons.length, 2);
+  assert.equal(buyButtons.length, 1);
   for (const [tag, element] of buyButtons) {
     assert.equal(element, "button");
     assert.match(tag, /\sdisabled=""/);
@@ -337,6 +349,7 @@ test("D1-backed public pages render fresh published content on the next request"
           { type: "paragraph", text: "Markup stays text: <script>not executable</script>" },
           { type: "image", src: "/og.png", alt: "M&A Watch branded preview", caption: "Managed image caption" },
           { type: "link", label: "Read the team page", href: "/team" },
+          { type: "cta", eyebrow: "Our reports", heading: "See what our members have written", body: "Legacy panel", primaryLabel: "Read reports", primaryHref: "/reports/strategic", secondaryLabel: "Apply to join", secondaryHref: "/apply" },
           { type: "cta", eyebrow: "Next", heading: "Managed call to action", body: "Continue through a safe site path.", primaryLabel: "Read reports", primaryHref: "/reports/strategic", secondaryLabel: "", secondaryHref: "" },
         ],
       },
@@ -378,9 +391,9 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.doesNotMatch(firstHtml, /Managed rule one/);
     assert.match(firstHtml, /Research managed in the CMS/);
     assert.match(firstHtml, /Managed chapters/);
-    assert.match(firstHtml, /Managed applications closed/);
+    assert.doesNotMatch(firstHtml, /Managed applications closed/);
 
-    // Illustrated reports must never displace the saved society or recruitment sections.
+    // Illustrated reports must never displace the saved society introduction or main join link.
     store.published = ["first", "second"].map(slug => ({
       id: slug, slug, title: "Illustrated report " + slug, type: "strategic", summary: "",
       created_at: 1, updated_at: 1, publication_date: 1, authors: "[]", search_text: "",
@@ -401,7 +414,7 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
     assert.match(html, /Managed current thinking/);
     assert.match(html, /Managed chapters/);
-    assert.match(html, /Read managed application details/);
+    assert.doesNotMatch(html, /Read managed application details/);
 
     const contact = await worker.fetch(new Request("http://localhost/api/content/site.contact"), runtimeEnv, context);
     assert.equal(contact.status, 200);
@@ -419,6 +432,7 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.doesNotMatch(infoHtml, /<script>not executable<\/script>/);
     assert.match(infoHtml, /alt="M&amp;A Watch branded preview"/);
     assert.match(infoHtml, /Managed call to action/);
+    assert.doesNotMatch(infoHtml, /Legacy panel/);
 
     const privacy = await worker.fetch(new Request("http://localhost/privacy"), runtimeEnv, context);
     assert.equal(privacy.status, 200);

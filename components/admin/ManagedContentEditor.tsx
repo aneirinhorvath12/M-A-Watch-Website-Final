@@ -178,8 +178,6 @@ function HomepageEditor({
   const setLatest = (latest: HomepageEditorialContent["latest"]) => update({ ...value, latest });
   const setResearch = (research: HomepageEditorialContent["research"]) => update({ ...value, research });
   const setImpact = (impact: HomepageEditorialContent["impact"]) => update({ ...value, impact });
-  const setApplication = (application: HomepageEditorialContent["application"]) => update({ ...value, application });
-  const disciplineKeys = useListKeys(value.hero.disciplines.length);
   const areaKeys = useListKeys(value.research.areas.length);
   const statKeys = useListKeys(value.impact.stats.length);
   return (
@@ -197,19 +195,7 @@ function HomepageEditor({
           <div className={styles.formGrid}>
             <div className={styles.fieldHalf}><InputField label="Secondary link label" value={value.hero.secondaryCtaLabel} maxLength={100} onChange={(secondaryCtaLabel) => setHero({ ...value.hero, secondaryCtaLabel })} /></div>
             <div className={styles.fieldHalf}><InputField label="Secondary link" value={value.hero.secondaryCtaHref} maxLength={500} onChange={(secondaryCtaHref) => setHero({ ...value.hero, secondaryCtaHref })} /></div>
-            <div className={styles.fieldWide}><InputField label="Discipline list accessibility label" value={value.hero.disciplinesAriaLabel} maxLength={100} onChange={(disciplinesAriaLabel) => setHero({ ...value.hero, disciplinesAriaLabel })} /></div>
           </div>
-          <Card title="Research disciplines">
-            <div className={styles.contentFields}>
-              {value.hero.disciplines.map((discipline, index) => (
-                <div className={styles.formGrid} key={disciplineKeys.keyAt(index)}>
-                  <div className={styles.fieldHalf}><InputField label={`Discipline ${index + 1}`} value={discipline} maxLength={40} onChange={(next) => setHero({ ...value.hero, disciplines: replaceAt(value.hero.disciplines, index, next) })} /></div>
-                  <div className={styles.fieldQuarter}><button className={styles.buttonDanger} type="button" disabled={value.hero.disciplines.length === 1} onClick={() => { disciplineKeys.remove(index); setHero({ ...value.hero, disciplines: value.hero.disciplines.filter((_, itemIndex) => itemIndex !== index) }); }}>Remove</button></div>
-                </div>
-              ))}
-              <button className={styles.buttonSecondary} type="button" disabled={value.hero.disciplines.length >= 8} onClick={() => { disciplineKeys.append(); setHero({ ...value.hero, disciplines: [...value.hero.disciplines, "New discipline"] }); }}>Add discipline</button>
-            </div>
-          </Card>
           <Card title="Featured research note">
             <div className={styles.formGrid}>
               <div className={styles.fieldHalf}><InputField label="Featured label" value={value.hero.featuredLabel} maxLength={80} onChange={(featuredLabel) => setHero({ ...value.hero, featuredLabel })} /></div>
@@ -312,21 +298,6 @@ function HomepageEditor({
             </Card>
           ))}
           <button className={styles.buttonSecondary} type="button" disabled={value.impact.stats.length >= 8} onClick={() => { statKeys.append(); setImpact({ ...value.impact, stats: [...value.impact.stats, { value: "0", label: "New statistic" }] }); }}>Add statistic</button>
-        </div>
-      </Card>
-
-      <Card title="Application call to action">
-        <div className={styles.contentFields}>
-          <div className={styles.formGrid}>
-            <div className={styles.fieldHalf}><InputField label="Open-state label" value={value.application.openEyebrow} maxLength={100} onChange={(openEyebrow) => setApplication({ ...value.application, openEyebrow })} /></div>
-            <div className={styles.fieldHalf}><InputField label="Closed-state label" value={value.application.closedEyebrow} maxLength={100} onChange={(closedEyebrow) => setApplication({ ...value.application, closedEyebrow })} /></div>
-            <div className={styles.fieldHalf}><InputField label="Open-state title" value={value.application.openTitle} maxLength={180} onChange={(openTitle) => setApplication({ ...value.application, openTitle })} /></div>
-            <div className={styles.fieldHalf}><InputField label="Closed-state title" value={value.application.closedTitle} maxLength={180} onChange={(closedTitle) => setApplication({ ...value.application, closedTitle })} /></div>
-            <div className={styles.fieldWide}><TextField label="Body" value={value.application.body} maxLength={1500} onChange={(body) => setApplication({ ...value.application, body })} /></div>
-            <div className={styles.fieldHalf}><InputField label="Open-state button" value={value.application.openCtaLabel} maxLength={100} onChange={(openCtaLabel) => setApplication({ ...value.application, openCtaLabel })} /></div>
-            <div className={styles.fieldHalf}><InputField label="Closed-state button" value={value.application.closedCtaLabel} maxLength={100} onChange={(closedCtaLabel) => setApplication({ ...value.application, closedCtaLabel })} /></div>
-            <div className={styles.fieldWide}><InputField label="Button link" value={value.application.ctaHref} maxLength={500} onChange={(ctaHref) => setApplication({ ...value.application, ctaHref })} /></div>
-          </div>
         </div>
       </Card>
     </div>

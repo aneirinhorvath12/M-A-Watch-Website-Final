@@ -4,7 +4,6 @@ import { getLivePublishedPublications } from "@/lib/publications";
 import {
   getPublishedBasicContent,
   getPublishedHomepageEditorial,
-  getPublicApplicationSettings,
   getPublicTeamMembers,
 } from "@/lib/public-content";
 import { mapUniversities } from "@/lib/universities";
@@ -26,14 +25,12 @@ export default async function Home() {
     heroContent,
     overviewContent,
     editorialContent,
-    applicationSettings,
     teamMembers,
   ] = await Promise.all([
     getLivePublishedPublications(),
     getPublishedBasicContent("homepage.hero"),
     getPublishedBasicContent("homepage.overview"),
     getPublishedHomepageEditorial(),
-    getPublicApplicationSettings(),
     getPublicTeamMembers(),
   ]);
 
@@ -43,7 +40,6 @@ export default async function Home() {
       heroContent={heroContent}
       overviewContent={overviewContent}
       editorialContent={editorialContent}
-      applicationSettings={applicationSettings}
       universities={mapUniversities(teamMembers.filter((member) => member.showOnMap))}
     />
   );

@@ -145,8 +145,6 @@
 .site-main .form-section-heading { border-color: var(--public-rule); gap: .8rem; grid-template-columns: auto 1fr; }
 .site-main .form-section-heading > span { color: var(--public-muted); }
 .site-main .application-form :is(input:not([type="radio"],[type="checkbox"]), select, textarea) { border-radius: .65rem; }
-.site-main :is(.inline-cta, .info-managed__cta, .training-selection) { background: #06372e; color: white; }
-.site-main .training-selection .section-index { color: #ffffffbf; }
 .site-main .policy-layout__content { font-size: 1.07rem; }
 .site-main .policy-layout__aside { top: 2rem; }
 @media (max-width: 50rem) {

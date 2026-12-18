@@ -41,8 +41,8 @@ const SECTIONS: Array<{
   },
   {
     key: "homepage.editorial",
-    label: "Homepage research, impact and application sections",
-    description: "Manage the research cards, impact statistics and both application call-to-action states.",
+    label: "Homepage research and impact",
+    description: "Manage the research cards and impact statistics.",
     previewHref: "/preview/content/homepage",
   },
   {
@@ -83,8 +83,8 @@ const CONTENT_WORKSPACES: Array<{
   {
     key: "homepage-editorial",
     group: "Homepage",
-    label: "Research, impact and applications",
-    description: "Manage featured research, impact statistics and both application call-to-action states.",
+    label: "Research and impact",
+    description: "Manage featured research and impact statistics.",
     entryKey: "homepage.editorial",
   },
   {

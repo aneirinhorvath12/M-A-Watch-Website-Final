@@ -27,6 +27,28 @@ export type TeamMemberRequestResult =
   | { ok: true; value: TeamMemberRequest }
   | { ok: false; error: string; status: 400 | 413 };
 
+/**
+ * Tidies a LinkedIn address however it was pasted: without "https://", with
+ * "http://", with or without "www.", or with tracking parameters. Returns ""
+ * for an empty value and null when it is not a LinkedIn address.
+ */
+export function normaliseLinkedInUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:\/\//i, "https://")
+    : /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed.replace(/^\/+/, "")}`;
+  if (!isValidLinkedInUrl(withScheme)) return null;
+  const url = new URL(withScheme);
+  // The share and tracking parameters LinkedIn appends are not part of the address.
+  url.search = "";
+  url.hash = "";
+  if (url.pathname === "/" || url.pathname === "") return null;
+  return url.toString();
+}
+
 export function isValidLinkedInUrl(value: string): boolean {
   if (!value) return true;
   try {

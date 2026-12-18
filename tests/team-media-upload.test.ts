@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   inspectTeamPhoto,
   isValidLinkedInUrl,
+  normaliseLinkedInUrl,
   managedTeamPhotoKey,
   managedTeamPhotoPath,
   MAX_TEAM_MEMBER_MULTIPART_BYTES,
@@ -171,3 +172,18 @@ function oversizedStreamingRequest(contentLength?: string): Request {
   };
   return new Request("https://mawatch.example/api/admin/team", init);
 }
+
+test("LinkedIn addresses are accepted however they are pasted and stored in one form", () => {
+  const stored = "https://www.linkedin.com/in/aneirin-horvath-006aa0197";
+  assert.equal(normaliseLinkedInUrl("www.linkedin.com/in/aneirin-horvath-006aa0197"), stored);
+  assert.equal(normaliseLinkedInUrl("  http://www.linkedin.com/in/aneirin-horvath-006aa0197 "), stored);
+  assert.equal(normaliseLinkedInUrl(`${stored}?utm_source=share&trk=abc#top`), stored);
+  assert.equal(normaliseLinkedInUrl("linkedin.com/in/example/"), "https://linkedin.com/in/example/");
+  assert.equal(normaliseLinkedInUrl("uk.linkedin.com/in/example"), "https://uk.linkedin.com/in/example");
+  assert.equal(normaliseLinkedInUrl(""), "");
+  assert.equal(normaliseLinkedInUrl("linkedin.com"), null);
+  assert.equal(normaliseLinkedInUrl("example.com/in/example"), null);
+  assert.equal(normaliseLinkedInUrl("linkedin.com.evil.example/in/example"), null);
+  assert.equal(normaliseLinkedInUrl("javascript:alert(1)//linkedin.com/in/x"), null);
+  assert.equal(normaliseLinkedInUrl("https://user:pass@linkedin.com/in/example"), null);
+});

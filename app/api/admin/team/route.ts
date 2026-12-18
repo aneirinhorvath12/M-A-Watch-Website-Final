@@ -5,7 +5,7 @@ import { createId, database, privateFiles } from "@/lib/platform";
 import { resolveUniversityInput, teamMemberSavedMessage } from "@/lib/universities";
 import {
   inspectTeamPhoto,
-  isValidLinkedInUrl,
+  normaliseLinkedInUrl,
   isManagedTeamPhotoReference,
   managedTeamPhotoPath,
   normaliseTeamPhotoPath,
@@ -22,12 +22,12 @@ export async function POST(request: Request) {
   const role = stringValue(payload.role, 160);
   const group = stringValue(payload.groupName, 120);
   const biography = stringValue(payload.biography, 1_500);
-  const linkedInUrl = stringValue(payload.linkedInUrl, 500);
+  const linkedInUrl = normaliseLinkedInUrl(stringValue(payload.linkedInUrl, 500));
   const requestedPhotoKey = stringValue(payload.photoKey, 500);
   const photoAlt = stringValue(payload.photoAlt, 220);
   const displayOrder = Math.max(0, Math.min(10_000, Number.parseInt(stringValue(payload.displayOrder, 8) || "0", 10) || 0));
   if (name.length < 2 || !role || !group) return apiError("Name, role and team/group are required.", 422);
-  if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
+  if (linkedInUrl === null) return apiError("Enter a LinkedIn profile address, for example linkedin.com/in/your-name.", 422);
   const university = resolveUniversityInput(
     stringValue(payload.university, 160),
     stringValue(payload.universityLatitude, 24),

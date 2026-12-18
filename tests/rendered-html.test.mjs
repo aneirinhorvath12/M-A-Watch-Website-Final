@@ -475,18 +475,20 @@ const TEAM_FIXTURE = [
   ["Arwel Horvath", "Managing Director", "Managing Director"],
   ["Jack Wilson", "Senior Vice President Markets", "Senior Vice Presidents", "https://www.linkedin.com/in/jack-wilson-6aber326/"],
   ["Drasti Vala", "Vice President Finance", "Vice Presidents", "https://www.linkedin.com/in/drasti-v/"],
+  ["Jordan Bell", "Team Lead, Law", "Team Leads"],
+  ["Lina Shah", "Analyst, Finance", "Analysts"],
   ["Morgan Reyes", "Analyst, Law", "Analysts", null, "alumni"],
 ].map(([name, role, group_name, linkedin_url = null, stage = "current"], index) => ({
   id: `team-fixture-${index}`,
   name,
   role,
   group_name,
-  biography: "",
+  biography: name === "Lina Shah" ? "Studies economics." : "",
   photo_key: null,
   photo_alt: null,
   linkedin_url,
   display_order: index,
-  university: null,
+  university: name === "Lina Shah" ? "University of Warwick" : null,
   university_latitude: null,
   university_longitude: null,
   stage,
@@ -494,8 +496,8 @@ const TEAM_FIXTURE = [
   left_at: stage === "alumni" ? Date.UTC(2026, 5, 1) : null,
 }));
 
-async function renderWithTeam(path, teamMembers) {
-  const DB = mockD1({ content: {}, teamMembers });
+async function renderWithTeam(path, teamMembers, published = []) {
+  const DB = mockD1({ content: {}, teamMembers, published });
   globalThis.__testCloudflareEnv = { DB };
   try {
     const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -516,14 +518,20 @@ test("server-renders the team by seniority with alumni last, and the home page w
   assert.equal(team.status, 200);
   const teamHtml = await team.text();
   const sections = [...teamHtml.matchAll(/<h2 id="team-group-\d+">([^<]+)<\/h2>/g)].map((match) => match[1]);
-  assert.deepEqual(sections, ["Founders", "Managing Director", "Senior Vice Presidents", "Vice Presidents"]);
+  assert.deepEqual(sections, ["Founders", "Managing Director", "Senior Vice Presidents", "Vice Presidents", "Team Leads"]);
   assert.match(teamHtml, /Aneirin Horvath/);
   assert.match(teamHtml, /Senior Vice President Markets/);
   assert.match(teamHtml, /href="https:\/\/www\.linkedin\.com\/in\/drasti-v\/"/);
   assert.doesNotMatch(teamHtml, /Portrait placeholder|team-card__portrait|placeholder content/i);
+  assert.match(teamHtml, /class="team-card__profile" href="#profile-jordan-bell">Jordan Bell</);
+  const analysts = teamHtml.split('id="team-analysts"')[1].split("</section>")[0];
+  assert.match(analysts, /class="team-roster__name" href="#profile-lina-shah">Lina Shah</);
+  assert.match(analysts, /University of Warwick/);
+  assert.doesNotMatch(analysts, /team-card|Studies economics/);
+  assert.match(await (await renderWithTeam("/api/team/profile?slug=lina-shah", TEAM_FIXTURE)).text(), /Studies economics/);
   // Alumni are a quiet list after the current team, never a current-team card.
   assert.match(teamHtml, /<h2 id="team-alumni-title">Alumni<\/h2>/);
-  assert.match(teamHtml, /href="\/team\/morgan-reyes" class="team-alumni__name">Morgan Reyes</);
+  assert.match(teamHtml, /class="team-roster__name" href="#profile-morgan-reyes">Morgan Reyes</);
   assert.match(teamHtml, /Analyst, Law · 2024 to 2026/);
   assert.ok(teamHtml.indexOf("team-alumni-title") > teamHtml.indexOf("Vice President Finance"));
 
@@ -539,23 +547,33 @@ test("server-renders the team by seniority with alumni last, and the home page w
   assert.doesNotMatch(homeHtml, /brand-values__icon/);
 });
 
-test("each team member opens a profile with their details and an unknown address is not found", async () => {
+test("team popouts use public data, preserve shared links and reject unknown profiles", async () => {
   const teamHtml = await (await renderWithTeam("/team", TEAM_FIXTURE)).text();
-  assert.match(teamHtml, /href="\/team\/jack-hulford-funnell"[^>]*>Jack Hulford-Funnell</);
-
-  const profile = await renderWithTeam("/team/jack-wilson", TEAM_FIXTURE);
+  assert.match(teamHtml, /href="#profile-jack-hulford-funnell"[^>]*>Jack Hulford-Funnell</);
+  const legacy = await renderWithTeam("/team/jack-wilson", TEAM_FIXTURE);
+  assert.equal(legacy.status, 307);
+  assert.match(legacy.headers.get("location"), /\/team#profile-jack-wilson$/);
+  const profile = await renderWithTeam("/api/team/profile?slug=jack-wilson", TEAM_FIXTURE);
   assert.equal(profile.status, 200);
-  const html = await profile.text();
-  assert.match(html, /<h1>Jack Wilson<\/h1>/);
-  assert.match(html, /Senior Vice President Markets/);
-  assert.match(html, /href="https:\/\/www\.linkedin\.com\/in\/jack-wilson-6aber326\/"/);
-  assert.match(html, /href="\/team"/);
-  assert.match(html, /Reports[\s\S]{0,40}Jack[\s\S]{0,40}writes will appear here/);
-
-  const alumnus = await (await renderWithTeam("/team/morgan-reyes", TEAM_FIXTURE)).text();
-  assert.match(alumnus, /Alumni · Analyst, Law/);
-  assert.match(alumnus, /2024 to 2026/);
-
+  assert.equal(profile.headers.get("cache-control"), "no-store");
+  const { member, work } = await profile.json();
+  assert.equal(member.name, "Jack Wilson");
+  assert.equal(member.role, "Senior Vice President Markets");
+  assert.equal(member.linkedInUrl, "https://www.linkedin.com/in/jack-wilson-6aber326/");
+  assert.deepEqual(work, []);
+  const published = ["Jack Wilson", "Other Person"].map((author, index) => ({
+    id: String(index), slug: "deal-" + index, title: "Deal " + index, type: "legal",
+    featured: 0, summary: "", created_at: 1, updated_at: 1, publication_date: 1,
+    authors: JSON.stringify([author]), search_text: "", structured_metadata: "{}", parse_warnings: "[]", web_body: "[]",
+  }));
+  const withWork = await (await renderWithTeam("/api/team/profile?slug=jack-wilson", TEAM_FIXTURE, published)).json();
+  assert.deepEqual(withWork.work.map(story => story.href), ["/reports/legal/deal-0"]);
+  assert.equal(withWork.details.find(item => item.label === "Published").value, "1 deal report");
+  assert.ok(!("account_id" in member || "id" in member || "email" in member));
+  const alumnus = await (await renderWithTeam("/api/team/profile?slug=morgan-reyes", TEAM_FIXTURE)).json();
+  assert.equal(alumnus.member.stage, "alumni");
+  assert.equal(alumnus.member.years, "2024 to 2026");
+  assert.equal((await renderWithTeam("/api/team/profile?slug=not-a-member", TEAM_FIXTURE)).status, 404);
   assert.equal((await renderWithTeam("/team/not-a-member", TEAM_FIXTURE)).status, 404);
 });
 
@@ -651,13 +669,16 @@ test("D1-backed team photographs reach the public page with their approved alter
     assert.match(html, /Ada Founder/);
 
     // A profile names the member's university, with its location when known.
-    const profileHtml = async (slug) => (await worker.fetch(
-      new Request(`http://localhost/team/${slug}`),
-      { DB, ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
-      { waitUntil() {}, passThroughOnException() {} },
-    )).text();
-    assert.match(await profileHtml("priya-shah"), /<dt>University<\/dt><dd>London School of Economics, United Kingdom<\/dd>/);
-    assert.match(await profileHtml("sam-okoro"), /<dt>University<\/dt><dd>An unlisted university<\/dd>/);
+    const profileUniversity = async (slug) => {
+      const response = await worker.fetch(
+        new Request(`http://localhost/api/team/profile?slug=${slug}`),
+        { DB, ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+        { waitUntil() {}, passThroughOnException() {} },
+      );
+      return (await response.json()).details.find(field => field.label === "University").value;
+    };
+    assert.equal(await profileUniversity("priya-shah"), "London School of Economics, United Kingdom");
+    assert.equal(await profileUniversity("sam-okoro"), "An unlisted university");
   } finally {
     delete globalThis.__testCloudflareEnv;
   }
@@ -755,6 +776,9 @@ function securityD1({
     bind: (...values) => statement(sql, values),
     first: async () => {
       calls.push({ operation: "first", sql, bindings });
+      if (sql.includes("FROM admin_users WHERE id = ? LIMIT 1")) {
+        return admins.find(account => account.id === bindings[0]) ?? null;
+      }
       if (sql.includes("FROM admin_users WHERE external_user_id = ? OR email = ?")) {
         return admins.find(
           (admin) => admin.external_user_id === bindings[0] || admin.email === bindings[1],
@@ -813,7 +837,7 @@ function securityD1({
       if (sql.includes("FROM content_entries WHERE key = ?")) {
         return contentEntries.find((entry) => entry.key === bindings[0]) ?? null;
       }
-      if (sql.includes("SELECT * FROM team_members WHERE id = ? LIMIT 1")) {
+      if (sql.includes("SELECT * FROM team_members WHERE id = ? LIMIT 1") || sql.includes("WHERE team.id = ? LIMIT 1")) {
         return teamMembers.find(member => member.id === bindings[0]) ?? null;
       }
       if (sql.includes("FROM team_members WHERE id = ? AND photo_key = ?")) {
@@ -831,7 +855,13 @@ function securityD1({
     all: async () => {
       calls.push({ operation: "all", sql, bindings });
       if (sql.includes("FROM sqlite_schema")) return { results: schema };
-      if (sql.includes("FROM admin_users ORDER BY")) return { results: admins };
+      if (sql.includes("FROM team_members team LEFT JOIN admin_users account")) return { results: teamMembers };
+      if (sql.includes("FROM admin_users u LEFT JOIN team_members")) {
+        return { results: admins.map(account => {
+          const profile = teamMembers.find(item => item.account_id === account.id);
+          return { ...account, team_id: profile?.id, team_role: profile?.role, team_stage: profile?.stage };
+        }) };
+      }
       if (sql.includes("SELECT id, type, payload, attempts FROM background_jobs")) {
         return { results: queuedJobs };
       }
@@ -1897,6 +1927,86 @@ test("direct admin APIs deny anonymous, non-member, under-privileged and cross-o
     0,
     "cross-origin mutation denial must happen before identity or database access",
   );
+});
+
+test("Team filters before paging and loads only the requested editor", async () => {
+  const admin = adminRow({});
+  const teamMembers = Array.from({ length: 56 }, (_, index) => ({
+    id: "team_" + index, name: "Person " + index, group_name: "Analysts", role: "Analyst, Finance",
+    stage: index === 55 ? "alumni" : "current", consent_at: 100, active: 1, university: "University of York",
+    account_email: "mail" + index + "@example.test", biography: "Profile text " + index, updated_at: 100,
+  }));
+  const d1 = securityD1({ admins: [admin], teamMembers });
+  async function team(query = "") {
+    const result = await fetchSecurityRoute("/admin/team" + query, {
+      d1, identity: admin, headers: { accept: "text/html" },
+    });
+    assert.equal(result.status, 200);
+    return (await result.text()).replace(/<script[\s\S]*?<\/script>/g, "").replaceAll("<!-- -->", "").replaceAll("&amp;", "&");
+  }
+  const first = await team();
+  assert.match(first, /Page 1 of 3/);
+  assert.doesNotMatch(first, /Profile text|Person 25|<textarea/);
+  const last = await team("?q=york&group=Analysts&stage=live&page=99");
+  assert.match(last, /55 of 56 profiles/);
+  assert.match(last, /Person 54/);
+  assert.doesNotMatch(last, /Person 55/);
+  const url = "?q=york&group=Analysts&stage=live&page=3";
+  assert.ok(last.includes(url + "&profile=team_54"));
+  const editor = await team(url + "&profile=team_54");
+  assert.ok(editor.includes('/admin/team' + url + '"'));
+  assert.match(editor, /Profile text 54/);
+  assert.equal(editor.match(/<textarea/g)?.length, 1);
+  assert.match(await team("?q=mail55&stage=alumni"), /Person 55/);
+  assert.match(await team("?group=Founders"), /No matching profiles/);
+  assert.match(await team("?profile=new"), /new-team-member-name/);
+});
+
+test("Super Users can filter member sign-ins without granting administrative controls", async () => {
+  const owner = adminRow({ id: TEST_SUPER_USER_ID, role: "super_user", email: "owner@example.test" });
+  const admin = adminRow({ id: "user_admin", email: "staff@example.test" });
+  const member = adminRow({ id: "user_reader", email: "reader@example.test", role: "member" });
+  const invited = { ...adminRow({ id: "user_pending", email: "pending@example.test", role: "member" }), status: "invited" };
+  const disabled = { ...adminRow({ id: "user_former", email: "former@example.test", role: "member" }), status: "disabled" };
+  const d1 = securityD1({
+    admins: [owner, admin, member, invited, disabled],
+    teamMembers: [{ id: "team_member", account_id: member.id, role: "Analyst, Law", stage: "alumni" }],
+  });
+  async function directory(query = "") {
+    const response = await fetchSecurityRoute("/admin/users" + query, {
+      d1, identity: owner, headers: { accept: "text/html" },
+    });
+    assert.equal(response.status, 200);
+    return (await response.text()).replace(/<script[\s\S]*?<\/script>/g, "").replaceAll("<!-- -->", "");
+  }
+  const all = await directory();
+  for (const user of [owner, admin, member, invited, disabled]) assert.ok(all.includes(user.email));
+  assert.match(all, /Final active Super User/);
+  const members = await directory("?role=member");
+  assert.match(members, /Alumni · Analyst, Law/);
+  assert.match(members, /admin\/team\?profile=team_member/);
+  assert.match(members, /No linked profile/);
+  assert.doesNotMatch(members, /staff@example.test|Change role|Reactivate|Resend|Revoke/);
+  assert.match(await directory("?role=member&status=invited"), /pending@example.test/);
+  assert.match(await directory("?role=member&status=invited&q=reader"), /No accounts match/);
+  assert.doesNotMatch(await directory("?role=admin"), /reader@example.test|Final active Super User/);
+  assert.match(await directory("?role=super_user"), /Final active Super User/);
+  const response = await fetchSecurityRoute("/api/admin/users?role=member&status=active&q=LAW", { d1, identity: owner });
+  assert.deepEqual((await response.json()).users.map(user => user.id), [member.id]);
+  const many = securityD1({ admins: [owner, ...Array.from({ length: 31 }, (_, index) =>
+    adminRow({ id: "member_" + index, role: "member", email: "member" + index + "@example.test" }))] });
+  const secondPage = await fetchSecurityRoute("/admin/users?role=member&page=2", {
+    d1: many, identity: owner, headers: { accept: "text/html" },
+  });
+  const secondHtml = await secondPage.text();
+  assert.match(secondHtml, /member30@example.test/);
+  assert.doesNotMatch(secondHtml, /member24@example.test/);
+  const change = await fetchSecurityRoute("/api/admin/users/" + member.id, {
+    d1, identity: owner, method: "PATCH",
+    headers: { "content-type": "application/json", origin: "https://mawatch.test" },
+    body: JSON.stringify({ action: "set_role", role: "admin", confirmed: "true" }),
+  });
+  assert.equal(change.status, 409);
 });
 
 test("the users page distinguishes email setup and maintenance freshness without exposing credentials", async () => {

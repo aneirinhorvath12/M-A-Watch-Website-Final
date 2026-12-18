@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { Story } from "@/lib/publications/front-page";
 import styles from "./research.module.css";
 
-function Sheet({ label, children, close }: { label: string; children: ReactNode; close: () => void }) {
+export function Sheet({ label, children, close }: { label: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;

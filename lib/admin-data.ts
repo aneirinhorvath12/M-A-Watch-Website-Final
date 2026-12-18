@@ -1,7 +1,47 @@
+import type { AccountRole, AdminStatus } from "@/lib/admin-auth";
 import { ensureDatabase } from "@/db/bootstrap";
 import { d1LikePattern } from "@/lib/d1-query";
 import { database, safeJson } from "@/lib/platform";
 import { activeApplicantRetentionSql } from "@/lib/applicant-retention";
+
+type UserAccount = {
+  id: string;
+  name: string;
+  email: string;
+  role: AccountRole;
+  status: AdminStatus;
+  invitation_expires_at: number | null;
+  last_login_at: number | null;
+  created_at: number;
+  updated_at: number;
+  team_id: string | null;
+  team_role: string | null;
+  team_stage: "current" | "alumni" | null;
+};
+
+export type AccountFilters = { q?: string; role?: string; status?: string };
+
+export async function listUserAccounts(params: AccountFilters) {
+  const role = ["member", "admin", "super_user"].find(value => value === params.role) ?? "";
+  const status = ["active", "invited", "disabled"].find(value => value === params.status) ?? "";
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 254) : "";
+  const search = q.toLowerCase();
+  const { results } = await database().prepare(
+    `SELECT u.id, u.name, u.email, u.role, u.status, u.invitation_expires_at,
+            u.last_login_at, u.created_at, u.updated_at,
+            t.id AS team_id, t.role AS team_role, t.stage AS team_stage
+     FROM admin_users u LEFT JOIN team_members t ON t.account_id = u.id
+     ORDER BY CASE u.status WHEN 'active' THEN 0 WHEN 'invited' THEN 1 ELSE 2 END, u.name COLLATE NOCASE`,
+  ).all<UserAccount>();
+
+  // Protect the last active Super User across the entire directory, even during a search.
+  const activeSupers = results.filter(user => user.role === "super_user" && user.status === "active").length;
+  const users = results.filter(user =>
+    (!role || user.role === role) && (!status || user.status === status) &&
+    (!search || [user.name, user.email, user.team_role, user.team_stage].some(value => value?.toLowerCase().includes(search)))
+  );
+  return { users, activeSupers, total: results.length, filters: { q, role, status } };
+}
 
 export const APPLICANT_STATUSES = [
   "new",

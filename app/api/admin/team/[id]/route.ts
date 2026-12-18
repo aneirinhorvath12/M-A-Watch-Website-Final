@@ -1,6 +1,7 @@
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest, stringValue } from "@/lib/admin-api";
 import { createId, database, privateFiles } from "@/lib/platform";
+import { resolveUniversityInput, teamMemberSavedMessage } from "@/lib/universities";
 import {
   inspectTeamPhoto,
   isValidLinkedInUrl,
@@ -22,6 +23,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const current = await database().prepare("SELECT * FROM team_members WHERE id = ? LIMIT 1").bind(id).first<{
     name: string; role: string; group_name: string; photo_key: string | null; photo_alt: string | null;
     biography: string; linkedin_url: string | null; display_order: number; active: number;
+    university: string | null; university_latitude: number | null; university_longitude: number | null;
     updated_at: number;
   }>();
   if (!current) return apiError("Team member not found.", 404);
@@ -54,6 +56,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const active = payload.activePresent === undefined ? Boolean(current.active) : ["on", "true", true].includes(payload.active as never);
   if (name.length < 2 || !role || !group) return apiError("Name, role and team/group are required.", 422);
   if (!isValidLinkedInUrl(linkedInUrl)) return apiError("Enter a valid HTTPS LinkedIn URL.", 422);
+  // A request that leaves the university out keeps the stored one and its position.
+  const university =
+    payload.university === undefined
+      ? resolveUniversityInput(
+          current.university ?? "",
+          current.university_latitude === null ? "" : String(current.university_latitude),
+          current.university_longitude === null ? "" : String(current.university_longitude),
+        )
+      : resolveUniversityInput(
+          stringValue(payload.university, 160),
+          stringValue(payload.universityLatitude, 24),
+          stringValue(payload.universityLongitude, 24),
+        );
+  if (!university.ok) return apiError(university.error, 422);
   if (photo && removePhoto) return apiError("Choose either a replacement photograph or remove the current photograph.", 422);
   if (photo && !photoAlt) return apiError("Add alternative text before uploading the photograph.", 422);
   if (
@@ -94,7 +110,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const results = await db.batch([
       db.prepare(
         `UPDATE team_members SET name = ?, role = ?, group_name = ?, photo_key = ?, photo_alt = ?,
-          biography = ?, linkedin_url = ?, display_order = ?, active = ?, updated_at = ?
+          biography = ?, linkedin_url = ?, display_order = ?,
+          university = ?, university_latitude = ?, university_longitude = ?, active = ?, updated_at = ?
          WHERE id = ? AND updated_at = ? AND photo_key IS ?`,
       ).bind(
         name,
@@ -105,6 +122,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         biography,
         linkedInUrl || null,
         displayOrder,
+        university.university,
+        university.latitude,
+        university.longitude,
         active ? 1 : 0,
         now,
         id,
@@ -155,5 +175,5 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!stillReferenced) await privateFiles().delete(oldKey);
     }
   }
-  return Response.json({ ok: true, message: "Team member saved." });
+  return Response.json({ ok: true, message: teamMemberSavedMessage("Team member saved.", university) });
 }

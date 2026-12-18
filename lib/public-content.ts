@@ -23,6 +23,9 @@ export type PublicTeamMember = {
   photoKey?: string;
   photoAlt?: string;
   linkedInUrl?: string;
+  university?: string;
+  universityLatitude?: number;
+  universityLongitude?: number;
   displayOrder: number;
 };
 
@@ -73,7 +76,8 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
     await ensureDatabase();
     const rows = await database()
       .prepare(
-        `SELECT id, name, role, group_name, biography, photo_key, photo_alt, linkedin_url, display_order
+        `SELECT id, name, role, group_name, biography, photo_key, photo_alt, linkedin_url, display_order,
+                university, university_latitude, university_longitude
          FROM team_members WHERE active = 1
          ORDER BY group_name ASC, display_order ASC, name ASC`,
       )
@@ -87,6 +91,9 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
         photo_alt: string | null;
         linkedin_url: string | null;
         display_order: number;
+        university: string | null;
+        university_latitude: number | null;
+        university_longitude: number | null;
       }>();
     return rows.results.map((row) => ({
       id: row.id,
@@ -97,6 +104,9 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
       photoKey: normaliseTeamPhotoPath(row.photo_key ?? ""),
       photoAlt: row.photo_alt ?? undefined,
       linkedInUrl: row.linkedin_url ?? undefined,
+      university: row.university?.trim() || undefined,
+      universityLatitude: row.university_latitude ?? undefined,
+      universityLongitude: row.university_longitude ?? undefined,
       displayOrder: row.display_order,
     }));
   } catch {

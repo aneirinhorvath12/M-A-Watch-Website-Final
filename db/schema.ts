@@ -2,6 +2,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -226,6 +227,11 @@ export const teamMembers = sqliteTable(
     photoAlt: text("photo_alt"),
     biography: text("biography").notNull().default(""),
     linkedInUrl: text("linkedin_url"),
+    // Where the member studies. The homepage map shows one dot per university;
+    // coordinates are only stored when lib/universities.ts cannot place it.
+    university: text("university"),
+    universityLatitude: real("university_latitude"),
+    universityLongitude: real("university_longitude"),
     displayOrder: integer("display_order").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     createdAt: integer("created_at").notNull(),

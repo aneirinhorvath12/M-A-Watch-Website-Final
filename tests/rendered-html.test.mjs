@@ -215,7 +215,9 @@ function mockD1(store) {
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
-        : `CREATE TABLE ${name} (id TEXT)`,
+        : name === "team_members"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL)"
+          : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
     name: "analytics_daily",
@@ -451,6 +453,7 @@ test("server-renders the team by seniority and the home page without chapters", 
   const homeHtml = await (await render()).text();
   assert.match(homeHtml, /Every report is a team project/);
   assert.doesNotMatch(homeHtml, /University chapters|chapters at/i);
+  assert.doesNotMatch(homeHtml, /Where we study/);
   assert.doesNotMatch(homeHtml, /brand-values__icon/);
 });
 
@@ -468,6 +471,23 @@ test("D1-backed team photographs reach the public page with their approved alter
         photo_alt: "Priya Shah speaking at an M&A Watch event",
         linkedin_url: "https://www.linkedin.com/in/priya-shah",
         display_order: 1,
+        university: "London School of Economics",
+        university_latitude: null,
+        university_longitude: null,
+      },
+      {
+        id: "team-sam",
+        name: "Sam Okoro",
+        role: "Analyst",
+        group_name: "Analysts",
+        biography: "",
+        photo_key: null,
+        photo_alt: null,
+        linkedin_url: null,
+        display_order: 2,
+        university: "An unlisted university",
+        university_latitude: null,
+        university_longitude: null,
       },
     ],
   };
@@ -487,6 +507,19 @@ test("D1-backed team photographs reach the public page with their approved alter
     assert.match(html, /alt="Priya Shah speaking at an M&amp;A Watch event"/i);
     assert.match(html, /priya-shah\.webp/i);
     assert.doesNotMatch(html, /Portrait placeholder for Priya Shah/i);
+
+    const home = await worker.fetch(
+      new Request("http://localhost/"),
+      { DB, ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+    const homeHtml = await home.text();
+    // The map follows Our purpose and has a dot only for a university it can place.
+    assert.match(
+      homeHtml,
+      /id="purpose-title"[\s\S]*?Where we study[\s\S]*?aria-label="London School of Economics: 1 member"[\s\S]*?id="research-areas-title"/,
+    );
+    assert.doesNotMatch(homeHtml, /An unlisted university/);
   } finally {
     delete globalThis.__testCloudflareEnv;
   }
@@ -559,7 +592,9 @@ function securityD1({
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
-        : `CREATE TABLE ${name} (id TEXT)`,
+        : name === "team_members"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL)"
+          : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
     name: "analytics_daily",

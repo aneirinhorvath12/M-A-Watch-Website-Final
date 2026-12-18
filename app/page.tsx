@@ -5,7 +5,9 @@ import {
   getPublishedBasicContent,
   getPublishedHomepageEditorial,
   getPublicApplicationSettings,
+  getPublicTeamMembers,
 } from "@/lib/public-content";
+import { mapUniversities } from "@/lib/universities";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +27,14 @@ export default async function Home() {
     overviewContent,
     editorialContent,
     applicationSettings,
+    teamMembers,
   ] = await Promise.all([
     getLivePublishedPublications(),
     getPublishedBasicContent("homepage.hero"),
     getPublishedBasicContent("homepage.overview"),
     getPublishedHomepageEditorial(),
     getPublicApplicationSettings(),
+    getPublicTeamMembers(),
   ]);
 
   return (
@@ -40,6 +44,7 @@ export default async function Home() {
       overviewContent={overviewContent}
       editorialContent={editorialContent}
       applicationSettings={applicationSettings}
+      universities={mapUniversities(teamMembers)}
     />
   );
 }

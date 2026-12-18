@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageIntro } from "@/components/site/page-intro";
-import { getPublicTeamMembers, hasManagedTeamRecords } from "@/lib/public-content";
+import { getTeamDirectory } from "@/lib/team-directory";
 
 export const dynamic = "force-dynamic";
 
@@ -13,100 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/team" },
 };
 
-type TeamMemberView = {
-  name: string;
-  role: string;
-  bio?: string;
-  photoKey?: string;
-  photoAlt?: string;
-  linkedInUrl?: string;
-};
-
-type TeamGroupView = {
-  name: string;
-  members: TeamMemberView[];
-};
-
-/**
- * Sections in order of seniority, shown until team members are added in the
- * admin area. Add names to a group to show it; groups with no members are
- * hidden.
- */
-const defaultGroups: TeamGroupView[] = [
-  {
-    name: "Founding members",
-    members: [
-      { name: "Aneirin Horvath", role: "Co-Founder" },
-      { name: "Alp Lester", role: "Co-Founder" },
-      { name: "Jack Hulford-Funnell", role: "Co-Founder" },
-      { name: "Meriel Horvath", role: "Co-Founder" },
-      { name: "Alina Vyas", role: "Co-Founder" },
-    ],
-  },
-  {
-    name: "Managing Director",
-    members: [{ name: "Arwel Horvath", role: "Managing Director" }],
-  },
-  {
-    name: "Senior Vice Presidents",
-    members: [
-      { name: "Shaun Johnson", role: "Senior Vice President Law", linkedInUrl: "https://www.linkedin.com/in/shaun-johnson-b33100250/" },
-      { name: "Rishi Samant", role: "Senior Vice President Law", linkedInUrl: "https://www.linkedin.com/in/rishi-samant-b6a293243/" },
-      { name: "John Colman", role: "Senior Vice President Finance" },
-      { name: "Seb Lama", role: "Senior Vice President Finance" },
-      { name: "Jack Wilson", role: "Senior Vice President Markets", linkedInUrl: "https://www.linkedin.com/in/jack-wilson-6aber326/" },
-      { name: "Krish Kothari", role: "Senior Vice President Markets" },
-    ],
-  },
-  {
-    name: "Vice Presidents",
-    members: [
-      { name: "Drasti Vala", role: "Vice President Finance", linkedInUrl: "https://www.linkedin.com/in/drasti-v/" },
-      { name: "Samuel Bral", role: "Vice President Finance", linkedInUrl: "https://www.linkedin.com/in/samuel-bral/" },
-    ],
-  },
-  { name: "Team Leads", members: [] },
-  { name: "Analysts", members: [] },
-];
-
-/**
- * Team members added in the admin area are shown in the same order of
- * seniority when their group name matches; other groups follow.
- */
-const TEAM_GROUP_ORDER = defaultGroups.map((group) => group.name);
-
-function groupRank(name: string): number {
-  const index = TEAM_GROUP_ORDER.findIndex(
-    (group) => group.toLocaleLowerCase("en-GB") === name.trim().toLocaleLowerCase("en-GB"),
-  );
-  return index === -1 ? TEAM_GROUP_ORDER.length : index;
-}
-
 export default async function TeamPage() {
-  const [records, hasManagedRecords] = await Promise.all([
-    getPublicTeamMembers(),
-    hasManagedTeamRecords(),
-  ]);
-  const liveGroups = new Map<string, TeamMemberView[]>();
-  records.forEach((member) => {
-    const list = liveGroups.get(member.groupName) ?? [];
-    list.push({
-      name: member.name,
-      role: member.role,
-      bio: member.biography,
-      photoKey: member.photoKey,
-      photoAlt: member.photoAlt,
-      linkedInUrl: member.linkedInUrl,
-    });
-    liveGroups.set(member.groupName, list);
-  });
-  const groups: TeamGroupView[] = (
-    hasManagedRecords
-      ? Array.from(liveGroups, ([name, members]) => ({ name, members }))
-          // Stable sort: groups outside TEAM_GROUP_ORDER keep their stored order.
-          .sort((a, b) => groupRank(a.name) - groupRank(b.name))
-      : defaultGroups
-  ).filter((group) => group.members.length > 0);
+  const groups = await getTeamDirectory();
   return (
     <main className="team-page">
       <PageIntro eyebrow="Team" title="The people who run M&A Watch">
@@ -136,7 +44,7 @@ export default async function TeamPage() {
             </header>
             <div className="team-grid">
               {group.members.map((member) => (
-                <article className="team-card" key={`${member.name}-${member.role}`}>
+                <article className="team-card" key={member.slug}>
                   {member.photoKey && member.photoAlt ? (
                     <div className="team-card__portrait">
                       <Image
@@ -150,8 +58,11 @@ export default async function TeamPage() {
                   ) : null}
                   <div className="team-card__content">
                     <p className="team-card__role">{member.role}</p>
-                    <h3>{member.name}</h3>
+                    <h3>
+                      <Link className="team-card__profile" href={`/team/${member.slug}`}>{member.name}</Link>
+                    </h3>
                     {member.bio ? <p className="team-card__bio">{member.bio}</p> : null}
+                    <p className="team-card__more" aria-hidden="true">View profile <span>→</span></p>
                     {member.linkedInUrl ? (
                       <a className="team-card__link" href={member.linkedInUrl} rel="noreferrer" target="_blank">
                         LinkedIn <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>

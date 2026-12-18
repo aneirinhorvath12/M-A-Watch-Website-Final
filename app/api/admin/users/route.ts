@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   await ensureDatabase();
   const users = await database().prepare(
     `SELECT id, name, email, role, status, invitation_expires_at, last_login_at, created_at, updated_at
-     FROM admin_users ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'invited' THEN 1 ELSE 2 END, name COLLATE NOCASE`,
+     FROM admin_users WHERE role != 'member' ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'invited' THEN 1 ELSE 2 END, name COLLATE NOCASE`,
   ).all();
   return Response.json({ ok: true, users: users.results });
 }

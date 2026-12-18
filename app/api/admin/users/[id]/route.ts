@@ -27,6 +27,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     "SELECT id, external_user_id, name, email, role, status FROM admin_users WHERE id = ? LIMIT 1",
   ).bind(id).first<UserRow>();
   if (!target) return apiError("Administrative account not found.", 404);
+  if ((target.role as string) === "member") {
+    return apiError("Team member sign-ins are managed on the Team screen.", 409);
+  }
   const confirmationRequired = ["set_role", "disable", "reactivate", "revoke"].includes(action);
   if (confirmationRequired && payload.confirmed !== "true") return apiError("Explicit confirmation is required for this account change.", 422);
   const now = Date.now();

@@ -6,6 +6,13 @@ import { writeAudit } from "@/lib/audit";
 import { createId, database, normaliseEmail } from "@/lib/platform";
 
 export type AdminRole = "admin" | "super_user";
+/**
+ * Members are team members who may edit only their own public profile. They
+ * share the invitation and sign-in flow with administrators but are never an
+ * AdminActor: every administrative check goes through getAdminActor(), which
+ * refuses them.
+ */
+export type AccountRole = AdminRole | "member";
 export type AdminStatus = "invited" | "active" | "disabled";
 
 export type AdminActor = {
@@ -17,18 +24,31 @@ export type AdminActor = {
   status: AdminStatus;
 };
 
+export type AccountActor = Omit<AdminActor, "role"> & { role: AccountRole };
+
 type AdminRow = {
   id: string;
   external_user_id: string | null;
   name: string;
   email: string;
-  role: AdminRole;
+  role: AccountRole;
   status: AdminStatus;
   invitation_expires_at: number | null;
   last_login_at: number | null;
 };
 
+export function isAdminActor(actor: AccountActor | null): actor is AdminActor {
+  return actor?.role === "admin" || actor?.role === "super_user";
+}
+
+/** The signed-in administrator, or null for visitors and for members. */
 export async function getAdminActor(): Promise<AdminActor | null> {
+  const actor = await getAccountActor();
+  return isAdminActor(actor) ? actor : null;
+}
+
+/** Any active account, including members. Use only for a member's own data. */
+export async function getAccountActor(): Promise<AccountActor | null> {
   const identity = await getChatGPTUser();
   if (!identity) return null;
 
@@ -76,9 +96,11 @@ export async function getAdminActor(): Promise<AdminActor | null> {
 }
 
 export async function requireAdmin(returnTo = "/admin"): Promise<AdminActor> {
-  const actor = await getAdminActor();
-  if (!actor) redirect(`/admin/login?return_to=${encodeURIComponent(returnTo)}`);
-  return actor;
+  const actor = await getAccountActor();
+  if (isAdminActor(actor)) return actor;
+  // A member has a valid sign-in but no administrative access.
+  if (actor) redirect("/account");
+  redirect(`/admin/login?return_to=${encodeURIComponent(returnTo)}`);
 }
 
 export async function requireSuperUser(returnTo = "/admin/users"): Promise<AdminActor> {
@@ -162,7 +184,7 @@ async function acceptEmailMatchedInvitation(
   };
 }
 
-function mapActor(row: AdminRow): AdminActor {
+function mapActor(row: AdminRow): AccountActor {
   return {
     id: row.id,
     externalUserId: row.external_user_id,

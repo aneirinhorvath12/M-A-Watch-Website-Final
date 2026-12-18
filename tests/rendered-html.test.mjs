@@ -216,7 +216,7 @@ function mockD1(store) {
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : name === "team_members"
-          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL)"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
@@ -439,8 +439,51 @@ test("D1-backed public pages render fresh published content on the next request"
   }
 });
 
-test("server-renders the team by seniority and the home page without chapters", async () => {
-  const team = await render("/team");
+// The public team as the lifecycle migration loads it, plus one alumnus.
+const TEAM_FIXTURE = [
+  ["Aneirin Horvath", "Co-Founder", "Founding members"],
+  ["Jack Hulford-Funnell", "Co-Founder", "Founding members"],
+  ["Arwel Horvath", "Managing Director", "Managing Director"],
+  ["Jack Wilson", "Senior Vice President Markets", "Senior Vice Presidents", "https://www.linkedin.com/in/jack-wilson-6aber326/"],
+  ["Drasti Vala", "Vice President Finance", "Vice Presidents", "https://www.linkedin.com/in/drasti-v/"],
+  ["Morgan Reyes", "Analyst, Law", "Analysts", null, "alumni"],
+].map(([name, role, group_name, linkedin_url = null, stage = "current"], index) => ({
+  id: `team-fixture-${index}`,
+  name,
+  role,
+  group_name,
+  biography: "",
+  photo_key: null,
+  photo_alt: null,
+  linkedin_url,
+  display_order: index,
+  university: null,
+  university_latitude: null,
+  university_longitude: null,
+  stage,
+  joined_at: Date.UTC(2024, 8, 1),
+  left_at: stage === "alumni" ? Date.UTC(2026, 5, 1) : null,
+}));
+
+async function renderWithTeam(path, teamMembers) {
+  const DB = mockD1({ content: {}, teamMembers });
+  globalThis.__testCloudflareEnv = { DB };
+  try {
+    const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+    workerUrl.searchParams.set("team-test", `${process.pid}-${Date.now()}-${path}`);
+    const { default: worker } = await import(workerUrl.href);
+    return await worker.fetch(
+      new Request(new URL(path, "http://localhost"), { headers: { accept: "text/html" } }),
+      { DB, ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+  } finally {
+    delete globalThis.__testCloudflareEnv;
+  }
+}
+
+test("server-renders the team by seniority with alumni last, and the home page without chapters", async () => {
+  const team = await renderWithTeam("/team", TEAM_FIXTURE);
   assert.equal(team.status, 200);
   const teamHtml = await team.text();
   const sections = [...teamHtml.matchAll(/<h2 id="team-group-\d+">([^<]+)<\/h2>/g)].map((match) => match[1]);
@@ -449,6 +492,16 @@ test("server-renders the team by seniority and the home page without chapters", 
   assert.match(teamHtml, /Senior Vice President Markets/);
   assert.match(teamHtml, /href="https:\/\/www\.linkedin\.com\/in\/drasti-v\/"/);
   assert.doesNotMatch(teamHtml, /Portrait placeholder|team-card__portrait|placeholder content/i);
+  // Alumni are a quiet list after the current team, never a current-team card.
+  assert.match(teamHtml, /<h2 id="team-alumni-title">Alumni<\/h2>/);
+  assert.match(teamHtml, /href="\/team\/morgan-reyes" class="team-alumni__name">Morgan Reyes</);
+  assert.match(teamHtml, /Analyst, Law · 2024 to 2026/);
+  assert.ok(teamHtml.indexOf("team-alumni-title") > teamHtml.indexOf("Vice President Finance"));
+
+  // Nothing is written into the page: with no public records the team is empty.
+  const emptyHtml = await (await renderWithTeam("/team", [])).text();
+  assert.match(emptyHtml, /Team profiles are being updated/);
+  assert.doesNotMatch(emptyHtml, /Aneirin Horvath/);
 
   const homeHtml = await (await render()).text();
   assert.match(homeHtml, /Every report is a team project/);
@@ -458,10 +511,10 @@ test("server-renders the team by seniority and the home page without chapters", 
 });
 
 test("each team member opens a profile with their details and an unknown address is not found", async () => {
-  const teamHtml = await (await render("/team")).text();
+  const teamHtml = await (await renderWithTeam("/team", TEAM_FIXTURE)).text();
   assert.match(teamHtml, /href="\/team\/jack-hulford-funnell"[^>]*>Jack Hulford-Funnell</);
 
-  const profile = await render("/team/jack-wilson");
+  const profile = await renderWithTeam("/team/jack-wilson", TEAM_FIXTURE);
   assert.equal(profile.status, 200);
   const html = await profile.text();
   assert.match(html, /<h1>Jack Wilson<\/h1>/);
@@ -470,7 +523,20 @@ test("each team member opens a profile with their details and an unknown address
   assert.match(html, /href="\/team"/);
   assert.match(html, /Reports[\s\S]{0,40}Jack[\s\S]{0,40}writes will appear here/);
 
-  assert.equal((await render("/team/not-a-member")).status, 404);
+  const alumnus = await (await renderWithTeam("/team/morgan-reyes", TEAM_FIXTURE)).text();
+  assert.match(alumnus, /Alumni · Analyst, Law/);
+  assert.match(alumnus, /2024 to 2026/);
+
+  assert.equal((await renderWithTeam("/team/not-a-member", TEAM_FIXTURE)).status, 404);
+});
+
+test("the member profile page asks visitors to sign in and exposes no profile data", async () => {
+  const response = await renderWithTeam("/account", TEAM_FIXTURE);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<h1>Your profile<\/h1>/);
+  assert.match(html, /href="\/signin-with-chatgpt\?return_to=%2Faccount"/);
+  assert.doesNotMatch(html, /name="publicConsent"/);
 });
 
 test("D1-backed team photographs reach the public page with their approved alternative text", async () => {
@@ -609,7 +675,7 @@ function securityD1({
       : name === "publications"
         ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
         : name === "team_members"
-          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL)"
+          ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push({
@@ -696,7 +762,9 @@ function securityD1({
           (candidate) =>
             candidate.id === bindings[0] && candidate.photo_key === bindings[1],
         );
-        return member ? { active: member.active } : null;
+        return member
+          ? { active: member.active, consent_at: member.consent_at ?? null, account_id: member.account_id ?? null }
+          : null;
       }
       if (sql.includes("RETURNING attempts")) return { attempts: analyticsAttempts };
       return null;
@@ -2527,7 +2595,7 @@ test("the image optimizer resolves only public managed routes and keeps derivati
   assert.equal(revoked.status, 404);
 });
 
-test("managed team photographs are member-scoped and inactive images require an Admin", async () => {
+test("managed team photographs are member-scoped and unpublished images require an Admin or their owner", async () => {
   const admin = adminRow();
   const memberId = "team_33333333-3333-4333-8333-333333333333";
   const assetId = "44444444-4444-4444-8444-444444444444.png";
@@ -2537,7 +2605,7 @@ test("managed team photographs are member-scoped and inactive images require an 
 
   const publicR2 = securityR2({ [assetKey]: image });
   const activeD1 = securityD1({
-    teamMembers: [{ id: memberId, photo_key: photoPath, active: 1 }],
+    teamMembers: [{ id: memberId, photo_key: photoPath, active: 1, consent_at: 1 }],
   });
   const publicPhoto = await fetchSecurityRoute(photoPath, {
     d1: activeD1,
@@ -2555,7 +2623,7 @@ test("managed team photographs are member-scoped and inactive images require an 
   const privateR2 = securityR2({ [assetKey]: image });
   const inactiveD1 = securityD1({
     admins: [admin],
-    teamMembers: [{ id: memberId, photo_key: photoPath, active: 0 }],
+    teamMembers: [{ id: memberId, photo_key: photoPath, active: 0, consent_at: 1 }],
   });
   const anonymous = await fetchSecurityRoute(photoPath, {
     d1: inactiveD1,
@@ -2575,11 +2643,69 @@ test("managed team photographs are member-scoped and inactive images require an 
     "private, no-store, max-age=0",
   );
 
+  // Until the person consents, an active profile's photograph is private to
+  // administrators and to the member who owns the profile.
+  const owner = adminRow({ id: "user_member_owner", email: "owner@mawatch.test", role: "member" });
+  const stranger = adminRow({ id: "user_member_other", email: "other@mawatch.test", role: "member" });
+  const unconsentedR2 = securityR2({ [assetKey]: image });
+  const unconsentedD1 = securityD1({
+    admins: [owner, stranger],
+    teamMembers: [{ id: memberId, photo_key: photoPath, active: 1, consent_at: null, account_id: owner.id }],
+  });
+  assert.equal((await fetchSecurityRoute(photoPath, { d1: unconsentedD1, r2: unconsentedR2 })).status, 404);
+  assert.equal(
+    (await fetchSecurityRoute(photoPath, { d1: unconsentedD1, r2: unconsentedR2, identity: stranger })).status,
+    404,
+  );
+  assert.deepEqual(unconsentedR2.gets, []);
+  const ownPhoto = await fetchSecurityRoute(photoPath, { d1: unconsentedD1, r2: unconsentedR2, identity: owner });
+  assert.equal(ownPhoto.status, 200);
+  assert.equal(ownPhoto.headers.get("cache-control"), "private, no-store, max-age=0");
+
   const wrongAsset = await fetchSecurityRoute(
     `/api/team/images/${memberId}/55555555-5555-4555-8555-555555555555.png`,
     { d1: activeD1, r2: publicR2 },
   );
   assert.equal(wrongAsset.status, 404);
+});
+
+test("a member sign-in has no administrative access and can only reach its own profile", async () => {
+  const member = adminRow({ id: "user_member_only", email: "member@mawatch.test", role: "member" });
+  const d1 = () => securityD1({ admins: [member] });
+  for (const path of ["/api/admin/users", "/api/admin/applicants/export", "/api/admin/publications"]) {
+    const denied = await fetchSecurityRoute(path, { d1: d1(), identity: member });
+    assert.equal(denied.status, 401, path);
+  }
+  const promote = await fetchSecurityRoute("/api/admin/team/team_x/lifecycle", {
+    d1: d1(),
+    identity: member,
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://mawatch.test" },
+    body: JSON.stringify({ action: "record_consent", confirmed: "true" }),
+  });
+  assert.equal(promote.status, 401);
+
+  // The administration pages send a member to their own profile instead.
+  const adminPage = await fetchSecurityRoute("/admin/applicants", { d1: d1(), identity: member });
+  assert.ok([302, 303, 307].includes(adminPage.status));
+  assert.match(adminPage.headers.get("location") ?? "", /\/account$/);
+
+  // With no profile linked to the account there is nothing to edit.
+  const noProfile = await fetchSecurityRoute("/api/account/profile", {
+    d1: d1(),
+    identity: member,
+    method: "PATCH",
+    headers: { "content-type": "application/json", origin: "https://mawatch.test" },
+    body: JSON.stringify({ biography: "Hello" }),
+  });
+  assert.equal(noProfile.status, 404);
+  const anonymous = await fetchSecurityRoute("/api/account/profile", {
+    d1: d1(),
+    method: "PATCH",
+    headers: { "content-type": "application/json", origin: "https://mawatch.test" },
+    body: JSON.stringify({ biography: "Hello" }),
+  });
+  assert.equal(anonymous.status, 401);
 });
 
 test("identity headers are ignored outside the configured trusted hosts", async () => {

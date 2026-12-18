@@ -60,8 +60,10 @@ export default async function TeamMemberPage({ params }: ProfilePageProps) {
   const markets = work.filter((publication) => publication.type === "markets");
   const firstName = member.name.trim().split(/\s+/)[0];
   const details: { label: string; value: string }[] = [
-    { label: "Role", value: member.role },
-    { label: "Team", value: member.groupName },
+    { label: member.stage === "alumni" ? "Last role" : "Role", value: member.role },
+    { label: "Team", value: member.stage === "alumni" ? "Alumni" : member.groupName },
+    ...(member.university ? [{ label: "University", value: member.university }] : []),
+    ...(member.years ? [{ label: "At M&A Watch", value: member.years }] : []),
     ...(work.length
       ? [
           {
@@ -105,7 +107,7 @@ export default async function TeamMemberPage({ params }: ProfilePageProps) {
               </div>
             )}
             <div>
-              <p className="team-profile__role">{member.role}</p>
+              <p className="team-profile__role">{member.stage === "alumni" ? `Alumni · ${member.role}` : member.role}</p>
               <h1>{member.name}</h1>
               {member.linkedInUrl ? (
                 <a className="button team-profile__linkedin" href={member.linkedInUrl} rel="noreferrer" target="_blank">

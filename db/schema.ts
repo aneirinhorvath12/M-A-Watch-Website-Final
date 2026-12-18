@@ -15,7 +15,7 @@ export const adminUsers = sqliteTable(
     externalUserId: text("external_user_id"),
     name: text("name").notNull(),
     email: text("email").notNull(),
-    role: text("role", { enum: ["admin", "super_user"] })
+    role: text("role", { enum: ["admin", "super_user", "member"] })
       .notNull()
       .default("admin"),
     status: text("status", { enum: ["invited", "active", "disabled"] })
@@ -234,10 +234,27 @@ export const teamMembers = sqliteTable(
     universityLongitude: real("university_longitude"),
     displayOrder: integer("display_order").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
+    // Lifecycle. A profile is public only when it is active AND consent is
+    // recorded; `stage` then decides between the team and the alumni list.
+    stage: text("stage", { enum: ["current", "alumni"] }).notNull().default("current"),
+    division: text("division", { enum: ["law", "finance", "markets"] }),
+    // The member's own sign-in, which lets them edit this profile.
+    accountId: text("account_id").references(() => adminUsers.id),
+    // Where the profile came from. Deliberately not a foreign key: applicant
+    // records are deleted under the retention policy and the profile stays.
+    applicantId: text("applicant_id"),
+    consentAt: integer("consent_at"),
+    consentBy: text("consent_by").references(() => adminUsers.id),
+    joinedAt: integer("joined_at"),
+    leftAt: integer("left_at"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
-  (table) => [index("idx_team_public_order").on(table.active, table.groupName, table.displayOrder)],
+  (table) => [
+    index("idx_team_public_order").on(table.active, table.groupName, table.displayOrder),
+    uniqueIndex("idx_team_account").on(table.accountId),
+    uniqueIndex("idx_team_applicant").on(table.applicantId),
+  ],
 );
 
 export const contentEntries = sqliteTable(

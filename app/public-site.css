@@ -221,3 +221,53 @@
   .site-main .team-profile__portrait { width: 7rem; }
   .site-main .team-profile__about { grid-template-columns: 1fr; }
 }
+
+/* Team alumni: a quiet list of names under the current team. */
+.site-main .team-alumni .team-group__header p { margin: .5rem 0 0; color: var(--public-muted); }
+.site-main .team-alumni__list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 1.2rem; margin: 0; padding: 0; list-style: none;
+}
+.site-main .team-alumni__list li {
+  display: flex; flex-direction: column; gap: .15rem; padding-block: .95rem;
+  border-top: 1px solid var(--public-rule);
+}
+.site-main .team-alumni__name { color: var(--public-ink); font-weight: 550; text-decoration: none; }
+.site-main .team-alumni__name:hover { text-decoration: underline; text-underline-offset: .2em; }
+.site-main .team-alumni__detail { color: var(--public-muted); font-size: .9rem; }
+
+/* Your profile: the page a team member uses to manage their own entry. */
+.site-main .account-page { color: var(--public-ink); padding-block: 3rem 5rem; }
+.site-main .account-page__shell { max-width: 44rem; }
+.site-main .account-page h1 { margin: .4rem 0 .6rem; font: 600 clamp(2rem, 5vw, 2.9rem)/1.08 var(--public-type); letter-spacing: -.02em; }
+.site-main .account-page__lede { margin: 0 0 2rem; color: var(--public-muted); font-size: 1.05rem; line-height: 1.5; }
+.site-main .account-page__status {
+  display: flex; gap: .7rem; align-items: baseline; margin: 0 0 2rem; padding: 1rem 1.2rem;
+  border-radius: 1rem; background: var(--public-paper);
+}
+.site-main .account-page__dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--public-muted); transform: translateY(-.05rem); }
+.site-main .account-page__dot--live { background: #1a8f4c; }
+.site-main .account-page .button { border: 0; color: white; background: var(--public-ink); cursor: pointer; }
+.site-main .account-page .button:disabled { opacity: .55; cursor: default; }
+.site-main .account-form { display: grid; gap: 1.5rem; }
+.site-main .account-form__field { display: grid; gap: .45rem; }
+.site-main .account-form label, .site-main .account-form legend { font-weight: 550; }
+.site-main .account-form__hint { color: var(--public-muted); font-size: .9rem; line-height: 1.45; }
+.site-main .account-form :is(input[type="url"], input[type="text"], input[type="file"], textarea) {
+  width: 100%; padding: .8rem .95rem; border: 1px solid var(--public-rule); border-radius: .75rem;
+  background: #fff; color: var(--public-ink); font: inherit;
+}
+.site-main .account-form textarea { min-height: 9rem; resize: vertical; }
+.site-main .account-form :is(input, textarea):focus-visible { outline: 2px solid var(--public-ink); outline-offset: 1px; }
+.site-main .account-form__photo { display: flex; gap: 1rem; align-items: center; }
+.site-main .account-form__photo img { width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; }
+.site-main .account-form__check { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; }
+.site-main .account-form__check input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; accent-color: var(--public-ink); }
+.site-main .account-form__consent { padding: 1.3rem; border-radius: 1rem; background: var(--public-paper); }
+.site-main .account-form__consent .account-form__check { font-weight: 550; }
+.site-main .account-form__consent .account-form__hint { margin: .6rem 0 0 1.7rem; }
+.site-main .account-form__actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.site-main .account-form__message { margin: 0; color: var(--public-muted); }
+.site-main .account-form__message--error { color: #b3261e; }
+.site-main .account-page__footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--public-rule); color: var(--public-muted); font-size: .92rem; }
+.site-main .account-page__footer a { color: var(--public-ink); }

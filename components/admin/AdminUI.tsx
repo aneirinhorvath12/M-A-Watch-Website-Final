@@ -27,9 +27,9 @@ export function PageHeader({
 
 export function StatusBadge({ value }: { value: string }) {
   const normalised = value.toLowerCase().replace(/\s+/g, "_");
-  const good = ["active", "published", "accepted", "open", "succeeded"].includes(normalised);
+  const good = ["active", "published", "accepted", "open", "succeeded", "live"].includes(normalised);
   const danger = ["disabled", "rejected", "parse_failed", "failed", "closed"].includes(normalised);
-  const warning = ["invited", "review", "scheduled", "parsing", "uploaded", "new", "queued"].includes(normalised);
+  const warning = ["invited", "review", "scheduled", "parsing", "uploaded", "new", "queued", "awaiting_consent"].includes(normalised);
   const tone = good ? styles.statusGood : danger ? styles.statusDanger : warning ? styles.statusWarning : "";
   return <span className={`${styles.status} ${tone}`}>{value.replace(/_/g, " ")}</span>;
 }

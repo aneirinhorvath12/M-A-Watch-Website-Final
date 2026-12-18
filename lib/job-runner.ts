@@ -2064,6 +2064,10 @@ function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string, replyTo?: s
       subject: "You have been invited to administer M&A Watch",
       text: `You have been invited to the M&A Watch administration system. ${job.data.invitationUrl ?? "Sign in through the administration area."}`,
     },
+    "member-invitation": {
+      subject: "Set up your M&A Watch team profile",
+      text: `Welcome to M&A Watch${job.data.name ? `, ${job.data.name}` : ""}. A team profile has been prepared for you. It is not public: nothing about you appears on the website until you choose to show it. Sign in with this email address to add your photograph, biography and LinkedIn, and to decide whether you appear on the Team page: ${job.data.invitationUrl ?? "open the account page on the M&A Watch website."}`,
+    },
     "account-disabled": {
       subject: "Your M&A Watch administration access changed",
       text: "Your M&A Watch administration access has been disabled. Contact a Super User if you believe this was unexpected.",

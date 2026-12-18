@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PageIntro } from "@/components/site/page-intro";
 import { getTeamDirectory } from "@/lib/team-directory";
+import { ALUMNI_GROUP_NAME } from "@/lib/team-profiles";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default async function TeamPage() {
-  const groups = await getTeamDirectory();
+  const directory = await getTeamDirectory();
+  const groups = directory.filter((group) => group.name !== ALUMNI_GROUP_NAME);
+  const alumni = directory.find((group) => group.name === ALUMNI_GROUP_NAME)?.members ?? [];
   return (
     <main className="team-page">
       <PageIntro eyebrow="Team" title="The people who run M&A Watch">
@@ -25,7 +28,7 @@ export default async function TeamPage() {
       </PageIntro>
 
       <div className="site-shell team-groups">
-        {groups.length === 0 ? (
+        {directory.length === 0 ? (
           <section className="team-group" aria-labelledby="team-empty-title">
             <header className="team-group__header">
               <div>
@@ -74,6 +77,26 @@ export default async function TeamPage() {
             </div>
           </section>
         ))}
+        {alumni.length ? (
+          <section className="team-group team-alumni" aria-labelledby="team-alumni-title">
+            <header className="team-group__header">
+              <div>
+                <h2 id="team-alumni-title">Alumni</h2>
+                <p>People who helped build M&amp;A Watch and have since moved on.</p>
+              </div>
+            </header>
+            <ul className="team-alumni__list">
+              {alumni.map((member) => (
+                <li key={member.slug}>
+                  <Link className="team-alumni__name" href={`/team/${member.slug}`}>{member.name}</Link>
+                  <span className="team-alumni__detail">
+                    {[member.role, member.years].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
 
       <section className="inline-cta">

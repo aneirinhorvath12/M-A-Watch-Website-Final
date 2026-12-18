@@ -57,8 +57,13 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     /\buniversity\b/i.test(rows.get("team_members") ?? "") &&
     /\buniversity_latitude\b/i.test(rows.get("team_members") ?? "") &&
     /\buniversity_longitude\b/i.test(rows.get("team_members") ?? "");
+  const hasTeamLifecycle =
+    /\bstage\b/i.test(rows.get("team_members") ?? "") &&
+    /\bconsent_at\b/i.test(rows.get("team_members") ?? "") &&
+    /\baccount_id\b/i.test(rows.get("team_members") ?? "");
   return (
     hasRequiredTables &&
+    hasTeamLifecycle &&
     hasSubmissionIdempotency &&
     hasApplicantRetention &&
     applicationsDefaultClosed &&

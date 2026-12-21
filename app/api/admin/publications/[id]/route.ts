@@ -24,6 +24,7 @@ import {
   manualRecoveryWarning,
 } from "@/lib/publication-warnings";
 import { managedArticleImageKeys } from "@/lib/managed-images";
+import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 import type { ArticleBlock } from "@/lib/publications/types";
 import { industryFromStored } from "@/lib/publications/industries";
 import { advisorsFromStored, parseAdvisorList } from "@/lib/publications/advisors";
@@ -37,6 +38,8 @@ import {
 import { boundedSearchText, utf8ByteLength } from "@/lib/text-limits";
 
 export const dynamic = "force-dynamic";
+
+const SAVE_COALESCE_MS = 10 * 60 * 1000;
 
 function parseBody(value: unknown): { value?: string; blocks?: ArticleBlock[]; error?: string; missingAlt?: boolean } {
   if (typeof value !== "string") return {};
@@ -323,7 +326,39 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // The revision number is computed inside the batch so a parser revision
   // inserted concurrently cannot collide with the unique revision index.
   const revisionNumber = bodyChanged || createsRecoveryRevision;
+  // Autosaves arrive every few seconds. Consecutive editorial saves by the same
+  // editor within ten minutes of the first one share a single revision, so a
+  // session cannot push parser and source snapshots out of the history. Any
+  // other recorded action since then (review, publish, unpublish, cover, restore)
+  // closes the burst, so a reviewed or published body is never overwritten. A
+  // save that removes an image starts a new revision, so the previous one keeps
+  // the image available to undo and restore.
+  const removedImages = [...previousManagedImages].filter((key) => !nextManagedImages.has(key));
+  const coalesceSave = bodyChanged && intent === "save" && !removedImages.length;
+  const coalescible = `SELECT 1 FROM publication_revisions latest
+    WHERE latest.publication_id = ? AND latest.note = 'Editorial save' AND latest.created_by = ?
+      AND latest.source_pdf_key IS ? AND latest.created_at >= ?
+      AND latest.revision_number = (SELECT MAX(revision_number) FROM publication_revisions WHERE publication_id = ?)
+      AND NOT EXISTS (SELECT 1 FROM audit_log WHERE entity_type = 'publication' AND entity_id = ?
+        AND created_at >= latest.created_at AND action <> 'publication.updated')`;
+  const coalescibleParams = [id, auth.actor.id, existing.source_pdf_key, now - SAVE_COALESCE_MS, id, id];
   const statements: D1PreparedStatement[] = [];
+  if (coalesceSave) {
+    statements.push(
+      database()
+        .prepare(
+          `UPDATE publication_revisions SET web_body = ?, parse_warnings = ?
+           WHERE id = (SELECT id FROM publication_revisions WHERE publication_id = ? ORDER BY revision_number DESC LIMIT 1)
+             AND EXISTS (${coalescible})
+             AND EXISTS (SELECT 1 FROM publications
+               WHERE id = ? AND source_pdf_key IS ? AND status = ? AND updated_at = ? AND edit_version = ?)`,
+        )
+        .bind(
+          webBody, existing.parse_warnings, id, ...coalescibleParams,
+          id, existing.source_pdf_key, existing.status, existing.updated_at, existing.edit_version,
+        ),
+    );
+  }
   if (revisionNumber) {
     statements.push(
       database()
@@ -332,7 +367,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
            (id, publication_id, revision_number, source_pdf_key, web_body, parse_warnings, note, created_by, created_at)
            SELECT ?, id, (SELECT COALESCE(MAX(revision_number), 0) + 1 FROM publication_revisions WHERE publication_id = publications.id), source_pdf_key, ?, ?, ?, ?, ?
            FROM publications
-           WHERE id = ? AND source_pdf_key IS ? AND status = ? AND updated_at = ? AND edit_version = ?`,
+           WHERE id = ? AND source_pdf_key IS ? AND status = ? AND updated_at = ? AND edit_version = ?${
+             coalesceSave ? ` AND NOT EXISTS (${coalescible})` : ""}`,
         )
         .bind(
           createId("revision"),
@@ -349,6 +385,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           existing.source_pdf_key,
           existing.status,
           existing.updated_at, existing.edit_version,
+          ...(coalesceSave ? coalescibleParams : []),
         ),
     );
   }
@@ -389,8 +426,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     );
   }
 
+  const coalesced = coalesceSave && (mutationResults[0]?.meta.changes ?? 0) > 0;
   const action = intent === "save" ? "publication.updated" : `publication.${intent}`;
-  await writeAudit({
+  // The burst's first save already recorded this update.
+  if (!coalesced || status !== existing.status) await writeAudit({
     actorId: auth.actor.id,
     action,
     entityType: "publication",
@@ -399,16 +438,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       reviewInvalidated,
       fromStatus: existing.status,
       toStatus: status,
-      revisionCreated: Boolean(revisionNumber),
+      revisionCreated: Boolean(revisionNumber) && !coalesced,
       acknowledgedWarningCount,
       parserFailureRecovered,
       automaticParsingBypassed,
     },
   });
   if (bodyChanged) {
-    await deleteUnreferencedManagedImages(
-      [...previousManagedImages].filter((key) => !nextManagedImages.has(key)),
-    );
+    await deleteUnreferencedManagedImages(id, removedImages);
   }
   const message =
     intent === "save"
@@ -423,21 +460,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   return Response.json({ ok: true, message, updatedAt: now, status, version: existing.edit_version + 1 });
 }
 
-async function deleteUnreferencedManagedImages(keys: readonly string[]): Promise<void> {
+async function deleteUnreferencedManagedImages(publicationId: string, keys: readonly string[]): Promise<void> {
   for (const key of new Set(keys)) {
     const assetId = key.split("/").at(-1);
     if (!assetId) continue;
     try {
-      const referenced = await database()
-        .prepare(
-          `SELECT 1 AS present FROM publications WHERE instr(web_body, ?) > 0
-           UNION ALL
-           SELECT 1 AS present FROM publication_revisions WHERE instr(web_body, ?) > 0
-           LIMIT 1`,
-        )
-        .bind(assetId, assetId)
-        .first<{ present: number }>();
-      if (!referenced) await privateFiles().delete(key);
+      if (!(await isPublicationAssetReferenced(publicationId, assetId))) await privateFiles().delete(key);
     } catch {
       console.error("Unable to clean up an unreferenced publication image.");
     }

@@ -224,3 +224,95 @@ test("published credits link both ways only for unambiguous public team members"
   sql.exec("UPDATE publications SET status='draft'");
   assert.deepEqual((await profile("lee-white")).work, []);
 });
+
+test("autosaves share one revision per editor burst without overwriting other history", async t => {
+  const { sql, env } = fixture();
+  seed(sql);
+  sql.exec("UPDATE publications SET status='draft'");
+  sql.exec("INSERT INTO admin_users(id,name,email,role,status,created_at,updated_at) VALUES ('b','Other','other@example.test','admin','active',1,1)");
+  globalThis.__testCloudflareEnv = env;
+  t.after(() => { delete globalThis.__testCloudflareEnv; sql.close(); });
+  const { default: worker } = await import("../dist/server/index.js");
+  const save = (text, extra = []) => worker.fetch(new Request("http://127.0.0.1" + endpoint, {
+    method: "PATCH",
+    headers: { host: "127.0.0.1", origin: "http://127.0.0.1", "content-type": "application/json",
+      "oai-authenticated-user-id": "local-owner", "oai-authenticated-user-email": "owner@example.test" },
+    body: JSON.stringify({ intent: "save", expectedVersion: sql.prepare("SELECT edit_version FROM publications").get().edit_version,
+      webBody: JSON.stringify([{ type: "paragraph", id: "p", content: [{ text }] }, ...extra]) }),
+  }), env, { waitUntil() {}, passThroughOnException() {} });
+  const revisions = () => sql.prepare("SELECT * FROM publication_revisions ORDER BY revision_number").all();
+  const audits = () => sql.prepare("SELECT count(*) AS n FROM audit_log WHERE action='publication.updated'").get().n;
+  const latest = () => revisions().at(-1);
+
+  assert.equal((await save("First")).status, 200);
+  const first = latest();
+  assert.equal((await save("Second")).status, 200);
+  assert.equal(revisions().length, 1);
+  assert.match(latest().web_body, /Second/);
+  assert.equal(latest().created_at, first.created_at);
+  assert.equal(audits(), 1);
+
+  // Revisions from other flows, other editors and older bursts are never rewritten.
+  sql.prepare("INSERT INTO publication_revisions (id,publication_id,revision_number,web_body,note,created_by,created_at) VALUES ('parser',?,2,'[]','Parser output',NULL,?)").run(id, Date.now());
+  assert.equal((await save("Third")).status, 200);
+  assert.equal(revisions().length, 3);
+  assert.equal(revisions()[1].web_body, "[]");
+  sql.exec("UPDATE publication_revisions SET created_by='b' WHERE revision_number=3");
+  assert.equal((await save("Fourth")).status, 200);
+  sql.prepare("UPDATE publication_revisions SET created_at=? WHERE revision_number=4").run(Date.now() - 11 * 60_000);
+  assert.equal((await save("Fifth")).status, 200);
+  // Any other recorded action, such as Review, closes the burst.
+  sql.prepare("INSERT INTO audit_log (id,actor_id,action,entity_type,entity_id,metadata,created_at) VALUES ('review','a','publication.review','publication',?,'{}',?)").run(id, Date.now());
+  assert.equal((await save("Sixth")).status, 200);
+  assert.deepEqual(revisions().map(r => JSON.parse(r.web_body)[0]?.content[0].text), ["Second", undefined, "Third", "Fourth", "Fifth", "Sixth"]);
+  assert.equal(audits(), 5);
+
+  // Removing an image starts a new revision, so the image stays restorable.
+  const key = `private/publication-assets/${id}/00000000-0000-4000-8000-000000000001.png`;
+  await env.FILES.put(key, new Uint8Array([1]));
+  const figure = { type: "image", id: "f", src: `/api/publications/${id}/images/${key.split("/").pop()}`, alt: "Chart", width: 10, height: 10 };
+  assert.equal((await save("With image", [figure])).status, 200);
+  assert.equal(revisions().length, 6);
+  assert.equal((await save("Image removed")).status, 200);
+  assert.equal(revisions().length, 7);
+  assert.match(revisions()[5].web_body, /With image/);
+  assert.ok(await env.FILES.get(key));
+  assert.equal(audits(), 6);
+
+  // A writer that lands between the editor's read and its batch changes nothing.
+  const batch = env.DB.batch;
+  env.DB.batch = statements => {
+    env.DB.batch = batch;
+    sql.exec("UPDATE publications SET title='Concurrent title', updated_at=updated_at+1");
+    return batch(statements);
+  };
+  const before = latest();
+  assert.equal((await save("Lost race")).status, 409);
+  assert.deepEqual(latest(), before);
+  assert.equal(revisions().length, 7);
+  assert.equal(audits(), 6);
+});
+
+test("report pages rank related reports on metadata without loading the search index", async t => {
+  const { sql, env } = fixture();
+  seed(sql);
+  sql.exec(`UPDATE publications SET structured_metadata='{"keywords":["semiconductors"]}'`);
+  const other = sql.prepare(`INSERT INTO publications (id,type,title,slug,publication_date,status,created_at,updated_at,published_at,web_body,parser_version,structured_metadata,search_text)
+    VALUES (?,'strategic',?,?,?,'published',1,1,1,'[]','squarespace-20261217',?,?)`);
+  other.run("publication_20261217-0000-8000-8000-000000000013", "Keyword match", "keyword-match", 500, `{"keywords":["semiconductors"]}`, "");
+  other.run("publication_20261217-0000-8000-8000-000000000014", "Prose match", "prose-match", 5000, "{}", "Prose match, semiconductors, other words");
+  const queries = [];
+  const prepare = env.DB.prepare;
+  env.DB.prepare = query => { queries.push(query); return prepare(query); };
+  globalThis.__testCloudflareEnv = env;
+  t.after(() => { delete globalThis.__testCloudflareEnv; sql.close(); });
+  const { default: worker } = await import("../dist/server/index.js");
+  const response = await worker.fetch(new Request("http://127.0.0.1/reports/strategic/same-link", { headers: { accept: "text/html" } }),
+    env, { waitUntil() {}, passThroughOnException() {} });
+  assert.equal(response.status, 200);
+  const related = (await response.text()).split('id="related-publications-title"')[1];
+  assert.ok(related.indexOf("Keyword match") < related.indexOf("Prose match"));
+  const catalogueReads = queries.filter(query => /FROM publications WHERE status = 'published'/.test(query) && !/slug = \?/.test(query));
+  assert.ok(catalogueReads.length);
+  for (const query of catalogueReads) assert.match(query, /'' AS search_text/);
+});

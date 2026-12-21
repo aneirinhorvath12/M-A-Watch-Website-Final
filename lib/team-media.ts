@@ -1,6 +1,9 @@
+import { readBoundedUtf8Body } from "@/lib/analytics-request";
+
 const PUBLIC_IMAGE_EXTENSION = /\.(?:avif|gif|jpe?g|png|webp)$/i;
 export const MAX_TEAM_PHOTO_BYTES = 5 * 1024 * 1024;
 export const MAX_TEAM_MEMBER_MULTIPART_BYTES = MAX_TEAM_PHOTO_BYTES + 64 * 1024;
+const MAX_TEAM_MEMBER_JSON_BYTES = 64 * 1024;
 const MAX_TEAM_PHOTO_DIMENSION = 8_192;
 const MAX_TEAM_PHOTO_PIXELS = 24_000_000;
 
@@ -88,7 +91,13 @@ export async function readTeamMemberRequest(
         },
       };
     }
-    const value: unknown = await request.json();
+    const body = await readBoundedUtf8Body(request.body, MAX_TEAM_MEMBER_JSON_BYTES, { deadlineMs: 15_000 });
+    if (!body.ok) {
+      return body.tooLarge
+        ? { ok: false, error: "The team member request is too large.", status: 413 }
+        : { ok: false, error: "The team member request could not be read.", status: 400 };
+    }
+    const value: unknown = JSON.parse(body.text);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       return { ok: false, error: "The team member request is invalid.", status: 400 };
     }

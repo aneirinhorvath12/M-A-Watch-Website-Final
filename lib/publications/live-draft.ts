@@ -1,6 +1,7 @@
 import type { PublicationAdminRow } from "@/lib/admin-data";
 import { database, privateFiles, createId } from "@/lib/platform";
 import { parsePublicationCoverReference, publicationCoverKey } from "@/lib/managed-images";
+import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 
 export type ReportFields = Pick<PublicationAdminRow, "title" | "summary" | "authors" | "contributors" | "chapter" |
   "industry" | "advisors" | "publication_date" | "featured" | "cover_image_key">;
@@ -59,13 +60,8 @@ export async function saveDraft(live: PublicationAdminRow, prior: Draft | null, 
 export async function releaseUnusedCover(id: string, stored: string | null) {
   const cover = parsePublicationCoverReference(stored);
   if (!cover) return;
-  const db = database();
   try {
-    const ref = await db.prepare(`SELECT 1 FROM publications WHERE id=? AND instr(cover_image_key, ?)>0
-      UNION ALL SELECT 1 FROM publication_drafts WHERE publication_id=? AND instr(details, ?)>0
-      UNION ALL SELECT 1 FROM publication_revisions WHERE publication_id=? AND instr(report_details, ?)>0 LIMIT 1`)
-      .bind(id, cover.assetId, id, cover.assetId, id, cover.assetId).first();
-    if (ref) return;
+    if (await isPublicationAssetReferenced(id, cover.assetId)) return;
     for (const asset of [cover.assetId, cover.cardId]) {
       const key = asset && publicationCoverKey(id, asset);
       if (key) await privateFiles().delete(key);

@@ -1,4 +1,5 @@
 import { database, privateFiles } from "@/lib/platform";
+import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 
 /**
  * R2 and D1 cannot share a transaction. A worker that dies between writing a
@@ -44,19 +45,7 @@ export async function sweepOrphanedPrivateObjects(
       // Anything that does not look like a managed asset is left alone.
       if (!match) return true;
       const [, publicationId, assetId] = match;
-      return Boolean(
-        await database()
-          .prepare(
-            `SELECT 1 AS present FROM publications
-             WHERE id = ? AND (instr(web_body, ?) > 0 OR instr(coalesce(cover_image_key, ''), ?) > 0)
-             UNION ALL
-             SELECT 1 AS present FROM publication_revisions
-             WHERE publication_id = ? AND instr(web_body, ?) > 0
-             LIMIT 1`,
-          )
-          .bind(publicationId, assetId, assetId, publicationId, assetId)
-          .first<{ present: number }>(),
-      );
+      return isPublicationAssetReferenced(publicationId, assetId);
     },
   });
   return summary;

@@ -176,7 +176,7 @@ export async function getLiveRelatedPublications(
   publication: Publication,
   limit = 3,
 ): Promise<Publication[]> {
-  const candidates = (await getLivePublishedPublications(publication.type)).filter(
+  const candidates = (await getRelatedCatalogue(publication.type)).filter(
     (candidate) => candidate.slug !== publication.slug,
   );
   return candidates
@@ -195,7 +195,7 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
   newer?: Publication;
   older?: Publication;
 }> {
-  const publications = await getLivePublishedPublications(publication.type);
+  const publications = await getCardCatalogue(publication.type);
   const index = publications.findIndex((candidate) => candidate.slug === publication.slug);
   if (index < 0) return {};
   return {
@@ -205,9 +205,15 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
 }
 
 // Most listings need dates, bylines and artwork only. Keep the full keyword
-// index for text searches and related-report scoring.
+// index for text searches.
 export const getCardCatalogue = cache(async (type?: PublicationType) =>
   usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, "cards")
+);
+
+// Related links score on explicit keywords, team and authors, never on the
+// visible-text search index.
+const getRelatedCatalogue = cache(async (type: PublicationType) =>
+  usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, "related")
 );
 
 // Only member profiles need additional credits across the catalogue.
@@ -215,7 +221,7 @@ export async function getProfileCatalogue() {
   return usesDemoCatalogue() ? getLivePublishedPublications() : readPublishedRows(undefined, undefined, "profile");
 }
 
-async function readPublishedRows(type?: PublicationType, slug?: string, view: "full" | "cards" | "profile" = "full"): Promise<Publication[]> {
+async function readPublishedRows(type?: PublicationType, slug?: string, view: "full" | "cards" | "profile" | "related" = "full"): Promise<Publication[]> {
   const cardsOnly = view !== "full";
   await ensureDatabase();
   const clauses = ["status = 'published'"];
@@ -238,7 +244,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string, view: "f
     .prepare(
       `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
         ${detailColumns}, ${slug || view === "profile" || usesDemoCatalogue() ? "contributors," : ""}
-        ${cardsOnly ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
+        ${view === "related" ? "structured_metadata, featured, '' AS search_text" : cardsOnly ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
        ORDER BY publication_date DESC`,
     )

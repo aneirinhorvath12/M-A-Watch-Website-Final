@@ -1,3 +1,5 @@
+import { creditSlugs } from "@/lib/team-directory";
+import { Byline } from "@/components/site/profile-link";
 import Link from "next/link";
 import { ResearchLink } from "@/components/site/research-dialog";
 import { storyFor } from "@/lib/publications/front-page";
@@ -10,7 +12,7 @@ import {
 } from "@/lib/publications";
 import styles from "./publications.module.css";
 
-export function PublicationCard({
+export async function PublicationCard({
   publication,
   headingLevel = 2,
 }: {
@@ -22,7 +24,7 @@ export function PublicationCard({
   const story = storyFor(publication);
   const href = getPublicationHref(publication);
   const attribution = publication.authors.length
-    ? publication.authors.join(", ")
+    ? <Byline names={publication.authors} profiles={await creditSlugs(publication.authors)} />
     : publication.chapter;
 
   return (

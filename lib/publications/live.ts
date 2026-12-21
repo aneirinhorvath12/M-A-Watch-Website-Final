@@ -207,10 +207,16 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
 // Most listings need dates, bylines and artwork only. Keep the full keyword
 // index for text searches and related-report scoring.
 export const getCardCatalogue = cache(async (type?: PublicationType) =>
-  usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, true)
+  usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, "cards")
 );
 
-async function readPublishedRows(type?: PublicationType, slug?: string, cardsOnly = false): Promise<Publication[]> {
+// Only member profiles need additional credits across the catalogue.
+export async function getProfileCatalogue() {
+  return usesDemoCatalogue() ? getLivePublishedPublications() : readPublishedRows(undefined, undefined, "profile");
+}
+
+async function readPublishedRows(type?: PublicationType, slug?: string, view: "full" | "cards" | "profile" = "full"): Promise<Publication[]> {
+  const cardsOnly = view !== "full";
   await ensureDatabase();
   const clauses = ["status = 'published'"];
   const values: string[] = [];
@@ -226,12 +232,12 @@ async function readPublishedRows(type?: PublicationType, slug?: string, cardsOnl
   // report body can be hundreds of kilobytes and is fetched only by its
   // unique detail route.
   const detailColumns = slug
-    ? "cover_image_key, source_pdf_key, web_body, parser_version, parse_warnings, contributors"
+    ? "cover_image_key, source_pdf_key, web_body, parser_version, parse_warnings"
     : "cover_image_key, NULL AS source_pdf_key, '[]' AS web_body, NULL AS parser_version, '[]' AS parse_warnings";
   const result = await database()
     .prepare(
       `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
-        ${detailColumns},
+        ${detailColumns}, ${slug || view === "profile" || usesDemoCatalogue() ? "contributors," : ""}
         ${cardsOnly ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
        ORDER BY publication_date DESC`,

@@ -3,6 +3,7 @@
  * Nothing here touches the database, so it can be tested directly.
  */
 
+import type { Credit, Contributor } from "@/lib/publications/credits";
 import { TEAM_GROUP_NAMES, type TeamStage } from "@/lib/team-lifecycle";
 
 /** Heading of the final section of the Team page. */
@@ -79,14 +80,34 @@ export function withProfileSlugs<T extends { name: string }>(members: T[]): (T &
   });
 }
 
-/**
- * Reports store authors as names rather than links to team records, so a
- * member's work is every report crediting the same name.
- */
-export function publicationsByMember<T extends { authors: string[] }>(name: string, publications: T[]): T[] {
-  const wanted = plainWords(name).join(" ");
+// Slugs are truncated and ASCII-only. Match on the whole name instead, keeping
+// non-Latin letters so two different names cannot collapse to the same suffix.
+function creditKey(name: string) {
+  return name.normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "")
+    .toLocaleLowerCase("en-GB").replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
+}
+
+// A name alone cannot distinguish namesakes, including current vs former members.
+export function profileLookup(members: { name: string; slug: string }[]) {
+  const index = new Map<string, string | null>();
+  for (const member of members) {
+    const key = creditKey(member.name);
+    if (key) index.set(key, index.has(key) ? null : member.slug);
+  }
+  return (name: string) => index.get(creditKey(name)) ?? null;
+}
+
+type CreditedReport = { authors: string[]; contributors?: Contributor[] };
+
+export function publicationsByMember<T extends CreditedReport>(name: string, publications: T[]) {
+  const wanted = creditKey(name);
   if (!wanted) return [];
-  return publications.filter((publication) =>
-    publication.authors.some((author) => plainWords(author).join(" ") === wanted),
-  );
+  return publications.flatMap(publication => {
+    const roles = new Set<Credit["role"]>();
+    if (publication.authors.some(author => creditKey(author) === wanted)) roles.add("author");
+    for (const person of publication.contributors ?? []) {
+      if (creditKey(person.name) === wanted) roles.add(person.role);
+    }
+    return roles.size ? [{ publication, roles: [...roles] }] : [];
+  });
 }

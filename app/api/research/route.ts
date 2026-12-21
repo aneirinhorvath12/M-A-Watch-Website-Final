@@ -1,3 +1,4 @@
+import { creditSlugs } from "@/lib/team-directory";
 import { getLivePublicPublication, getCardCatalogue } from "@/lib/publications";
 import { excerpt, storyFor } from "@/lib/publications/front-page";
 
@@ -14,7 +15,11 @@ export async function GET(request: Request) {
     }
     const report = await getLivePublicPublication(type, match[2]);
     if (!report) return new Response(null, { status: 404, headers });
-    return Response.json({ text: excerpt(report), authors: report.authors }, { headers });
+    const profiles = await creditSlugs(report.authors);
+    return Response.json({
+      text: excerpt(report), authors: report.authors,
+      ...(profiles.some(Boolean) && { profiles }),
+    }, { headers });
   }
 
   const reports = await getCardCatalogue();

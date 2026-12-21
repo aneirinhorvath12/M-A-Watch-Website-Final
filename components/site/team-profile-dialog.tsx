@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import type { TeamDirectoryMember } from "@/lib/team-directory";
+import { CREDIT_ROLES, type Credit } from "@/lib/publications/credits";
 import type { Story } from "@/lib/publications/front-page";
 import { Art, ResearchLink, Sheet } from "./research-dialog";
 import styles from "./team-profile.module.css";
@@ -10,7 +11,7 @@ import styles from "./team-profile.module.css";
 type Profile = {
   member: TeamDirectoryMember;
   details: { label: string; value: string }[];
-  work: Story[];
+  work: (Story & { roles: Credit["role"][] })[];
 };
 
 function ProfileContent({ member, details, work }: Profile) {
@@ -36,9 +37,9 @@ function ProfileContent({ member, details, work }: Profile) {
       ))}</dl>
       <h3>Published work</h3>
       {work.length ? work.map(story => (
-        <ResearchLink className={styles.story} story={story} key={story.href}>
+        <ResearchLink fromProfile className={styles.story} story={story} key={story.href}>
           {story.cover && <span><Art story={story} /></span>}
-          <div>{story.title}<small>{story.tag} · {new Date(story.date).toLocaleDateString("en-GB", {
+          <div>{story.title}<small>{story.roles.map(role => CREDIT_ROLES[role]).join(", ")} · {story.tag} · {new Date(story.date).toLocaleDateString("en-GB", {
             timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
           })}</small></div>
           <span aria-hidden="true">→</span>
@@ -48,7 +49,7 @@ function ProfileContent({ member, details, work }: Profile) {
   );
 }
 
-function ProfileSheet({ slug, close }: { slug: string; close: () => void }) {
+export function ProfileSheet({ slug, close }: { slug: string; close: () => void }) {
   const [profile, setProfile] = useState<Profile | null>();
   useEffect(() => {
     const controller = new AbortController();

@@ -131,6 +131,7 @@ export const ADMIN_GUIDE: GuideSection[] = [
         type: "list",
         items: [
           "In Credits, enter the writer’s name and leave Author selected. For a solo report you can stop there. Use Add credit for a co-author, editor or chapter president. Each president can have a university or chapter next to their name.",
+          "Use the full name shown on the Team page. A unique match links the name to that profile and lists the published report there. If two people share a name, it stays as plain text.",
           "Only authors appear in the byline. If someone also served as chapter president, add them again with that role.",
           "Feature on the homepage: each division gets one spot. The newest featured report with a cover wins. If none are featured, the latest report with a cover is shown.",
           "Cover image: optional JPEG, PNG or WebP with a short description for readers who cannot see it. Without one, the standard M&A Watch cover is used. Super Users may see Prepare previews on the Publications list, which makes smaller copies of older covers.",

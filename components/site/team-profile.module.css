@@ -43,3 +43,10 @@
 @media (max-width: 30rem) {
   .profile header { flex-direction: column; align-items: start; gap: .75rem; }
 }
+.credit {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: .2em;
+}
+.credit:hover, .credit:focus-visible { text-decoration-color: currentColor; }

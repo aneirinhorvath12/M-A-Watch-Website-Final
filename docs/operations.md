@@ -102,6 +102,45 @@ Failed and waiting jobs are retained in D1 and surfaced in the admin dashboard.
 The same maintenance cycle removes aggregate analytics rows older than 400 days
 and expired public rate-limit buckets.
 
+### Retention clean-up
+
+`lib/retention-cleanup.ts` applies the rest of the published policy. It is
+switched off unless `RETENTION_CLEANUP_ENABLED` is exactly `true`; otherwise it
+runs the same selection read-only and reports how many rows are due.
+
+| Summary field | Rows due for removal | Most removed per run |
+|---|---|---:|
+| `auditRecords` | Audit records more than two calendar years old | 200 |
+| `autosaves` | "Editorial save" revisions beyond the latest 50 of each report. Every other revision is a milestone and is never removed | 20 |
+| `documentJobs` | `file_scan` and `publication_parse` jobs that succeeded 30 or failed 90 days ago, except the newest of each type for any report or applicant that still exists | 100 |
+
+That exception is essential: the newest scan is one of the two signals that
+let a report be published and a CV be downloaded. Queued, held and running jobs,
+failed applicant deletions and unknown job types are never removed. Email jobs
+keep their existing 30 and 90-day rule, which does not depend on this switch.
+
+The clean-up runs in maintenance runs that start in the first 15 minutes of an
+hour and claim fewer jobs than their limit. It adds one D1 round trip. In every
+other run `retention` is `null`. A large backlog therefore drains over several
+hours, and images used only by a removed autosave are deleted later by the
+orphan sweep.
+
+To activate it:
+
+1. Release this build with the switch unset. Confirm migration `0015` is applied
+   and `/retention` shows the new periods.
+2. Within the first 15 minutes of an hour, run the **Scheduled maintenance**
+   GitHub workflow by hand, or call the endpoint above. Read `retention` in the
+   result, for example `{"deletionEnabled": false, "auditRecords": 0,
+   "autosaves": 120, "documentJobs": 14}`. If it is `null`, run it again within
+   the window. The site's runtime logs show the same summary when the platform
+   Cron runs it.
+3. Check that the counts are plausible. Before two years of operation,
+   `auditRecords` must be `0`. Record a D1 Time Travel bookmark.
+4. Set `RETENTION_CLEANUP_ENABLED=true`. `deletionEnabled` becomes `true` and the
+   counts now show rows removed by that run. Open a published PDF and a CV.
+5. To stop, unset the switch. Removed rows can only come back from a backup.
+
 Set the hosted `MAINTENANCE_SCHEDULER_ENABLED=true` only after either the Worker
 Cron or GitHub Actions schedule has been enabled, exercised and connected to
 monitoring. With production-service enforcement enabled, `/api/health` fails

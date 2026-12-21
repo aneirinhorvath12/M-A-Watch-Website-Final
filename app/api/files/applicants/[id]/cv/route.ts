@@ -1,6 +1,7 @@
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest } from "@/lib/admin-api";
 import { writeAudit } from "@/lib/audit";
+import { jobApplicantSql } from "@/lib/job-payload";
 import { database, privateFiles } from "@/lib/platform";
 import { isApplicantCvKey } from "@/lib/recruitment-policy";
 import { activeApplicantRetentionSql } from "@/lib/applicant-retention";
@@ -45,7 +46,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const scanJob = await database()
     .prepare(
       `SELECT status, error FROM background_jobs
-       WHERE type = 'file_scan' AND json_extract(payload, '$.applicationId') = ?
+       WHERE type = 'file_scan' AND ${jobApplicantSql()} = ?
        ORDER BY created_at DESC LIMIT 1`,
     )
     .bind(id)

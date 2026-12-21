@@ -21,6 +21,7 @@ import { advisorsFromStored } from "@/lib/publications/advisors";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolveMalwareProvider } from "@/lib/malware-provider";
 import { resolveParserProvider } from "@/lib/parser/provider";
+import { jobPublicationSql } from "@/lib/job-payload";
 import { database, privateFiles, safeJson } from "@/lib/platform";
 import {
   actionablePublicationWarnings,
@@ -55,7 +56,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
     ).bind(id).all<RevisionRow>(),
     database().prepare(
       `SELECT id, type, status, error, created_at, updated_at FROM background_jobs
-       WHERE json_extract(payload, '$.publicationId') = ? ORDER BY created_at DESC LIMIT 12`,
+       WHERE ${jobPublicationSql()} = ? ORDER BY created_at DESC LIMIT 12`,
     ).bind(id).all<JobRow>(),
     publication.source_pdf_key ? privateFiles().head(publication.source_pdf_key) : Promise.resolve(null),
   ]);

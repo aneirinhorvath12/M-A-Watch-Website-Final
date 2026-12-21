@@ -30,6 +30,7 @@ declare namespace Cloudflare {
     TURNSTILE_SECRET_KEY?: string;
     MAINTENANCE_TOKEN?: string;
     MAINTENANCE_JOB_LIMIT?: string;
+    RETENTION_CLEANUP_ENABLED?: string;
     MAINTENANCE_HEARTBEAT_URL?: string;
     MAINTENANCE_ALERT_WEBHOOK_URL?: string;
     MAINTENANCE_ALERT_WEBHOOK_TOKEN?: string;

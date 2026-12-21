@@ -6,6 +6,7 @@ import { EmptyState, PageHeader, StatusBadge, adminStyles as styles } from "@/co
 import { d1LikePattern } from "@/lib/d1-query";
 import { PUBLICATION_STATUSES, formatAdminDate, titleCaseStatus, type PublicationStatus } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-auth";
+import { jobPublicationSql } from "@/lib/job-payload";
 import { database } from "@/lib/platform";
 import { actionablePublicationWarnings } from "@/lib/publication-warnings";
 
@@ -64,12 +65,14 @@ export default async function PublicationsAdminPage({
     const like = d1LikePattern(q);
     bindings.push(like, like, like);
   }
+  // The unary + drops the column's TEXT affinity. Without it SQLite cannot use
+  // the expression index and scans every background job for each report.
   const statement = database().prepare(
     `SELECT id, title, type, status, publication_date, updated_at, parse_warnings, parse_error,
        EXISTS(SELECT 1 FROM publication_drafts WHERE publication_id = publications.id) AS has_draft,
        (SELECT jobs.status FROM background_jobs jobs
         WHERE jobs.type = 'file_scan'
-          AND json_extract(jobs.payload, '$.publicationId') = publications.id
+          AND ${jobPublicationSql("jobs")} = +publications.id
         ORDER BY jobs.created_at DESC LIMIT 1) AS scan_status
      FROM publications ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
      ORDER BY updated_at DESC, id ASC LIMIT 201 OFFSET ${(page - 1) * 200}`,

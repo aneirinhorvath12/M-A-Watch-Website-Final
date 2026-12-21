@@ -35,6 +35,7 @@ import {
 import { createId, database, privateFiles, safeJson } from "@/lib/platform";
 import { publicationScanHold } from "@/lib/publication-scan-holds";
 import { claimScopedImageId } from "@/lib/job-assets";
+import { jobApplicantSql } from "@/lib/job-payload";
 import { MAX_PARSE_WARNINGS_BYTES } from "@/lib/publication-revision-validation";
 import { publicationSearchText } from "@/lib/publication-search-text";
 import {
@@ -65,6 +66,13 @@ import {
 } from "@/lib/applicant-retention";
 import { recordMaintenanceSuccess } from "@/lib/maintenance-state";
 import { sweepOrphanedPrivateObjects } from "@/lib/orphan-sweep";
+import {
+  FAILED_JOB_RETENTION_MS,
+  isRetentionWindow,
+  runRetentionCleanup,
+  SUCCEEDED_JOB_RETENTION_MS,
+  type RetentionSummary,
+} from "@/lib/retention-cleanup";
 import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 
 const INTEGRATION_JOB_TYPES = [
@@ -77,6 +85,7 @@ type IntegrationJobType = (typeof INTEGRATION_JOB_TYPES)[number];
 type RuntimeSecrets = EmailProviderSecrets & MalwareProviderSecrets & AdobeParserEnv & {
   PUBLICATION_SCAN_HOLD_IDS?: string;
   MAINTENANCE_JOB_LIMIT?: string;
+  RETENTION_CLEANUP_ENABLED?: string;
   NEXT_PUBLIC_SITE_URL?: string;
   PARSER_WEBHOOK_URL?: string;
   PARSER_WEBHOOK_TOKEN?: string;
@@ -154,6 +163,8 @@ export type JobRunSummary = {
   analyticsRowsPruned: number;
   jobsPruned: number;
   orphanedObjectsDeleted: number;
+  /** Null when the retention clean-up was not due or had no spare capacity. */
+  retention: RetentionSummary | null;
 };
 
 class PermanentJobError extends Error {}
@@ -207,6 +218,7 @@ export async function runMaintenance(): Promise<JobRunSummary> {
     analyticsRowsPruned,
     jobsPruned,
     orphanedObjectsDeleted,
+    retention: null,
   };
 
   for (const job of rows) {
@@ -234,6 +246,15 @@ export async function runMaintenance(): Promise<JobRunSummary> {
     summary.processed += 1;
     if (result === "succeeded") summary.succeeded += 1;
     else summary.failed += 1;
+  }
+  // A run that claimed its full quota of jobs is close to the subrequest limit;
+  // the clean-up is never urgent, so it waits for a quieter run.
+  if (isRetentionWindow(now) && rows.length < boundedLimit) {
+    try {
+      summary.retention = await runRetentionCleanup(now, secrets.RETENTION_CLEANUP_ENABLED);
+    } catch (error) {
+      console.error("Unable to run the retention clean-up", error);
+    }
   }
   await recordMaintenanceSuccess();
   return summary;
@@ -379,10 +400,8 @@ async function pruneExpiredRateLimits(now: number): Promise<number> {
 }
 
 // Finished email jobs keep recipient addresses and message data; they are
-// only needed briefly for idempotency and troubleshooting. Other job types are
-// retained because their latest status gates CV downloads and publishing.
-const SUCCEEDED_JOB_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const FAILED_EMAIL_JOB_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+// only needed briefly for idempotency and troubleshooting. Other job types can
+// gate CV downloads and publishing, so lib/retention-cleanup.ts handles them.
 
 async function pruneFinishedJobs(now: number): Promise<number> {
   const result = await database()
@@ -392,7 +411,7 @@ async function pruneFinishedJobs(now: number): Promise<number> {
          AND ((status = 'succeeded' AND updated_at <= ?)
            OR (status = 'failed' AND updated_at <= ?))`,
     )
-    .bind(now - SUCCEEDED_JOB_RETENTION_MS, now - FAILED_EMAIL_JOB_RETENTION_MS)
+    .bind(now - SUCCEEDED_JOB_RETENTION_MS, now - FAILED_JOB_RETENTION_MS)
     .run();
   return result.meta.changes ?? 0;
 }
@@ -712,12 +731,9 @@ async function deleteApplicantData(job: JobRow, claimToken: string): Promise<voi
                WHERE claimed_job.id = ? AND claimed_job.status = 'running'
                  AND claimed_job.claim_token = ?
              )
-             AND CASE WHEN json_valid(payload) THEN
-               json_extract(payload, '$.applicationId') = ? OR
-               json_extract(payload, '$.data.applicationId') = ?
-             ELSE 0 END`,
+             AND ${jobApplicantSql()} = ?`,
         )
-        .bind(job.id, job.id, claimToken, applicantId, applicantId),
+        .bind(job.id, job.id, claimToken, applicantId),
       db
         .prepare(
           `DELETE FROM audit_log
@@ -781,13 +797,9 @@ async function deleteApplicantData(job: JobRow, claimToken: string): Promise<voi
              WHERE claimed_job.id = ? AND claimed_job.status = 'running'
                AND claimed_job.claim_token = ?
            )
-           AND
-           CASE WHEN json_valid(payload) THEN
-             json_extract(payload, '$.applicationId') = ? OR
-             json_extract(payload, '$.data.applicationId') = ?
-           ELSE 0 END`,
+           AND ${jobApplicantSql()} = ?`,
       )
-      .bind(job.id, job.id, claimToken, applicantId, applicantId),
+      .bind(job.id, job.id, claimToken, applicantId),
     db
       .prepare(
         `DELETE FROM applicant_notes

@@ -454,14 +454,15 @@ export const ADMIN_GUIDE: GuideSection[] = [
     id: "audit-history",
     title: "Audit history",
     location: "Governance > Audit history",
-    summary: "A permanent record of who did what in the administration area.",
+    summary: "A record of who did what in the administration area.",
     blocks: [
       {
         type: "paragraph",
         text:
           "Every sign-in, publication, applicant, team, content and account action is listed with the person and " +
           "the time. Filter by action, area or record to find a particular change. The screen shows the 250 most " +
-          "recent matching events, so narrow the filters to look further back. Records cannot be edited or deleted.",
+          "recent matching events, so narrow the filters to look further back. Records cannot be edited or deleted " +
+          "by hand, and are kept for two years.",
       },
     ],
   },

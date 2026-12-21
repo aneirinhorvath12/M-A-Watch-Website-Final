@@ -889,7 +889,7 @@ function securityD1({
       if (sql.includes("SELECT key, draft_value FROM content_entries")) {
         return { results: contentEntries };
       }
-      if (sql.includes("SELECT key, draft_value, published_at, published_value FROM content_entries")) {
+      if (sql.includes("SELECT key, draft_value, published_at, published_value, updated_at FROM content_entries")) {
         return { results: contentEntries };
       }
       if (sql.includes("SELECT id, cv_key, submitted_at, retention_expires_at") && sql.includes("FROM applicants")) {
@@ -1378,6 +1378,139 @@ test("applications store every division, graduation year and Finance preferences
   assert.match(fields.divisions, /at least one division/);
   assert.match(fields.yearsToGraduation, /years you have until graduation/);
   assert.equal(incomplete.insert, undefined);
+});
+
+test("a configured Turnstile challenge gates applications before any storage or queueing", async () => {
+  const settings = {
+    open: 1,
+    notification_recipients: JSON.stringify(["applications@mawatch.test"]),
+    privacy_policy_version: "2026-12-17",
+    retention_days: 180,
+  };
+  const runtime = {
+    NEXT_PUBLIC_SITE_URL: "https://mawatch.test",
+    APPLICATION_INTAKE_ENABLED: "true",
+    MAINTENANCE_SCHEDULER_ENABLED: "true",
+    APPROVED_APPLICANT_RETENTION_DAYS: "180",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
+    EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
+    EMAIL_WEBHOOK_TOKEN: "email-secret",
+    MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
+    MALWARE_SCAN_WEBHOOK_TOKEN: "scanner-secret",
+    TURNSTILE_SITE_KEY: "0x4AAAAAAAsite",
+    TURNSTILE_SECRET_KEY: "turnstile-secret",
+  };
+  const siteverify = [];
+  let answer = () => Response.json({ success: false, "error-codes": ["timeout-or-duplicate"] });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+    siteverify.push(Object.fromEntries(new URLSearchParams(init.body)));
+    return answer();
+  };
+  const submit = async ({ token, key = "turnstile-test", d1 = securityD1({ applicationSettings: settings }), env = runtime } = {}) => {
+    const form = new FormData();
+    form.set("name", "Applicant Example");
+    form.set("university", "Example University");
+    form.set("email", "applicant@example.test");
+    form.set("divisions", "law");
+    form.set("yearsToGraduation", "1");
+    form.set("privacyConsent", "true");
+    form.set("formStartedAt", String(Date.now() - 5_000));
+    form.set("submissionKey", key);
+    form.set("cv", new File(["%PDF-1.7\nplain fixture"], "candidate.pdf", { type: "application/pdf" }));
+    if (token !== undefined) form.set("cf-turnstile-response", token);
+    const r2 = securityR2();
+    const response = await fetchSecurityRoute("/api/applications", {
+      d1, r2, method: "POST", runtime: env,
+      headers: { origin: "https://mawatch.test", "sec-fetch-site": "same-origin", "cf-connecting-ip": "203.0.113.9" },
+      body: form,
+    });
+    const writes = d1.calls.filter((call) => /INSERT INTO (?:applicants|background_jobs|applicant_status_history)/.test(call.sql));
+    return { response, body: await response.json(), puts: r2.puts.length, writes: writes.length };
+  };
+  try {
+    for (const token of [undefined, "expired-token"]) {
+      const rejected = await submit({ token });
+      assert.equal(rejected.response.status, 400);
+      assert.match(rejected.body.error, /security check/);
+      assert.ok(rejected.body.fields.challenge);
+      assert.equal(rejected.puts, 0, "no CV is staged");
+      assert.equal(rejected.writes, 0, "no applicant, job or email is queued");
+    }
+    assert.equal(siteverify.length, 1, "an empty token never reaches Siteverify");
+    assert.deepEqual(siteverify[0], { secret: "turnstile-secret", response: "expired-token", remoteip: "203.0.113.9" });
+
+    answer = () => new Response("Service Unavailable", { status: 503 });
+    const outage = await submit({ token: "valid-looking" });
+    assert.equal(outage.response.status, 503);
+    assert.match(outage.body.error, /try again/);
+    assert.equal(outage.puts + outage.writes, 0);
+
+    answer = () => Response.json({ success: true, hostname: "mawatch.test", action: "application" });
+    const accepted = await submit({ token: "fresh-token" });
+    assert.equal(accepted.response.status, 201);
+    assert.equal(accepted.puts, 1);
+    assert.ok(accepted.writes >= 3);
+
+    // Re-sending an already stored submission stores nothing and needs no new token.
+    const before = siteverify.length;
+    const stored = securityD1({ applicationSettings: settings });
+    const storedFirst = stored.binding.prepare;
+    stored.binding.prepare = (sql) => sql.includes("FROM applicants WHERE submission_key = ?")
+      ? { bind: () => ({ first: async () => ({ present: 1 }) }) }
+      : storedFirst(sql);
+    const duplicate = await submit({ token: "already-used", d1: stored });
+    assert.equal(duplicate.response.status, 200);
+    assert.equal(duplicate.puts + duplicate.writes, 0);
+    assert.equal(siteverify.length, before);
+
+    // Without both keys the form behaves as before: no token is required.
+    const legacy = await submit({ env: { ...runtime, TURNSTILE_SECRET_KEY: "" } });
+    assert.equal(legacy.response.status, 201);
+    assert.equal(siteverify.length, before);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("the application page alone loads Turnstile, and only when both keys are set", async () => {
+  const settings = {
+    open: 1,
+    introduction: "Apply now",
+    closed_message: "Closed",
+    notification_recipients: JSON.stringify(["applications@mawatch.test"]),
+    privacy_policy_version: "2026-12-17",
+    retention_days: 180,
+  };
+  const intake = {
+    NEXT_PUBLIC_SITE_URL: "https://mawatch.test",
+    APPLICATION_INTAKE_ENABLED: "true",
+    MAINTENANCE_SCHEDULER_ENABLED: "true",
+    APPROVED_APPLICANT_RETENTION_DAYS: "180",
+    APPROVED_APPLICATION_PRIVACY_VERSION: "2026-12-17",
+    EMAIL_WEBHOOK_URL: "https://email.mawatch.test/send",
+    EMAIL_WEBHOOK_TOKEN: "email-secret",
+    MALWARE_SCAN_WEBHOOK_URL: "https://scanner.mawatch.test/scan",
+    MALWARE_SCAN_WEBHOOK_TOKEN: "scanner-secret",
+  };
+  const page = async (path, runtime) => (await fetchSecurityRoute(path, {
+    d1: securityD1({ applicationSettings: settings }),
+    headers: { accept: "text/html" },
+    runtime: { ...intake, ...runtime },
+  })).text();
+  const keys = { TURNSTILE_SITE_KEY: "0x4AAAAAAAsite", TURNSTILE_SECRET_KEY: "turnstile-secret" };
+  assert.match(await page("/apply", {}), /Submit application/);
+  const apply = await page("/apply", keys);
+  assert.match(apply, /data-turnstile-container/);
+  assert.match(apply, /0x4AAAAAAAsite/);
+  assert.doesNotMatch(apply, /turnstile-secret/);
+  assert.doesNotMatch(await page("/apply", { TURNSTILE_SITE_KEY: "0x4AAAAAAAsite" }), /data-turnstile-container/);
+  for (const path of ["/", "/info", "/privacy"]) {
+    assert.doesNotMatch(await page(path, keys), /challenges\.cloudflare\.com/, path);
+  }
+  assert.match(await page("/privacy", keys), /uses Cloudflare Turnstile to prevent automated submissions/);
+  assert.doesNotMatch(await page("/privacy", {}), /Turnstile/);
 });
 
 test("publication creation stores an extensionless valid source under a safe .pdf key", async () => {
@@ -3121,7 +3254,50 @@ test("identity headers are ignored outside the configured trusted hosts", async 
     identity: superUser,
     headers: { host: "ma-watch.example.workers.dev" },
   });
-  assert.equal(unconfigured.status, 200, "the guard is opt-in");
+  assert.equal(unconfigured.status, 200, "the guard is opt-in for local development");
+});
+
+test("a deployed environment fails closed without trusted sign-in hosts", async () => {
+  const superUser = adminRow({ id: TEST_SUPER_USER_ID, email: "super@mawatch.test", role: "super_user" });
+  const users = (host, runtime) => fetchSecurityRoute("/api/admin/users", {
+    d1: securityD1({ admins: [superUser] }), identity: superUser, headers: { host }, runtime,
+  });
+  const health = async (runtime) => {
+    const response = await fetchSecurityRoute("/api/health", { runtime });
+    return { status: response.status, body: await response.json() };
+  };
+  const deployed = { NEXT_PUBLIC_SITE_URL: "https://mawatch.test" };
+
+  // Correctly configured production stays trusted and healthy.
+  const configured = { ...deployed, ADMIN_IDENTITY_HOSTS: "mawatch.test" };
+  assert.equal((await users("mawatch.test", configured)).status, 200);
+  const healthy = await health(configured);
+  assert.equal(healthy.status, 200);
+  assert.equal(healthy.body.checks.identityHosts, "ok");
+  assert.equal(healthy.body.checks.productionServices, "not-enforced");
+
+  // Forged headers on an unlisted host are anonymous.
+  assert.equal((await users("ma-watch.example.workers.dev", configured)).status, 401);
+
+  // Missing or malformed host lists sign everyone out and fail readiness.
+  for (const hosts of [undefined, "", " , ", "*.mawatch.test", "https://mawatch.test", "mawatch.test:443", "mawatch.test/admin"]) {
+    const runtime = { ...deployed, ADMIN_IDENTITY_HOSTS: hosts };
+    assert.equal((await users("mawatch.test", runtime)).status, 401, String(hosts));
+    assert.equal((await health(runtime)).status, 503, String(hosts));
+  }
+  // A malformed entry never matches, even beside a valid one; readiness still fails.
+  const mixed = { ...deployed, ADMIN_IDENTITY_HOSTS: "mawatch.test, *.workers.dev" };
+  assert.equal((await users("mawatch.test", mixed)).status, 200);
+  assert.equal((await users("*.workers.dev", mixed)).status, 401);
+  assert.equal((await health(mixed)).status, 503);
+
+  // Enforcement alone also marks the environment as deployed.
+  assert.equal((await users("mawatch.test", { REQUIRE_PRODUCTION_SERVICES: "true" })).status, 401);
+
+  // Local development keeps the opt-in behaviour and a healthy check.
+  const local = await health({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" });
+  assert.equal(local.status, 200);
+  assert.equal(local.body.checks.identityHosts, "not-required");
 });
 
 test("expired administrator invitations cannot be accepted", async () => {

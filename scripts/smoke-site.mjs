@@ -51,6 +51,9 @@ if (health.status !== 200) {
   if (releaseMode && result?.checks?.productionServices !== "ok") {
     failures.push("production-service readiness is not enforced");
   }
+  if (releaseMode && result?.checks?.identityHosts !== "ok") {
+    failures.push("trusted sign-in hosts are not enforced");
+  }
   if (!(health.headers.get("cache-control") ?? "").includes("no-store")) {
     failures.push("health response is cacheable");
   }

@@ -17,6 +17,11 @@ import {
   parseYearsToGraduation,
   type FinanceIndustry,
 } from "@/lib/application-options";
+import {
+  TURNSTILE_ACTION,
+  TURNSTILE_RESPONSE_FIELD,
+  TURNSTILE_SCRIPT_URL,
+} from "@/lib/turnstile";
 
 type FieldName =
   | "name"
@@ -27,14 +32,29 @@ type FieldName =
   | "industryRanking"
   | "teamLeadPreference"
   | "cv"
-  | "privacyConsent";
+  | "privacyConsent"
+  | "challenge";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 const subscribeToNothing = () => () => undefined;
 
-export function ApplicationForm() {
+type TurnstileApi = {
+  render(container: HTMLElement, options: Record<string, unknown>): string;
+  reset(widgetId: string): void;
+  remove(widgetId: string): void;
+  getResponse(widgetId: string): string | undefined;
+};
+type ChallengeState = "loading" | "ready" | "failed";
+const CHALLENGE_LOAD_FAILED =
+  "The security check could not load. Please reload the page and try again. Reloading clears the form, so note your answers first.";
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as { turnstile?: TurnstileApi }).turnstile;
+}
+
+export function ApplicationForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   // Set synchronously when the form mounts in the browser; always sent with the
@@ -48,6 +68,9 @@ export function ApplicationForm() {
   const [submitting, setSubmitting] = useState(false);
   const [financeSelected, setFinanceSelected] = useState(false);
   const [ranks, setRanks] = useState<Partial<Record<FinanceIndustry, string>>>({});
+  const challengeRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const [challenge, setChallenge] = useState<ChallengeState>("loading");
 
   useEffect(() => {
     sessionRef.current ??= {
@@ -55,6 +78,63 @@ export function ApplicationForm() {
       formStartedAt: String(Date.now()),
     };
   }, []);
+
+  // Turnstile is loaded only when the server supplied a site key, and only by
+  // this form. Managed mode stays invisible for most applicants.
+  useEffect(() => {
+    if (!turnstileSiteKey) return;
+    let cancelled = false;
+    const render = () => {
+      const api = turnstileApi();
+      if (cancelled || !api || !challengeRef.current || widgetIdRef.current) return;
+      try {
+        widgetIdRef.current = api.render(challengeRef.current, {
+          sitekey: turnstileSiteKey,
+          action: TURNSTILE_ACTION,
+          "response-field-name": TURNSTILE_RESPONSE_FIELD,
+          "refresh-expired": "auto",
+          "error-callback": () => {
+            setErrors((current) => ({ ...current, challenge: "The security check could not be completed. It will retry automatically." }));
+          },
+          callback: () => {
+            setErrors((current) => (current.challenge ? { ...current, challenge: undefined } : current));
+          },
+        });
+        setChallenge("ready");
+      } catch {
+        setChallenge("failed");
+      }
+    };
+    const fail = () => {
+      if (!cancelled && !widgetIdRef.current) setChallenge("failed");
+    };
+    if (turnstileApi()) {
+      render();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT_URL}"]`);
+      if (!script) {
+        script = document.createElement("script");
+        script.src = TURNSTILE_SCRIPT_URL;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", render);
+      script.addEventListener("error", fail);
+    }
+    const timeout = window.setTimeout(fail, 20_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      const widgetId = widgetIdRef.current;
+      widgetIdRef.current = null;
+      if (widgetId) turnstileApi()?.remove(widgetId);
+    };
+  }, [turnstileSiteKey]);
+
+  const resetChallenge = () => {
+    const widgetId = widgetIdRef.current;
+    if (widgetId) turnstileApi()?.reset(widgetId);
+  };
 
   const validate = (form: FormData): FieldErrors => {
     const next: FieldErrors = {};
@@ -111,6 +191,16 @@ export function ApplicationForm() {
     const clientErrors = validate(form);
     setErrors(clientErrors);
     setMessage("");
+    if (turnstileSiteKey && !Object.keys(clientErrors).length) {
+      const token = widgetIdRef.current ? turnstileApi()?.getResponse(widgetIdRef.current) : undefined;
+      if (!token) {
+        const challengeError = challenge === "failed" ? CHALLENGE_LOAD_FAILED : "Complete the security check, then submit again.";
+        setErrors({ challenge: challengeError });
+        setMessage(challengeError);
+        return;
+      }
+      form.set(TURNSTILE_RESPONSE_FIELD, token);
+    }
     if (Object.keys(clientErrors).length) {
       trackAnalytics({
         event: "application_validation_failure",
@@ -147,6 +237,9 @@ export function ApplicationForm() {
         setErrors(serverErrors);
         setMessage(result.error ?? "We could not submit your application. Please try again.");
         focusFirstError(serverErrors);
+        // A token is single use: fetch a fresh one for the next attempt. The
+        // entered answers and chosen CV file stay in the form.
+        resetChallenge();
         return;
       }
 
@@ -158,6 +251,7 @@ export function ApplicationForm() {
         value: "network",
       });
       setMessage("We could not connect to the application service. Please try again shortly.");
+      resetChallenge();
     } finally {
       setSubmitting(false);
     }
@@ -326,6 +420,14 @@ export function ApplicationForm() {
         </label>
       </div>
       {errors.privacyConsent ? <p className="form-error consent-error" id="privacyConsent-error">{errors.privacyConsent}</p> : null}
+
+      {turnstileSiteKey ? (
+        <div className="form-field" data-error-field="challenge" tabIndex={-1}>
+          <div ref={challengeRef} data-turnstile-container="" />
+          {challenge === "failed" && !errors.challenge ? <p className="form-hint">{CHALLENGE_LOAD_FAILED}</p> : null}
+          {errors.challenge ? <p className="form-error" id="challenge-error">{errors.challenge}</p> : null}
+        </div>
+      ) : null}
 
       <div className="form-submit-row">
         <p className="form-status" role="status" aria-live="polite">{message}</p>

@@ -5,6 +5,7 @@ export type EmailJob = {
   template:
     | "applicant-confirmation"
     | "new-application-admin"
+    | "applications-summary"
     | "account-invitation"
     | "member-invitation"
     | "account-disabled";

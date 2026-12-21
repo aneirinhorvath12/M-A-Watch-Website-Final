@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  isDeployedEnvironment,
   missingProductionServiceConfiguration,
   productionServicesAreRequired,
+  validIdentityHosts,
 } from "../lib/runtime-readiness";
 
 const completeRuntime = {
   REQUIRE_PRODUCTION_SERVICES: "true",
   NEXT_PUBLIC_SITE_URL: "https://mawatch.example",
+  ADMIN_IDENTITY_HOSTS: "mawatch.example, www.mawatch.example",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAAtest",
+  TURNSTILE_SECRET_KEY: "turnstile-secret",
   INITIAL_SUPER_USER_EMAIL: "owner@mawatch.example",
   ANALYTICS_ENABLED: "true",
   MAINTENANCE_SCHEDULER_ENABLED: "true",
@@ -30,11 +35,13 @@ test("complete production service configuration passes readiness", () => {
 test("production readiness identifies missing capabilities without values", () => {
   assert.deepEqual(missingProductionServiceConfiguration({}), [
     "canonical_site_url",
+    "admin_identity_hosts",
     "initial_super_user",
     "first_party_analytics",
     "maintenance_scheduler",
     "transactional_email",
     "malware_scanner",
+    "application_form_challenge",
     "pdf_parser",
     "maintenance_heartbeat",
     "maintenance_failure_notifications",
@@ -108,4 +115,43 @@ test("direct Adobe credentials satisfy parser readiness with an explicit region"
       ADOBE_PDF_SERVICES_REGION: undefined,
     }).includes("pdf_parser"),
   );
+});
+
+test("a deployed environment is an enforced or public HTTPS canonical URL", () => {
+  assert.equal(isDeployedEnvironment({}), false);
+  assert.equal(isDeployedEnvironment({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), false);
+  assert.equal(isDeployedEnvironment({ NEXT_PUBLIC_SITE_URL: "https://localhost" }), false);
+  assert.equal(isDeployedEnvironment({ NEXT_PUBLIC_SITE_URL: "https://mawatch.example" }), true);
+  assert.equal(isDeployedEnvironment({ REQUIRE_PRODUCTION_SERVICES: "true" }), true);
+});
+
+test("trusted sign-in hosts must be bare hostnames", () => {
+  assert.deepEqual(validIdentityHosts(" MaWatch.example ,www.mawatch.example,"), [
+    "mawatch.example",
+    "www.mawatch.example",
+  ]);
+  for (const value of [undefined, "", " , ", "https://mawatch.example", "mawatch.example:443",
+    "mawatch.example/admin", "*.mawatch.example", "mawatch example", "mawatch.example, *.workers.dev"]) {
+    assert.equal(validIdentityHosts(value), null, String(value));
+  }
+});
+
+test("enforced readiness requires the canonical hostname among trusted sign-in hosts", () => {
+  assert.deepEqual(
+    missingProductionServiceConfiguration({ ...completeRuntime, ADMIN_IDENTITY_HOSTS: "other.example" }),
+    ["admin_identity_site_host"],
+  );
+  assert.deepEqual(
+    missingProductionServiceConfiguration({ ...completeRuntime, ADMIN_IDENTITY_HOSTS: "mawatch.example:443" }),
+    ["admin_identity_hosts"],
+  );
+});
+
+test("enforced readiness requires both Turnstile keys", () => {
+  for (const key of ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"] as const) {
+    assert.deepEqual(
+      missingProductionServiceConfiguration({ ...completeRuntime, [key]: " " }),
+      ["application_form_challenge"],
+    );
+  }
 });

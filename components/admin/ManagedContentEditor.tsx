@@ -13,7 +13,9 @@ import type {
 } from "@/lib/site-content";
 import styles from "./admin.module.css";
 
-export type ManagedEditorEntry =
+// updatedAt is the stored version the editor loaded; saves and publishes
+// apply only while it is unchanged.
+export type ManagedEditorEntry = { updatedAt: number | null } & (
   | {
       key: "homepage.hero" | "homepage.overview";
       label: string;
@@ -45,7 +47,8 @@ export type ManagedEditorEntry =
       draft: SiteContactContent;
       publishedAt: number | null;
       previewHref: string;
-    };
+    }
+);
 
 function InputField({
   label,
@@ -498,6 +501,7 @@ function ContactEditor({ value, update }: { value: SiteContactContent; update: (
 function ContentEditor({ entry }: { entry: ManagedEditorEntry }) {
   const router = useRouter();
   const [value, setValue] = useState(entry.draft);
+  const [version, setVersion] = useState(entry.updatedAt);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<"save" | "publish" | null>(null);
   const [message, setMessage] = useState("");
@@ -520,10 +524,12 @@ function ContentEditor({ entry }: { entry: ManagedEditorEntry }) {
       const response = await fetch(`/api/admin/content/${entry.key}`, {
         method: "PATCH",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(intent === "save" ? { intent, value } : { intent }),
+        body: JSON.stringify(intent === "save" ? { intent, value, version } : { intent, version }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string; message?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; message?: string; version?: number };
+      // On a 409 the unsaved text stays in the editor alongside the explanation.
       if (!response.ok) throw new Error(result.error || "The change could not be saved.");
+      if (typeof result.version === "number") setVersion(result.version);
       if (intent === "save") setDirty(false);
       setMessage(result.message || (intent === "save" ? "Draft saved." : "Content published."));
       router.refresh();

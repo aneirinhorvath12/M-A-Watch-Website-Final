@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
 import type { EmailJob } from "@/lib/email-queue";
 import {
@@ -22,6 +23,13 @@ import {
 } from "@/lib/recruitment-policy";
 import { currentRecruitmentIntakeReadiness } from "@/lib/recruitment-runtime";
 import { getPublishedSiteContact } from "@/lib/public-content";
+import { applicationsSummaryJob } from "@/lib/applications-summary";
+import {
+  resolveTurnstile,
+  TURNSTILE_RESPONSE_FIELD,
+  verifyTurnstileToken,
+  type TurnstileEnv,
+} from "@/lib/turnstile";
 import {
   formatDivisions,
   INDUSTRY_RANKING_ERROR,
@@ -132,6 +140,32 @@ export async function POST(request: Request) {
     .first<{ present: number }>();
   if (existing) return Response.json({ ok: true }, { status: 200 });
 
+  // Checked after the duplicate lookup: a retry of an already stored
+  // submission stores nothing new, so it does not need a fresh single-use token.
+  const turnstile = resolveTurnstile(env as unknown as TurnstileEnv);
+  if (turnstile) {
+    const verification = await verifyTurnstileToken({
+      secretKey: turnstile.secretKey,
+      token: form.get(TURNSTILE_RESPONSE_FIELD),
+      remoteIp: request.headers.get("cf-connecting-ip"),
+      expectedHostname: new URL(request.url).hostname,
+    });
+    if (!verification.ok) {
+      return verification.reason === "unavailable"
+        ? Response.json(
+            { error: "We could not run the security check just now. Your details are still here; please try again in a few minutes." },
+            { status: 503, headers: { "Retry-After": "60" } },
+          )
+        : Response.json(
+            {
+              error: "Please complete the security check again, then resubmit.",
+              fields: { challenge: "Complete the security check." },
+            },
+            { status: 400 },
+          );
+    }
+  }
+
   const inspected = await inspectPdf(cv as File, MAX_CV_BYTES);
   if (!inspected.ok) {
     return Response.json({ error: inspected.error, fields: { cv: inspected.error } }, { status: 422 });
@@ -180,23 +214,9 @@ export async function POST(request: Request) {
         contactEmail: contact.email,
       },
     },
-    ...(recipients.length
-      ? [
-          {
-            template: "new-application-admin" as const,
-            to: recipients,
-            data: {
-              name,
-              university,
-              division: formatDivisions(divisions),
-              applicationId: id,
-              applicationPath: `/admin/applicants/${id}`,
-              submittedAt: new Date(now).toISOString(),
-            },
-          },
-        ]
-      : []),
   ];
+  // Administrators get a periodic summary instead of one email per application.
+  const summary = recipients.length ? applicationsSummaryJob(now, recipients) : null;
   try {
     const db = database();
     const settingsGuard = `FROM application_settings
@@ -282,6 +302,18 @@ export async function POST(request: Request) {
             now,
             ...guardBindings,
         ),
+      );
+    }
+    if (summary) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO background_jobs
+             (id, type, status, payload, attempts, run_after, created_at, updated_at)
+             SELECT ?, 'email', 'queued', ?, 0, ?, ?, ?
+             ${settingsGuard}`,
+          )
+          .bind(summary.id, JSON.stringify(summary.job), summary.runAfter, now, now, ...guardBindings),
       );
     }
     statements.push(

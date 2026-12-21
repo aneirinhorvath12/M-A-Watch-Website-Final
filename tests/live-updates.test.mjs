@@ -323,3 +323,67 @@ test("report pages rank related reports on metadata without loading the search i
   assert.ok(catalogueReads.length);
   for (const query of catalogueReads) assert.match(query, /'' AS search_text/);
 });
+
+test("managed page content saves and publishes only from the version the editor loaded", async t => {
+  const { sql, env } = fixture();
+  globalThis.__testCloudflareEnv = env;
+  t.after(() => { delete globalThis.__testCloudflareEnv; sql.close(); });
+  const { default: worker } = await import("../dist/server/index.js");
+  const patch = async (key, body) => {
+    const response = await worker.fetch(new Request("http://127.0.0.1/api/admin/content/" + key, {
+      method: "PATCH", body: JSON.stringify(body),
+      headers: { host: "127.0.0.1", origin: "http://127.0.0.1", accept: "application/json", "content-type": "application/json",
+        "oai-authenticated-user-id": "local-owner", "oai-authenticated-user-email": "owner@example.test" },
+    }), env, { waitUntil() {}, passThroughOnException() {} });
+    return { status: response.status, body: await response.json() };
+  };
+  const row = key => sql.prepare("SELECT draft_value, published_value, updated_at, published_at FROM content_entries WHERE key=?").get(key);
+  const hero = title => ({ title, body: "Body copy", ctaLabel: "Read", ctaHref: "/reports" });
+
+  // First-ever save: no row yet, so the editor sends null.
+  const first = await patch("homepage.hero", { intent: "save", value: hero("First"), version: null });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.version, row("homepage.hero").updated_at);
+  // A second editor who also loaded the empty section cannot overwrite it.
+  const racingFirst = await patch("homepage.hero", { intent: "save", value: hero("Other first"), version: null });
+  assert.equal(racingFirst.status, 409);
+  assert.match(racingFirst.body.error, /Someone else changed this section/);
+  assert.match(row("homepage.hero").draft_value, /"First"/);
+
+  // Consecutive saves and a publish by one editor keep working with the returned version.
+  const second = await patch("homepage.hero", { intent: "save", value: hero("Second"), version: first.body.version });
+  assert.equal(second.status, 200);
+  assert.ok(second.body.version > first.body.version);
+  const published = await patch("homepage.hero", { intent: "publish", version: second.body.version });
+  assert.equal(published.status, 200);
+  assert.match(row("homepage.hero").published_value, /"Second"/);
+
+  // Stale save and stale publish are rejected and change nothing.
+  const before = row("homepage.hero");
+  assert.equal((await patch("homepage.hero", { intent: "save", value: hero("Stale"), version: second.body.version })).status, 409);
+  assert.equal((await patch("homepage.hero", { intent: "publish", version: first.body.version })).status, 409);
+  assert.equal((await patch("homepage.hero", { intent: "save", value: hero("Unversioned") })).status, 409);
+  assert.deepEqual(row("homepage.hero"), before);
+
+  // Two writes in the same millisecond still produce distinct versions.
+  const future = Date.now() + 60_000;
+  sql.prepare("UPDATE content_entries SET updated_at=? WHERE key='homepage.hero'").run(future);
+  const sameMs = await patch("homepage.hero", { intent: "save", value: hero("Clock skew"), version: future });
+  assert.equal(sameMs.status, 200);
+  assert.equal(sameMs.body.version, future + 1);
+  assert.equal((await patch("homepage.hero", { intent: "save", value: hero("Lost"), version: future })).status, 409);
+
+  // A stale Info save never deletes an image the current draft still uses.
+  const assetId = "00000000-0000-4000-8000-000000000009.png";
+  await env.FILES.put("private/site-assets/info/" + assetId, new Uint8Array([1]));
+  const info = blocks => ({ seo: { title: "Info", description: "About the society" }, eyebrow: "About",
+    title: "Info", introduction: "Introduction text", blocks: [{ type: "paragraph", text: "About us" }, ...blocks] });
+  const image = { type: "image", src: "/api/content/info/assets/" + assetId, alt: "Members at an event", caption: "", width: 10, height: 10 };
+  const withImage = await patch("info.page", { intent: "save", value: info([image]), version: null });
+  assert.equal(withImage.status, 200, JSON.stringify(withImage.body));
+  assert.equal((await patch("info.page", { intent: "save", value: info([]), version: null })).status, 409);
+  assert.ok(await env.FILES.get("private/site-assets/info/" + assetId));
+  const removed = await patch("info.page", { intent: "save", value: info([]), version: withImage.body.version });
+  assert.equal(removed.status, 200);
+  assert.equal(await env.FILES.get("private/site-assets/info/" + assetId), null, "unreferenced draft image is cleaned up");
+});

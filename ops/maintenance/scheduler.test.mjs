@@ -40,6 +40,17 @@ test("a redirect cannot replay the request or forward the token", async () => {
     assert.equal(calls, 1);
   }
 });
+test("runs every minute; the site's atomic claims make overlapping runs safe", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const config = await readFile(new URL("./wrangler.jsonc", import.meta.url), "utf8");
+  assert.match(config, /"crons": \["\* \* \* \* \*"\]/);
+});
+test("reports postponed emails when the site provides the count and tolerates older sites", async () => {
+  const r = await run(config, async () => Response.json({ ok: true, summary: { ...summary, deferred: 3 } }));
+  assert.equal(r.deferred, 3);
+  assert.equal((await run(config, async () => Response.json({ ok: true, summary }))).deferred, undefined);
+  await assert.rejects(run(config, async () => Response.json({ ok: true, summary: { ...summary, deferred: -1 } })));
+});
 test("rejects false health", async()=>assert.rejects(run({},async()=>Response.json({status:"ready"}))));
 test("job failures mark the event failed without replaying the HTTP request",async()=>{
   let count=0,blocked=0;const old=globalThis.fetch;

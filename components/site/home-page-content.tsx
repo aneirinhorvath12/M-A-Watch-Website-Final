@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { ResearchHome } from "./research-home";
 import { frontPage } from "@/lib/publications/front-page";
-import { DEAL_TICKER_LIMIT, DealTicker, WAYS_OF_WORKING } from "./brand-elements";
-import { getPublicationHref, type Publication } from "@/lib/publications";
+import { WAYS_OF_WORKING } from "./brand-elements";
+import type { Publication } from "@/lib/publications";
 import styles from "./research.module.css";
 import society from "./society.module.css";
 import type { MappedUniversity } from "@/lib/universities";
@@ -43,10 +43,10 @@ export function HomePageContent({
             <h1 id="society-title">{heroContent.title}</h1>
             <p>{heroContent.body}</p>
             <div className={society.actions}>
-              <Link className={society.button} href={hero.secondaryCtaHref}>
+              <Link prefetch={false} className={society.button} href={hero.secondaryCtaHref}>
                 {hero.secondaryCtaLabel} <ArrowUpRight size={18} aria-hidden />
               </Link>
-              <Link className={society.link} href={heroContent.ctaHref}>
+              <Link prefetch={false} className={society.link} href={heroContent.ctaHref}>
                 {heroContent.ctaLabel} <ArrowRight size={18} aria-hidden />
               </Link>
             </div>
@@ -62,7 +62,7 @@ export function HomePageContent({
           <p className={styles.kicker}>{purpose.eyebrow}</p>
           <h2 id="purpose-title">{overviewContent.title}</h2>
           <p>{overviewContent.body}</p>
-          <Link className={society.link} href={overviewContent.ctaHref}>
+          <Link prefetch={false} className={society.link} href={overviewContent.ctaHref}>
             {overviewContent.ctaLabel} <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
@@ -103,7 +103,7 @@ export function HomePageContent({
                 <p className={styles.kicker}>{area.number} / {area.label}</p>
                 <h3>{area.title}</h3>
                 <p>{area.body}</p>
-                <Link href={area.href} className={society.link}>
+                <Link prefetch={false} href={area.href} className={society.link}>
                   {area.linkLabel} <ArrowRight size={17} aria-hidden />
                 </Link>
               </article>
@@ -113,12 +113,9 @@ export function HomePageContent({
       </section>
 
       {stories.length ? (
-        <>
-          <ResearchHome stories={stories} leads={features} latest={latest} featuredLabel={hero.featuredLabel} />
-          <DealTicker items={published.slice(0, DEAL_TICKER_LIMIT).map(report => ({
-            title: report.title, href: getPublicationHref(report),
-          }))} />
-        </>
+        <ResearchHome stories={stories.slice(0, 4)} total={stories.length}
+          sectors={[...new Set(stories.map(story => story.sector))].sort()}
+          leads={features} latest={latest} featuredLabel={hero.featuredLabel} />
       ) : (
         <section className={society.split} aria-label={hero.deskLabel}>
           <div>
@@ -137,7 +134,7 @@ export function HomePageContent({
           <p className={styles.kicker}>{impact.eyebrow}</p>
           <h2 id="impact-title">{impact.title}</h2>
           <p>{impact.body}</p>
-          <Link className={society.link} href={impact.ctaHref}>
+          <Link prefetch={false} className={society.link} href={impact.ctaHref}>
             {impact.ctaLabel} <ArrowRight size={18} aria-hidden />
           </Link>
         </div>

@@ -1,5 +1,11 @@
 @import "tailwindcss";
-@import "@fontsource/montserrat/latin-500.css";
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/montserrat/files/montserrat-latin-500-normal.woff2") format("woff2");
+}
 
 :root {
   --color-blue: #347dcf;
@@ -2474,63 +2480,6 @@ input[type="file"] {
   background: linear-gradient(180deg, #4b93e0, var(--color-blue));
 }
 
-/* Ticker on the wave band */
-.deal-ticker {
-  overflow: hidden;
-  padding-block: 1.05rem 1.15rem;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-}
-
-.deal-ticker__track {
-  display: flex;
-  width: max-content;
-}
-
-.deal-ticker__list {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.deal-ticker__track li {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding-right: 2.75rem;
-  color: var(--color-midnight);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.deal-ticker a {
-  color: inherit;
-  text-decoration: none;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
-}
-
-.deal-ticker a:hover,
-.deal-ticker a:focus-visible {
-  text-decoration: underline;
-}
-
-.deal-ticker a:focus-visible {
-  outline: 2px solid var(--color-midnight);
-  outline-offset: 4px;
-}
-
-.deal-ticker__mark {
-  width: 0.45rem;
-  height: 0.45rem;
-  flex: none;
-  background: var(--color-white);
-  transform: rotate(45deg);
-}
-
 /* Purpose */
 .home-intro .display-copy {
   text-wrap: balance;
@@ -2665,7 +2614,7 @@ input[type="file"] {
   user-select: none;
 }
 
-/* Motion: entrance on load, reveal on scroll, ticker. */
+/* Motion: entrance on load, reveal on scroll. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rise-in {
     from { opacity: 0; translate: 0 24px; }
@@ -2680,10 +2629,6 @@ input[type="file"] {
   @keyframes float {
     0%, 100% { translate: 0 0; }
     50% { translate: 0 -10px; }
-  }
-
-  @keyframes ticker {
-    to { transform: translateX(-50%); }
   }
 
   .home-hero__content > * {
@@ -2711,15 +2656,6 @@ input[type="file"] {
   .deal-note__chart span:nth-child(7) { animation-delay: 720ms; }
   .deal-note__chart span:nth-child(1) { animation-delay: 360ms; }
 
-  .deal-ticker__track {
-    animation: ticker 70s linear infinite;
-  }
-
-  .deal-ticker:hover .deal-ticker__track,
-  .deal-ticker:focus-within .deal-ticker__track {
-    animation-play-state: paused;
-  }
-
   @supports (animation-timeline: view()) {
     .section-heading,
     .home-intro__grid,
@@ -2739,7 +2675,7 @@ input[type="file"] {
 
 @media print {
   .site-header { position: static; }
-  .deal-ticker, .footer-wordmark, .home-cta__lines { display: none; }
+  .footer-wordmark, .home-cta__lines { display: none; }
 }
 
 .home-hero__grid {
@@ -3245,18 +3181,6 @@ input[type="file"] {
 
   .info-overview__intro > .section-index {
     margin-top: 0;
-  }
-}
-
-/* Ticker without motion: one scrollable copy instead of a loop. */
-@media (prefers-reduced-motion: reduce) {
-  .deal-ticker {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .deal-ticker__list--copy {
-    display: none;
   }
 }
 

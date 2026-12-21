@@ -1,7 +1,10 @@
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest } from "@/lib/admin-api";
+import { CARD_WIDTH, MAX_CARD_BYTES } from "@/lib/cover-thumbnail";
 import { writeAudit } from "@/lib/audit";
 import {
+  MAX_MANAGED_IMAGE_MULTIPART_BYTES,
+  type PublicationCoverReference,
   createPublicationCoverReference,
   inspectManagedImage,
   meaningfulImageAlt,
@@ -33,7 +36,7 @@ export async function POST(
   if (publication.status === "archived") {
     return apiError("Restore the publication before changing its cover.", 409);
   }
-  const upload = await readBoundedImageForm(request);
+  const upload = await readBoundedImageForm(request, MAX_MANAGED_IMAGE_MULTIPART_BYTES + MAX_CARD_BYTES);
   if (!upload.ok) return apiError(upload.error, upload.status);
   const file = upload.form.get("cover");
   if (!(file instanceof File) || file.size < 1) {
@@ -65,8 +68,12 @@ export async function POST(
     },
   });
   const now = Date.now();
-  const storedReference = JSON.stringify(reference);
   try {
+    const card = upload.form.get("card");
+    if (card instanceof File && card.size < file.size) {
+      reference.cardId = await storeCard(publication.id, reference, card).catch(() => undefined);
+    }
+    const storedReference = JSON.stringify(reference);
     const updated = await database()
       .prepare(
         `UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ?
@@ -75,7 +82,7 @@ export async function POST(
       .bind(storedReference, auth.actor.id, now, publication.id, publication.cover_image_key)
       .run();
     if ((updated.meta.changes ?? 0) !== 1) {
-      await privateFiles().delete(key);
+      await deleteCoverFiles(publication.id, reference);
       return apiError("The cover changed in another session. Refresh and try again.", 409);
     }
     try {
@@ -94,7 +101,7 @@ export async function POST(
       throw cause;
     }
   } catch (cause) {
-    await privateFiles().delete(key);
+    await deleteCoverFiles(publication.id, reference);
     throw cause;
   }
   await deleteReplacedCover(publication, assetId);
@@ -143,10 +150,7 @@ export async function DELETE(
       .run();
     throw cause;
   }
-  const key = publicationCoverKey(publication.id, current.assetId);
-  if (key) {
-    try { await privateFiles().delete(key); } catch { console.error("Unable to remove a superseded publication cover."); }
-  }
+  await deleteCoverFiles(publication.id, current);
   return Response.json({ ok: true, message: "Publication cover removed." });
 }
 
@@ -160,9 +164,63 @@ async function getPublication(id: string): Promise<PublicationCoverRow | null> {
 async function deleteReplacedCover(publication: PublicationCoverRow, nextAssetId: string): Promise<void> {
   const previous = parsePublicationCoverReference(publication.cover_image_key);
   if (!previous || previous.assetId === nextAssetId) return;
-  const key = publicationCoverKey(publication.id, previous.assetId);
+  await deleteCoverFiles(publication.id, previous);
+}
+
+async function deleteCoverFiles(id: string, reference: PublicationCoverReference) {
+  for (const assetId of [reference.assetId, reference.cardId]) {
+    const key = assetId && publicationCoverKey(id, assetId);
+    if (!key) continue;
+    try { await privateFiles().delete(key); } catch { console.error("Unable to remove a superseded publication cover."); }
+  }
+}
+
+async function storeCard(id: string, original: PublicationCoverReference, file: File) {
+  if (!file.size || file.size > MAX_CARD_BYTES || original.width <= CARD_WIDTH) return;
+  const card = await inspectManagedImage(file).catch(() => null);
+  if (!card || card.width !== CARD_WIDTH || card.height > 1280 ||
+      Math.abs(card.height - original.height * CARD_WIDTH / original.width) > 1 ||
+      (card.extension !== "webp" && card.extension !== "jpg")) return;
+  const cardId = crypto.randomUUID() + "." + card.extension;
+  const key = publicationCoverKey(id, cardId);
   if (!key) return;
-  try { await privateFiles().delete(key); } catch { console.error("Unable to remove a superseded publication cover."); }
+  await privateFiles().put(key, card.bytes, {
+    httpMetadata: { contentType: card.contentType },
+    customMetadata: { publicationId: id, purpose: "cover-card", original: original.assetId },
+  });
+  return cardId;
+}
+
+// Attach a smaller copy to existing artwork without replacing it, republishing
+// the report or changing its editorial timestamp.
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await authorizeAdminRequest(request, { mutation: true, superUser: true });
+  if (!auth.ok) return auth.response;
+  await ensureDatabase();
+  const { id } = await params;
+  const publication = await getPublication(id);
+  const current = parsePublicationCoverReference(publication?.cover_image_key);
+  if (!publication || publication.status !== "published" || !current || current.cardId) {
+    return apiError("This cover no longer needs a preview.", 409);
+  }
+  const upload = await readBoundedImageForm(request, MAX_CARD_BYTES + 8192);
+  if (!upload.ok) return apiError(upload.error, upload.status);
+  if (upload.form.get("assetId") !== current.assetId) return apiError("The cover has changed.", 409);
+  const file = upload.form.get("card");
+  const cardId = file instanceof File && await storeCard(id, current, file);
+  if (!cardId) return apiError("The preview does not fit this cover.", 422);
+  const next = JSON.stringify({ ...current, cardId });
+  const updated = await database().prepare(
+    "UPDATE publications SET cover_image_key = ? WHERE id = ? AND status = 'published' AND cover_image_key = ?",
+  ).bind(next, id, publication.cover_image_key).run();
+  if (!updated.meta.changes) {
+    const key = publicationCoverKey(id, cardId);
+    if (key) await privateFiles().delete(key);
+    return apiError("The cover has changed.", 409);
+  }
+  await writeAudit({ actorId: auth.actor.id, action: "publication.cover_preview_created", entityType: "publication",
+    entityId: id, metadata: { assetId: current.assetId, cardId } });
+  return Response.json({ ok: true });
 }
 
 function safeFilename(value: string): string {

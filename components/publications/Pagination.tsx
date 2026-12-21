@@ -26,7 +26,7 @@ export function Pagination({
   return (
     <nav className={styles.pagination} aria-label="Publication pages">
       {page > 1 ? (
-        <Link
+        <Link prefetch={false}
           data-analytics-event="publication_filter"
           data-analytics-value={`pagination:${collection}`}
           href={`${basePath}${publicationQueryString(query, { page: page - 1 })}`}
@@ -42,7 +42,7 @@ export function Pagination({
         Page <strong>{page}</strong> of {totalPages}
       </p>
       {page < totalPages ? (
-        <Link
+        <Link prefetch={false}
           data-analytics-event="publication_filter"
           data-analytics-value={`pagination:${collection}`}
           href={`${basePath}${publicationQueryString(query, { page: page + 1 })}`}

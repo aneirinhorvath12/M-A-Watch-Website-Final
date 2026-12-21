@@ -62,13 +62,9 @@ test("server-renders the branded home page", async () => {
   assert.match(html, /src="\/brand\/logo-black-mark-96\.png"/i);
   assert.match(html, /src="\/brand\/logo-white-mark-96\.png"/i);
   assert.doesNotMatch(html, /_vinext\/image\?[^"']*logo-(?:black|white)-mark/i);
+  assert.doesNotMatch(html, /deal-ticker|Pause slideshow|Play slideshow/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|Starter Project/i);
 
-  const ticker = html.match(/<nav class="deal-ticker" aria-label="Latest reports">[\s\S]*?<\/nav>/)?.[0] ?? "";
-  assert.match(ticker, /<a href="\/markets\/markets-briefing-july-2026">Markets briefing — July 2026<\/a>/);
-  assert.match(ticker, /<a href="\/reports\/strategic\/amd-acquisition-zt-systems">/);
-  assert.match(ticker, /<ul class="deal-ticker__list deal-ticker__list--copy" aria-hidden="true">[\s\S]*tabindex="-1"/i);
-  assert.doesNotMatch(ticker, />(?:Strategy|Regulation|Valuation|Execution)</);
 });
 
 test("the header keeps the application link without a second recruitment panel", async () => {
@@ -263,6 +259,10 @@ function mockD1(store) {
       return null;
     },
     all: async () => {
+      if (sql.includes("SELECT key, published_value FROM content_entries")) {
+        return { results: Object.entries(store.content ?? {}).map(([key, value]) =>
+          ({ key, published_value: JSON.stringify(value) })) };
+      }
       if (sql.includes("FROM sqlite_schema")) return { results: schema };
       if (sql.includes("FROM publications WHERE status = 'published'")) {
         return { results: store.published ?? [] };
@@ -391,14 +391,13 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(firstHtml, /Managed empty research message/);
     assert.match(firstHtml, /01 \/ Managed purpose/);
     assert.match(firstHtml, /Managed current thinking/);
-    // The hero ticker lists the latest reports, not the managed rule labels.
     assert.doesNotMatch(firstHtml, /Managed rule one/);
     assert.match(firstHtml, /Research managed in the CMS/);
     assert.match(firstHtml, /Managed chapters/);
     assert.doesNotMatch(firstHtml, /Managed applications closed/);
 
     // Illustrated reports must never displace the saved society introduction or main join link.
-    store.published = ["first", "second", "law", "markets"].map(slug => ({
+    store.published = ["first", "second", "law", "markets", "deferred"].map(slug => ({
       id: slug, slug, title: "Illustrated report " + slug,
       type: slug === "law" ? "legal" : slug === "markets" ? "markets" : "strategic",
       featured: Number(slug === "second"), summary: "",
@@ -420,6 +419,12 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
     const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
     const welcome = main.split("</section>")[0];
+    assert.doesNotMatch(html, /Illustrated report deferred|deal-ticker|Pause slideshow|Play slideshow/);
+    assert.equal((welcome.match(/data-front="true"/g) ?? []).length, 1);
+    assert.equal((welcome.match(/data-front="false"/g) ?? []).length, 2);
+    assert.match(html, /Show more/);
+    const catalogue = await worker.fetch(new Request("http://localhost/api/research"), runtimeEnv, context);
+    assert.ok((await catalogue.json()).some(({ story }) => story.title === "Illustrated report deferred"));
     const carousel = main.split('aria-roledescription="carousel"')[1].split("</section>")[0];
     for (const area of [welcome, carousel]) {
       const links = [...area.matchAll(/<a href="([^"]+)"[^>]+aria-haspopup="dialog"/g)];
@@ -2717,6 +2722,83 @@ test("unpublished publication assets are indistinguishable from missing files to
   assert.equal(publicAsset.status, 200);
   assert.match(publicAsset.headers.get("cache-control") ?? "", /^public,/);
   assert.equal(publicAsset.headers.get("content-type"), "image/png");
+});
+
+test("card previews follow the published cover reference and never replace originals", async () => {
+  const previews = JSON.parse(await (await import("node:fs/promises")).readFile("lib/cover-previews.json", "utf8"));
+  const assetId = Object.keys(previews)[0];
+  const publication = {
+    id: "publication_77777777-7777-4777-8777-777777777777",
+    slug: "covered-report", status: "published",
+    cover_image_key: JSON.stringify({
+      schema: "publication-cover-v1", assetId, alt: "Artwork for an illustrated report",
+      width: 1086, height: 1448, contentType: "image/webp",
+    }),
+  };
+  const path = `/api/publications/${publication.slug}/cover/${assetId}`;
+  const r2 = securityR2({
+    [`private/publication-covers/${publication.id}/${assetId}`]: storedObject("original", { contentType: "image/webp" }),
+  });
+  const d1 = securityD1({ publications: [publication] });
+  const preview = await fetchSecurityRoute(path + "?size=card", { d1, r2 });
+  assert.equal(preview.status, 200);
+  assert.equal(Buffer.from(await preview.arrayBuffer()).toString("base64"), previews[assetId]);
+  assert.equal(await (await fetchSecurityRoute(path, { d1, r2 })).text(), "original");
+  for (const change of [{ status: "draft" }, { cover_image_key: null }]) {
+    const hidden = securityD1({ publications: [{ ...publication, ...change }] });
+    assert.equal((await fetchSecurityRoute(path + "?size=card", { d1: hidden, r2 })).status, 404);
+  }
+});
+
+test("stored card previews require the current cover and fall back to the original", async () => {
+  const previews = JSON.parse(await (await import("node:fs/promises")).readFile("lib/cover-previews.json", "utf8"));
+  const bytes = Buffer.from(Object.values(previews)[0], "base64");
+  const assetId = "77777777-7777-4777-8777-777777777777.jpg";
+  const reference = { schema: "publication-cover-v1", assetId, alt: "Report artwork", width: 1086,
+    height: 1448, contentType: "image/jpeg" };
+  const publication = { id: "publication_77777777-7777-4777-8777-777777777777",
+    slug: "stored-card", status: "published", cover_image_key: JSON.stringify(reference) };
+  const owner = adminRow({ id: TEST_SUPER_USER_ID, role: "super_user", email: "owner@mawatch.test" });
+  const admin = adminRow();
+  const d1 = securityD1({ admins: [owner, admin], publications: [publication] });
+  const prefix = `private/publication-covers/${publication.id}/`;
+  const r2 = securityR2({ [prefix + assetId]: storedObject("original", { contentType: "image/jpeg" }) });
+  const action = `/api/admin/publications/${publication.id}/cover`;
+  const path = `/api/publications/${publication.slug}/cover/${assetId}`;
+  const cardPath = path + "?size=card";
+  async function attach(identity, asset, data = bytes) {
+    const body = new FormData();
+    body.set("assetId", asset);
+    body.set("card", new File([data], "preview.webp", { type: "image/webp" }));
+    return fetchSecurityRoute(action, { d1, r2, identity, method: "PATCH", body,
+      headers: { origin: "https://mawatch.test" } });
+  }
+  assert.equal((await attach(admin, assetId)).status, 403);
+  assert.equal((await attach(owner, "previous.jpg")).status, 409);
+  assert.equal((await attach(owner, assetId, "invalid")).status, 422);
+  assert.equal(r2.puts.length, 0);
+  assert.equal((await attach(owner, assetId)).status, 200);
+  const update = d1.calls.find(call => call.sql.includes("UPDATE publications SET cover_image_key = ?"));
+  assert.ok(update.sql.includes("status = 'published' AND cover_image_key = ?"));
+  assert.equal(update.bindings[2], publication.cover_image_key);
+  publication.cover_image_key = update.bindings[0];
+  const { cardId } = JSON.parse(publication.cover_image_key);
+  assert.equal(r2.puts[0].key, prefix + cardId);
+  assert.equal((await attach(owner, assetId)).status, 409);
+  const card = await fetchSecurityRoute(cardPath, { d1, r2 });
+  assert.equal(card.headers.get("content-type"), "image/webp");
+  assert.deepEqual(Buffer.from(await card.arrayBuffer()), bytes);
+  assert.equal(await (await fetchSecurityRoute(path, { d1, r2 })).text(), "original");
+  assert.equal((await fetchSecurityRoute(path.replace(assetId, cardId), { d1, r2 })).status, 404);
+  publication.status = "archived";
+  assert.equal((await fetchSecurityRoute(cardPath, { d1, r2 })).status, 404);
+  publication.status = "published";
+  await r2.binding.delete(prefix + cardId);
+  assert.equal(await (await fetchSecurityRoute(cardPath, { d1, r2 })).text(), "original");
+  const removed = await fetchSecurityRoute(action, { d1, r2, identity: admin, method: "DELETE",
+    headers: { origin: "https://mawatch.test" } });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(r2.deletes.slice(-2), [prefix + assetId, prefix + cardId]);
 });
 
 test("managed covers and Info images expose only exact published references", async () => {

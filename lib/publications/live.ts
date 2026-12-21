@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
@@ -58,7 +59,8 @@ function usesDemoCatalogue(): boolean {
   ) === "demo";
 }
 
-export async function getLivePublishedPublications(
+// Share the catalogue between filters, results, and related links for one render only.
+export const getLivePublishedPublications = cache(async function getLivePublishedPublications(
   type?: PublicationType,
 ): Promise<Publication[]> {
   if (!usesDemoCatalogue()) return readPublishedRows(type);
@@ -77,7 +79,7 @@ export async function getLivePublishedPublications(
   const seedRecords = getPublishedPublications(type);
   return [...databaseRecords, ...seedRecords.filter((item) => !managedKeys.has(`${item.type}:${item.slug}`))]
     .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.title.localeCompare(b.title));
-}
+});
 
 async function readManagedKeys(type?: PublicationType): Promise<Set<string>> {
   await ensureDatabase();
@@ -100,7 +102,7 @@ export async function getLiveFeaturedPublications(limit = 3): Promise<Publicatio
   ].slice(0, Math.max(0, limit));
 }
 
-export async function getLivePublicPublication(
+export const getLivePublicPublication = cache(async function getLivePublicPublication(
   type: PublicationType,
   slug: string,
 ): Promise<Publication | undefined> {
@@ -120,7 +122,7 @@ export async function getLivePublicPublication(
   if (rows[0]) return rows[0];
   if (managedKeys.has(`${type}:${slug}`)) return undefined;
   return getPublicPublication(type, slug);
-}
+});
 
 export async function getLivePublicArticlePublication(
   type: "strategic" | "legal",
@@ -133,8 +135,8 @@ export async function getLivePublicArticlePublication(
 export async function searchLivePublishedPublications(
   query: PublicationQuery = {},
 ): Promise<PublicationSearchResult> {
-  const publications = await getLivePublishedPublications(query.type);
   const q = normalise(query.q ?? "");
+  const publications = await (q ? getLivePublishedPublications : getCardCatalogue)(query.type);
   const by = normalise(query.by ?? "");
   const filtered = publications.filter((publication) => {
     if (query.year && !publication.publicationDate.startsWith(`${query.year}-`)) return false;
@@ -155,8 +157,9 @@ export async function searchLivePublishedPublications(
 
 export async function getLivePublicationFilters(
   type?: PublicationType,
+  search?: string,
 ): Promise<PublicationFilters> {
-  const publications = await getLivePublishedPublications(type);
+  const publications = await (search ? getLivePublishedPublications : getCardCatalogue)(type);
   return {
     years: Array.from(new Set(publications.map((item) => item.publicationDate.slice(0, 4))))
       .sort((a, b) => b.localeCompare(a)),
@@ -199,7 +202,13 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
   };
 }
 
-async function readPublishedRows(type?: PublicationType, slug?: string): Promise<Publication[]> {
+// Most listings need dates, bylines and artwork only. Keep the full keyword
+// index for text searches and related-report scoring.
+export const getCardCatalogue = cache(async (type?: PublicationType) =>
+  usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, true)
+);
+
+async function readPublishedRows(type?: PublicationType, slug?: string, cardsOnly = false): Promise<Publication[]> {
   await ensureDatabase();
   const clauses = ["status = 'published'"];
   const values: string[] = [];
@@ -221,7 +230,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string): Promise
     .prepare(
       `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
         ${detailColumns},
-        structured_metadata, featured, search_text, created_at, updated_at, published_at
+        ${cardsOnly ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
        ORDER BY publication_date DESC`,
     )

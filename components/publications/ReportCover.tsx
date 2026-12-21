@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { coverThumbnail } from "@/lib/cover-thumbnail";
 import type { PublicationCover, PublicationType } from "@/lib/publications/types";
 import styles from "./report-cover.module.css";
 
@@ -6,6 +6,7 @@ type Props = {
   cover?: PublicationCover;
   type: PublicationType;
   placement?: "card" | "lead" | "detail" | "admin";
+  priority?: boolean;
   edition?: string;
   slug?: string;
 };
@@ -35,7 +36,7 @@ function SeriesArtwork({ type, edition, slug = "" }: Pick<Props, "type" | "editi
   );
 }
 
-export function ReportCover({ cover, type, placement = "card", edition, slug }: Props) {
+export function ReportCover({ cover, type, placement = "card", priority, edition, slug }: Props) {
   // Use the access-controlled original. The optimiser rejects nonstandard
   // fallback widths such as 1086 even when the responsive sizes work.
   const illustrated = cover && Math.abs(cover.width / cover.height - 0.75) < 0.005;
@@ -44,9 +45,9 @@ export function ReportCover({ cover, type, placement = "card", edition, slug }: 
       data-format={illustrated ? "portrait" : cover ? "original" : "series"}>
       {cover ? (
         <span className={styles.paper}>
-          <Image src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
+          <img src={placement === "lead" || placement === "card" ? coverThumbnail(cover.src) : cover.src} alt={cover.alt} width={cover.width} height={cover.height}
             loading={placement === "detail" || placement === "lead" ? "eager" : "lazy"}
-            unoptimized />
+            decoding="async" fetchPriority={priority || placement === "detail" ? "high" : "auto"} />
           {illustrated && (
             <span aria-hidden="true" className={styles.masthead}>
               <span>M&amp;A WATCH</span>

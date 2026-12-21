@@ -2,6 +2,7 @@ const REQUIRED_TABLES = new Set([
   "admin_users",
   "publications",
   "publication_revisions",
+  "publication_drafts",
   "applicants",
   "applicant_notes",
   "applicant_status_history",
@@ -64,6 +65,8 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     /\bshow_on_map\b/i.test(rows.get("team_members") ?? "");
   return (
     hasRequiredTables &&
+    /\breport_details\b/i.test(rows.get("publication_revisions") ?? "") &&
+    /\bbase_updated_at\b/i.test(rows.get("publication_drafts") ?? "") &&
     hasTeamLifecycle &&
     hasSubmissionIdempotency &&
     hasApplicantRetention &&

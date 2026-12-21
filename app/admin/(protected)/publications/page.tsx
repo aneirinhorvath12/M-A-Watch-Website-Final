@@ -21,6 +21,7 @@ type Row = {
   parse_warnings: string;
   parse_error: string | null;
   scan_status: string | null;
+  has_draft: number;
 };
 
 function one(value: string | string[] | undefined): string {
@@ -64,6 +65,7 @@ export default async function PublicationsAdminPage({
   }
   const statement = database().prepare(
     `SELECT id, title, type, status, publication_date, updated_at, parse_warnings, parse_error,
+       EXISTS(SELECT 1 FROM publication_drafts WHERE publication_id = publications.id) AS has_draft,
        (SELECT jobs.status FROM background_jobs jobs
         WHERE jobs.type = 'file_scan'
           AND json_extract(jobs.payload, '$.publicationId') = publications.id
@@ -133,7 +135,7 @@ export default async function PublicationsAdminPage({
                       <td>{formatAdminDate(item.publication_date)}</td>
                       <td>{formatAdminDate(item.updated_at, true)}</td>
                       <td>{attention ? <StatusBadge value={titleCaseStatus(attention)} /> : "—"}</td>
-                      <td><Link className={styles.buttonQuiet} href={`/admin/publications/${item.id}`}>{item.status === "draft" ? "Edit" : "Open"}</Link></td>
+                      <td><Link className={styles.buttonQuiet} href={`/admin/publications/${item.id}`}>{item.status === "published" ? (item.has_draft ? "Resume draft" : "Edit report") : item.status === "draft" ? "Edit" : "Open"}</Link></td>
                     </tr>
                   );
                 })}

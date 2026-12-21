@@ -1,3 +1,4 @@
+import { scanReady } from "@/lib/publications/scan-ready";
 import { isWebImport } from "@/lib/publications/web-import";
 import { ensureDatabase } from "@/db/bootstrap";
 import {
@@ -12,7 +13,7 @@ import {
   MAX_ARTICLE_BODY_BYTES,
   validateArticleBlocks,
 } from "@/lib/article-block-validation";
-import { getPublicationAdmin } from "@/lib/admin-data";
+import { getPublicationAdmin, type PublicationStatus } from "@/lib/admin-data";
 import { writeAudit } from "@/lib/audit";
 import { createId, database, privateFiles, safeJson } from "@/lib/platform";
 import { publicationSearchText } from "@/lib/publication-search-text";
@@ -76,26 +77,6 @@ function londonLocalToUtc(value: unknown): number | null {
   return candidate;
 }
 
-async function scanReady(id: string, key: string | null): Promise<{ ok: boolean; error?: string }> {
-  if (!key) return { ok: false, error: "Upload a source PDF before publishing." };
-  const object = await privateFiles().head(key);
-  if (!object) return { ok: false, error: "The source PDF could not be found in private storage." };
-  const job = await database().prepare(
-    `SELECT status FROM background_jobs
-     WHERE type = 'file_scan' AND json_extract(payload, '$.publicationId') = ?
-     ORDER BY created_at DESC LIMIT 1`,
-  ).bind(id).first<{ status: string }>();
-  if (job?.status !== "succeeded" || object.customMetadata?.scanStatus !== "clean") {
-    return {
-      ok: false,
-      error: job?.status === "failed" || object.customMetadata?.scanStatus === "rejected"
-        ? "The source PDF did not pass its external malware scan. Replace the file before publishing."
-        : "The source PDF scan is pending or being finalised. Publishing remains locked until both the scan job and stored-file status report clean.",
-    };
-  }
-  return { ok: true };
-}
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await authorizeAdminRequest(request);
   if (!auth.ok) return auth.response;
@@ -112,6 +93,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const existing = await getPublicationAdmin(id);
   if (!existing) return apiError("Publication not found.", 404);
+
+  if (existing.status === "published") {
+    return apiError("This report is live. Reopen it to edit a private draft.", 409);
+  }
 
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.includes("multipart/form-data")) {
@@ -194,9 +179,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       409,
     );
   }
-  if (bodyChanged && existing.status === "published" && intent === "save") {
-    return apiError("Unpublish this report to Draft before changing its public article body.", 409);
-  }
   if (bodyChanged && existing.status === "scheduled" && needsArticle) {
     // The scheduler publishes automatically, so an unreviewed body change
     // must not ride along with an existing schedule.
@@ -212,7 +194,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .first<{ id: string }>();
   if (duplicate) return apiError("That URL slug is already in use. Choose a different slug.", 409);
 
-  let status = existing.status;
+  let status: PublicationStatus = existing.status;
   let scheduledAt = existing.scheduled_at;
   let publishedAt = existing.published_at;
   let publishedBy: string | null = null;

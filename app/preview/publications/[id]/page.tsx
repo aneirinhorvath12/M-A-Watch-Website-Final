@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArticlePublicationPage, MarketsPublicationPage } from "@/components/publications";
 import { getAdminActor } from "@/lib/admin-auth";
+import { changedFields, getDraft, workingCopy } from "@/lib/publications/live-draft";
 import { getPublicationAdmin } from "@/lib/admin-data";
 import { safeJson } from "@/lib/platform";
 import { publicationCoverFromStored } from "@/lib/managed-images";
@@ -23,12 +24,23 @@ function dateOnly(value: number): string {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-export default async function PublicationPreviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PublicationPreviewPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ edition?: string; version?: string; base?: string }>;
+}) {
   const { id } = await params;
   const actor = await getAdminActor();
   if (!actor) redirect(`/admin/login?return_to=${encodeURIComponent(`/preview/publications/${id}`)}`);
-  const row = await getPublicationAdmin(id);
-  if (!row || row.status === "archived") notFound();
+  const live = await getPublicationAdmin(id);
+  if (!live || live.status === "archived") notFound();
+  const { edition, version, base } = await searchParams;
+  const compare = edition === "live" || edition === "draft";
+  const draft = edition === "draft" ? await getDraft(id) : null;
+  if (compare && (live.status !== "published" || base !== String(live.updated_at) ||
+    (edition === "draft" && (!draft || draft.version !== version || draft.base_updated_at !== live.updated_at)))) {
+    return <p role="alert">This report changed. Reopen the editor to check the latest version.</p>;
+  }
+  const row = draft ? { ...live, ...workingCopy(live, draft) } : live;
 
   const common = {
     id: row.id,
@@ -64,11 +76,12 @@ export default async function PublicationPreviewPage({ params }: { params: Promi
 
   return (
     <>
-      <div className={styles.banner} role="status">
+      {compare ? <span hidden data-preview-version={draft?.version ?? base}
+        data-changes={draft ? changedFields(live, row).join(", ") : ""} /> : <div className={styles.banner} role="status">
         <strong>Private preview · {row.status.replace(/_/g, " ")}</strong>
         <span>This route is visible only to active administrators and is excluded from search engines.</span>
         <Link href={`/admin/publications/${row.id}`}>Return to editing</Link>
-      </div>
+      </div>}
       {publication.type === "markets"
         ? <MarketsPublicationPage publication={publication} privatePreview />
         : <ArticlePublicationPage publication={publication} privatePreview />}

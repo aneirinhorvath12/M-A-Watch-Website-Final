@@ -134,14 +134,21 @@ export const ADMIN_GUIDE: GuideSection[] = [
           "Cover image: optional JPEG, PNG or WebP with a short description for readers who cannot see it. Without one, the standard M&A Watch cover is used. Super Users may see Prepare previews on the Publications list, which makes smaller copies of older covers.",
         ],
       },
-      { type: "heading", text: "Change or remove a live report" },
+      { type: "heading", text: "Update a live report" },
+      {
+        type: "steps",
+        items: [
+          "Choose Edit report or Resume draft. The team shares one private draft. Readers still see the current version.",
+          "Edit the article directly. Open Report details to change the byline, date, industry, advisers or cover. Wait for Draft saved privately before leaving.",
+          "Select Preview changes. Switch between Live and Draft, and check the phone layout. In Draft, select Publish update when ready. The link stays the same.",
+        ],
+      },
       {
         type: "list",
         items: [
-          "Return to draft: takes a live report off the public website so that the article can be edited again.",
-          "Archive report: hides a report that is not live. Restore draft brings it back.",
-          "Replace PDF (under More options): uploads a new file. The current draft is kept in Previous versions.",
-          "Previous versions: restores an earlier version as a private draft. This takes the report offline and cancels any scheduled publication.",
+          "Use Undo immediately after publishing to put the last version back. Later, open Previous versions and choose Restore as draft. Check the preview before publishing again.",
+          "Discard changes removes the shared draft only. To remove the public report, choose Take report offline under More options.",
+          "For a replacement PDF, take the report offline first. Use Replace PDF under More options and wait for the security check. To hide an offline report from the queue, choose Archive report.",
         ],
       },
       { type: "heading", text: "When something goes wrong" },

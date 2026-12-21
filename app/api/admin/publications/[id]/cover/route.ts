@@ -1,3 +1,5 @@
+import { getPublicationAdmin } from "@/lib/admin-data";
+import { conflict, getDraft, releaseUnusedCover, saveDraft, workingCopy } from "@/lib/publications/live-draft";
 import { ensureDatabase } from "@/db/bootstrap";
 import { apiError, authorizeAdminRequest } from "@/lib/admin-api";
 import { CARD_WIDTH, MAX_CARD_BYTES } from "@/lib/cover-thumbnail";
@@ -38,6 +40,12 @@ export async function POST(
   }
   const upload = await readBoundedImageForm(request, MAX_MANAGED_IMAGE_MULTIPART_BYTES + MAX_CARD_BYTES);
   if (!upload.ok) return apiError(upload.error, upload.status);
+  if (upload.form.has("base") && publication.status !== "published") return apiError(conflict, 409);
+  const live = publication.status === "published" ? await getPublicationAdmin(id) : null;
+  const draft = live ? await getDraft(id) : null;
+  if (publication.status === "published" && (!live || live.status !== "published" ||
+      upload.form.get("base") !== String(live.updated_at) ||
+      upload.form.get("version") !== (draft?.version ?? ""))) return apiError(conflict, 409);
   const file = upload.form.get("cover");
   if (!(file instanceof File) || file.size < 1) {
     return apiError("Choose a JPEG, PNG or WebP cover image.", 422);
@@ -74,10 +82,20 @@ export async function POST(
       reference.cardId = await storeCard(publication.id, reference, card).catch(() => undefined);
     }
     const storedReference = JSON.stringify(reference);
+    if (live) {
+      const copy = workingCopy(live, draft);
+      const version = await saveDraft(live, draft, { ...copy, cover_image_key: storedReference }, auth.actor.id);
+      if (!version) {
+        await deleteCoverFiles(id, reference);
+        return apiError(conflict, 409);
+      }
+      await releaseUnusedCover(id, copy.cover_image_key);
+      return Response.json({ ok: true, version, cover: { src, alt } }, { status: 201 });
+    }
     const updated = await database()
       .prepare(
         `UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ?
-         WHERE id = ? AND cover_image_key IS ?`,
+         WHERE id = ? AND status <> 'published' AND cover_image_key IS ?`,
       )
       .bind(storedReference, auth.actor.id, now, publication.id, publication.cover_image_key)
       .run();
@@ -95,7 +113,7 @@ export async function POST(
       });
     } catch (cause) {
       await database()
-        .prepare("UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ? WHERE id = ? AND cover_image_key = ?")
+        .prepare("UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ? WHERE id = ? AND status <> 'published' AND cover_image_key = ?")
         .bind(publication.cover_image_key, auth.actor.id, now, publication.id, storedReference)
         .run();
       throw cause;
@@ -122,13 +140,14 @@ export async function DELETE(
   const { id } = await params;
   const publication = await getPublication(id);
   if (!publication) return apiError("Publication not found.", 404);
+  if (publication.status === "published") return apiError("Remove the cover from Report details in a private draft.", 409);
   const current = parsePublicationCoverReference(publication.cover_image_key);
   if (!current) return Response.json({ ok: true, message: "No managed cover was set." });
   const now = Date.now();
   const removed = await database()
     .prepare(
       `UPDATE publications SET cover_image_key = NULL, updated_by = ?, updated_at = ?
-       WHERE id = ? AND cover_image_key = ?`,
+       WHERE id = ? AND status <> 'published' AND cover_image_key = ?`,
     )
     .bind(auth.actor.id, now, publication.id, publication.cover_image_key)
     .run();
@@ -145,12 +164,12 @@ export async function DELETE(
     });
   } catch (cause) {
     await database()
-      .prepare("UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ? WHERE id = ? AND cover_image_key IS NULL")
+      .prepare("UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ? WHERE id = ? AND status <> 'published' AND cover_image_key IS NULL")
       .bind(publication.cover_image_key, auth.actor.id, now, publication.id)
       .run();
     throw cause;
   }
-  await deleteCoverFiles(publication.id, current);
+  await releaseUnusedCover(publication.id, publication.cover_image_key);
   return Response.json({ ok: true, message: "Publication cover removed." });
 }
 
@@ -164,7 +183,7 @@ async function getPublication(id: string): Promise<PublicationCoverRow | null> {
 async function deleteReplacedCover(publication: PublicationCoverRow, nextAssetId: string): Promise<void> {
   const previous = parsePublicationCoverReference(publication.cover_image_key);
   if (!previous || previous.assetId === nextAssetId) return;
-  await deleteCoverFiles(publication.id, previous);
+  await releaseUnusedCover(publication.id, publication.cover_image_key);
 }
 
 async function deleteCoverFiles(id: string, reference: PublicationCoverReference) {
@@ -211,7 +230,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!cardId) return apiError("The preview does not fit this cover.", 422);
   const next = JSON.stringify({ ...current, cardId });
   const updated = await database().prepare(
-    "UPDATE publications SET cover_image_key = ? WHERE id = ? AND status = 'published' AND cover_image_key = ?",
+    "UPDATE publications SET cover_image_key = ? WHERE id = ? AND status = 'published' AND cover_image_key = ? AND NOT EXISTS (SELECT 1 FROM publication_drafts WHERE publication_id = publications.id)",
   ).bind(next, id, publication.cover_image_key).run();
   if (!updated.meta.changes) {
     const key = publicationCoverKey(id, cardId);

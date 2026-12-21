@@ -67,6 +67,7 @@ export async function POST(
       .first<RevisionCandidate>(),
   ]);
   if (!current) return apiError("Publication not found.", 404);
+  if (current.status === "published") return apiError("Reopen this report to restore a private draft.", 409);
   if (!candidate) return apiError("Revision not found.", 404);
 
   const validated = validatePublicationRevision(
@@ -121,7 +122,7 @@ export async function POST(
              publication.source_pdf_key, publication.web_body,
              publication.parse_warnings, ?, ?, ?
            FROM publications publication
-           WHERE publication.id = ? AND publication.updated_at = ?
+           WHERE publication.id = ? AND publication.status <> 'published' AND publication.updated_at = ?
              AND EXISTS (
                SELECT 1 FROM publication_revisions candidate
                WHERE candidate.id = ? AND candidate.publication_id = publication.id
@@ -142,7 +143,7 @@ export async function POST(
            SET web_body = ?, parse_warnings = ?, parse_error = NULL,
                status = 'draft', scheduled_at = NULL, published_at = NULL,
                search_text = ?, updated_by = ?, updated_at = ?
-           WHERE id = ? AND updated_at = ?
+           WHERE id = ? AND status <> 'published' AND updated_at = ?
              AND EXISTS (
                SELECT 1 FROM publication_revisions candidate
                WHERE candidate.id = ? AND candidate.publication_id = publications.id

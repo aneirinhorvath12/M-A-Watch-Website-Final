@@ -108,7 +108,6 @@ test("database readiness requires the migration-owned security fields", () => {
   const definitions: SchemaDefinition[] = [
     "admin_users",
     "publications",
-    "publication_revisions",
     "applicant_notes",
     "applicant_status_history",
     "team_members",
@@ -128,6 +127,8 @@ test("database readiness requires the migration-owned security fields", () => {
             : `CREATE TABLE ${name} (id TEXT)`,
   }));
   definitions.push(
+    { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
     {
       name: "analytics_daily",
       sql: "CREATE TABLE analytics_daily (day TEXT, event TEXT, dimension_name TEXT, dimension_value TEXT, count INTEGER, PRIMARY KEY (day, event, dimension_name, dimension_value))",
@@ -146,6 +147,7 @@ test("database readiness requires the migration-owned security fields", () => {
     },
   );
   assert.equal(hasExpectedSchema(definitions), true);
+  assert.equal(hasExpectedSchema(definitions.filter(row => row.name !== "publication_drafts")), false);
   assert.equal(
     hasExpectedSchema(
       definitions.map((definition) =>

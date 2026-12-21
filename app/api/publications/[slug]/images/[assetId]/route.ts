@@ -20,10 +20,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     .first<{ id: string; slug: string; status: string; web_body: string }>();
   if (!publication) return new Response("Not found", { status: 404 });
 
-  const isPublic = publication.status === "published";
-  if (isPublic && !articleReferencesManagedImage(publication.web_body, publication.id, publication.slug, assetId)) {
-    return new Response("Not found", { status: 404 });
-  }
+  const isPublic = publication.status === "published" &&
+    articleReferencesManagedImage(publication.web_body, publication.id, publication.slug, assetId);
+  // Authors also need newly uploaded images before the first autosave.
   if (!isPublic && !(await getAdminActor())) return new Response("Not found", { status: 404 });
   const key = publicationImageKey(publication.id, assetId);
   if (!key) return new Response("Not found", { status: 404 });

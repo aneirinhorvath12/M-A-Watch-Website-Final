@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { IndustrySelect, Panel, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
 import { PublicationJobStatus } from "@/components/admin/PublicationJobStatus";
+import { LiveReportEditor } from "@/components/admin/LiveReportEditor";
+import { getDraft, workingCopy } from "@/lib/publications/live-draft";
 import { ReportStudio } from "@/components/admin/ReportStudio";
 import type { ArticleBlock } from "@/lib/publications/types";
 import { validateArticleBlocks } from "@/lib/article-block-validation";
@@ -23,7 +25,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type RevisionRow = { id: string; revision_number: number; note: string | null; created_at: number; created_by_name: string | null };
+type RevisionRow = { report_details: number | null; source_pdf_key: string | null; id: string; revision_number: number; note: string | null; created_at: number; created_by_name: string | null };
 type JobRow = { id: string; type: string; status: string; error: string | null; created_at: number; updated_at: number };
 
 function londonDateTimeValue(value: number | null): string {
@@ -42,7 +44,8 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
   if (!publication) notFound();
   const [revisions, jobs, object] = await Promise.all([
     database().prepare(
-      `SELECT revisions.id, revisions.revision_number, revisions.note, revisions.created_at,
+      `SELECT revisions.id, revisions.revision_number, revisions.note, revisions.created_at, revisions.source_pdf_key,
+              CASE WHEN revisions.report_details IS NOT NULL THEN 1 END AS report_details,
               users.name AS created_by_name
        FROM publication_revisions revisions LEFT JOIN admin_users users ON users.id = revisions.created_by
        WHERE revisions.publication_id = ? ORDER BY revisions.revision_number DESC LIMIT 30`,
@@ -80,7 +83,28 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
   const processing = status === "uploaded" || status === "parsing";
   const blocks = safeJson<ArticleBlock[] | null>(publication.web_body,null);
   const valid = blocks !== null && validateArticleBlocks(blocks);
-  const label = archived ? "Archived" : status === "published" ? "Published" : status === "scheduled" ? "Scheduled" :
+  if (status === "published") {
+    const draft = await getDraft(id);
+    const copy = workingCopy(publication, draft);
+    const body = safeJson<unknown>(copy.web_body, null);
+    if (!validateArticleBlocks(body) || (draft && draft.base_updated_at !== publication.updated_at)) {
+      return <p role="alert">We could not open this draft safely. The live report is unchanged.</p>;
+    }
+    return <LiveReportEditor key={draft?.version ?? publication.updated_at}
+      id={id} base={publication.updated_at} version={draft?.version ?? null}
+      liveTitle={publication.title} liveCover={cover?.src} details={details || markets} pdfOnly={markets}
+      source={webImport ? null : "/api/files/publications/" + id + "/source"}
+      initial={body} cover={publicationCoverFromStored(copy.cover_image_key, id)}
+      fields={{ title: copy.title, summary: copy.summary, chapter: copy.chapter ?? "",
+        date: new Date(copy.publication_date).toISOString().slice(0,10),
+        authors: safeJson<string[]>(copy.authors, []).join(", "), industry: copy.industry ?? "",
+        advisors: advisorsFromStored(copy.advisors).join(", "), featured: Boolean(copy.featured) }}
+      revisions={revisions.results.map(revision => ({
+        id: revision.id, number: revision.revision_number, date: formatAdminDate(revision.created_at, true),
+        full: revision.report_details !== null, compatible: revision.source_pdf_key === publication.source_pdf_key,
+      }))} />;
+  }
+  const label = archived ? "Archived" : status === "scheduled" ? "Scheduled" :
     !webImport && blocked ? "Check PDF" : processing ? "Preparing" : status === "parse_failed" ? "Needs attention" : "Private draft";
   function action(intent:string, text:string, confirmation?:string) {
     return <ActionForm action={"/api"+base} method="PATCH" submitLabel={text} buttonTone={intent==="archive"?"danger":"secondary"} confirmation={confirmation}>
@@ -156,10 +180,6 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
       </> : archived ? <div className={ui.empty}>
         <h2>This report is archived</h2><p>Restore it to edit it again.</p>
         {action("restore","Restore draft")}
-      </div> : status==="published" ? <div className={ui.empty}>
-        <h2>Your report is live</h2><Link href={"/preview/publications/"+id} target="_blank">View report</Link>
-        <p>To change the article, take it offline and return it to drafts.</p>
-        {action("unpublish","Return to draft","Remove this report from the public site and return it to drafts?")}
       </div> : (processing || status==="parse_failed") && blocked ? <div className={ui.empty}>
         <h2>We couldn’t check this PDF</h2><p>{scanStatus==="held"?"This file was put on hold.":"The file did not pass the security check or the scanner is unavailable."} Check the file before uploading a replacement.</p>
         <p>Open More options and select Replace PDF.</p>
@@ -177,7 +197,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
       <details className={ui.options} id="replace-pdf">
         <summary>More options</summary>
         <div className={styles.buttonRow}>
-          {!archived && status!=="published" && action("archive","Archive report","Archive this report? It will no longer appear publicly. You can restore it later.")}
+          {!archived && action("archive","Archive report","Archive this report? It will no longer appear publicly. You can restore it later.")}
           {status==="scheduled" && action("unpublish","Cancel schedule and edit","Cancel the scheduled publication and return to draft?")}
           {processing && !markets && !blocked && action("manual_draft","Write manually instead","Stop automatic conversion and edit manually? The scan must still pass before publication.")}
         </div>

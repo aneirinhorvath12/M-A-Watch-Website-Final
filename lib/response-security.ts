@@ -46,6 +46,12 @@ export function applyResponseSecurity(
     typeof requestUrl === "string" ? new URL(requestUrl) : requestUrl;
   const headers = new Headers(response.headers);
 
+  const reportPreview = /^\/preview\/publications\/[^/]+\/?$/.test(url.pathname);
+  const compare = reportPreview && ["live", "draft"].includes(url.searchParams.get("edition") ?? "") &&
+    response.headers.get("content-type")?.startsWith("text/html");
+  if (reportPreview || url.pathname.startsWith("/api/admin/publications/") || url.pathname.startsWith("/admin/publications/")) {
+    headers.set("cache-control", "private, no-store");
+  }
   const embeddablePdf = isSameOriginPdfResponse(response, url.pathname);
 
   for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) {
@@ -55,7 +61,11 @@ export function applyResponseSecurity(
 
   if (embeddablePdf) headers.delete("x-frame-options");
 
-  const contentSecurityPolicy = embeddablePdf
+  // Only the authenticated comparison view may appear in the editor.
+  if (compare) headers.set("x-frame-options", "SAMEORIGIN");
+  const contentSecurityPolicy = compare
+    ? "base-uri 'self'; object-src 'self'; frame-ancestors 'self'; form-action 'self'"
+    : embeddablePdf
     ? "base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'none'"
     : isPdfViewerPage(url.pathname)
       ? "base-uri 'self'; object-src 'self'; frame-ancestors 'none'; form-action 'self'"

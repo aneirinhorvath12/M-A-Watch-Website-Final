@@ -93,6 +93,17 @@ export const publications = sqliteTable(
   ],
 );
 
+// One shared, private working copy. The public row stays untouched until publish.
+export const publicationDrafts = sqliteTable("publication_drafts", {
+  publicationId: text("publication_id").primaryKey().references(() => publications.id, { onDelete: "cascade" }),
+  version: text("version").notNull(),
+  baseUpdatedAt: integer("base_updated_at").notNull(),
+  details: text("details").notNull(),
+  webBody: text("web_body").notNull(),
+  updatedBy: text("updated_by").notNull().references(() => adminUsers.id),
+  updatedAt: integer("updated_at").notNull(),
+});
+
 export const publicationRevisions = sqliteTable(
   "publication_revisions",
   {
@@ -101,6 +112,7 @@ export const publicationRevisions = sqliteTable(
       .notNull()
       .references(() => publications.id),
     revisionNumber: integer("revision_number").notNull(),
+    reportDetails: text("report_details"),
     sourcePdfKey: text("source_pdf_key"),
     webBody: text("web_body").notNull(),
     parseWarnings: text("parse_warnings").notNull().default("[]"),

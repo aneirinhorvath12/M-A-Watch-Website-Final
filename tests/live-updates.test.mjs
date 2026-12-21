@@ -1,0 +1,160 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+
+// Real migrations, conditional writes and rollback semantics, with no external services.
+function fixture() {
+  const sql = new DatabaseSync(":memory:");
+  for (const name of readdirSync("drizzle").filter(n => n.endsWith(".sql")).sort()) {
+    sql.exec(readFileSync("drizzle/" + name, "utf8"));
+  }
+  sql.exec("INSERT INTO admin_users(id,name,email,role,status,created_at,updated_at) VALUES ('a','Owner','owner@example.test','super_user','active',1,1)");
+  const DB = {
+    prepare(query) {
+      const statement = sql.prepare(query);
+      const bind = (...args) => ({
+        bind, first: () => statement.get(...args) ?? null,
+        all: () => ({ results: statement.all(...args) }),
+        run: () => ({ meta: statement.run(...args) }),
+      });
+      return bind();
+    },
+    batch(statements) {
+      sql.exec("BEGIN");
+      try {
+        const results = statements.map(s => s.run());
+        sql.exec("COMMIT");
+        return results;
+      } catch (error) { sql.exec("ROLLBACK"); throw error; }
+    },
+  };
+  const objects = new Map();
+  const FILES = {
+    async put(key, body, opts) { objects.set(key, { body, size: body.byteLength, ...opts }); },
+    async get(key) { return objects.get(key) ?? null; },
+    async head(key) { return objects.get(key) ?? null; },
+    async delete(key) { objects.delete(key); },
+  };
+  const env = { DB, FILES, PUBLICATION_CONTENT_MODE: "managed", ADMIN_IDENTITY_HOSTS: "127.0.0.1",
+    ASSETS: { fetch: async () => new Response("Missing", { status: 404 }) } };
+  return { sql, env };
+}
+
+const id = "publication_20261217-0000-8000-8000-000000000012";
+const original = [{ type: "heading", id: "overview", level: 2, content: [{ text: "Deal overview" }] },
+  { type: "paragraph", id: "p", content: [{ text: "Published paragraph" }] }];
+const endpoint = "/api/admin/publications/" + id;
+function seed(sql) {
+  sql.prepare(`INSERT INTO publications
+    (id,type,title,slug,publication_date,status,created_at,updated_at,published_at,web_body,parser_version)
+    VALUES (?,'strategic','Original headline','same-link',1000,'published',1,10,8,?,'squarespace-20261217')`)
+    .run(id, JSON.stringify(original));
+}
+
+test("private edits, comparison, conflicts, publish, undo and restore preserve the live report", async t => {
+  const { sql, env } = fixture();
+  seed(sql);
+  globalThis.__testCloudflareEnv = env;
+  t.after(() => { delete globalThis.__testCloudflareEnv; sql.close(); });
+  const { default: worker } = await import("../dist/server/index.js");
+  async function call(path, data, admin = true, method = data ? "POST" : "GET") {
+    const headers = new Headers({ host: "127.0.0.1", origin: "http://127.0.0.1", accept: data ? "application/json" : "text/html" });
+    if (admin) {
+      headers.set("oai-authenticated-user-id", "local-owner");
+      headers.set("oai-authenticated-user-email", "owner@example.test");
+      headers.set("oai-authenticated-user-full-name", "Test%20Owner");
+      headers.set("oai-authenticated-user-full-name-encoding", "percent-encoded-utf-8");
+    }
+    const body = data instanceof FormData ? data : JSON.stringify(data);
+    if (typeof body === "string") headers.set("content-type", "application/json");
+    return worker.fetch(new Request("http://127.0.0.1" + path, { headers, body, method }),
+      env, { waitUntil() {}, passThroughOnException() {} });
+  }
+  const row = () => sql.prepare("SELECT * FROM publications WHERE id=?").get(id);
+  const draft = () => sql.prepare("SELECT * FROM publication_drafts WHERE publication_id=?").get(id);
+  const act = (action, version, data = {}, base = 10) => call(endpoint + "/draft", { action, base, version, ...data });
+  const article = "/reports/strategic/same-link";
+  const before = row();
+  assert.equal((await call(endpoint + "/draft", { action: "save" }, false)).status, 401);
+  assert.equal((await call(endpoint, { intent: "save", title: "Invisible" }, true, "PATCH")).status, 409);
+  const edits = { title: "Revised headline", authors: "One, Two", featured: true, industry: "technology",
+    body: [{ type: "paragraph", id: "p", content: [{ text: "Private paragraph" }] }] };
+  const saved = await act("save", null, { edits });
+  assert.equal(saved.status, 200);
+  const v1 = (await saved.json()).version;
+  assert.ok(v1);
+  assert.equal((await act("save", null, { edits })).status, 409);
+  assert.equal((await act("save", v1, { edits: { slug: "evil" } })).status, 422);
+  assert.deepEqual(row(), before);
+  const preview = "/preview/publications/" + id + "?edition=draft&base=10&version=" + v1;
+  const anon = await call(preview, undefined, false);
+  assert.doesNotMatch(await anon.text(), /Private paragraph/);
+  const page = await call(preview);
+  assert.equal(page.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.match(page.headers.get("cache-control"), /no-store/);
+  assert.match(await page.text(), /Private paragraph/);
+  for (const path of [article, "/", "/api/research"]) {
+    const publicPage = await call(path, undefined, false);
+    assert.equal(publicPage.status, 200, path);
+    assert.doesNotMatch(await publicPage.text(), /Revised headline|Private paragraph/);
+  }
+
+  const upload = new FormData();
+  upload.set("cover", new File([readFileSync("public/brand/logo-black-mark-96.png")], "logo.png", { type: "image/png" }));
+  upload.set("alt", "Company logo");
+  upload.set("version", v1);
+  upload.set("base", "10");
+  const cover = await call(endpoint + "/cover", upload);
+  assert.equal(cover.status, 201);
+  const { version: v2, cover: { src } } = await cover.json();
+  assert.notEqual(v2, v1);
+  assert.equal((await call(src, undefined, false)).status, 404);
+  assert.match((await call(src)).headers.get("cache-control"), /no-store/);
+  assert.doesNotMatch(await (await call(preview)).text(), /Private paragraph/);
+  assert.equal((await act("publish", v1)).status, 409);
+  assert.equal((await act("withdraw", v2)).status, 409);
+  assert.deepEqual(row(), before);
+
+  // A failure after the snapshot and public update must roll back both.
+  sql.exec("CREATE TRIGGER fail_update BEFORE INSERT ON audit_log WHEN NEW.action = 'publication.updated_live' BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+  assert.equal((await act("publish", v2)).status, 503);
+  assert.deepEqual(row(), before);
+  assert.equal(draft().version, v2);
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM publication_revisions").get().n, 0);
+  sql.exec("DROP TRIGGER fail_update");
+  const response = await act("publish", v2);
+  assert.equal(response.status, 200);
+  const { base, revision } = await response.json();
+  assert.ok(revision);
+  assert.equal(draft(), undefined);
+  assert.equal(row().slug, before.slug);
+  assert.equal(row().published_at, before.published_at);
+  assert.equal(row().status, "published");
+  assert.match(row().search_text, /Private paragraph/);
+  assert.equal(row().featured, 1);
+  assert.equal((await call(src, undefined, false)).status, 200);
+  assert.match(await (await call(article, undefined, false)).text(), /Revised headline/);
+  assert.equal((await act("publish", v2)).status, 409);
+  const undo = await act("undo", null, { revision }, base);
+  assert.equal(undo.status, 200);
+  assert.equal(row().title, before.title);
+  assert.equal(row().web_body, before.web_body);
+  assert.equal(row().cover_image_key, null);
+  const undone = await undo.json();
+  const restore = await act("restore", null, { revision: undone.revision }, undone.base);
+  assert.equal(restore.status, 200);
+  assert.equal(row().title, before.title);
+  assert.equal(JSON.parse(draft().details).title, "Revised headline");
+  assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
+  assert.equal((await call(src, undefined, false)).status, 404);
+  assert.ok(await env.FILES.get("private/publication-covers/" + id + "/" + src.split("/").pop()));
+  assert.equal(draft(), undefined);
+  assert.equal(row().status, "published");
+
+  sql.exec("UPDATE publications SET parser_version=NULL, source_pdf_key='missing.pdf',type='markets'");
+  const pdfEdit = await act("save", null, { edits: { title: "PDF report" } }, undone.base);
+  assert.equal(pdfEdit.status, 200);
+  assert.equal((await act("publish", draft().version, {}, undone.base)).status, 423);
+  assert.equal(row().title, before.title);
+});

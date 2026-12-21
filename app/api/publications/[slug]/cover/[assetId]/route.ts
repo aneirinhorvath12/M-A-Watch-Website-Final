@@ -1,3 +1,4 @@
+import { getDraft } from "@/lib/publications/live-draft";
 import { ensureDatabase } from "@/db/bootstrap";
 import { getAdminActor } from "@/lib/admin-auth";
 import {
@@ -19,10 +20,17 @@ export async function GET(
     .prepare("SELECT id, status, cover_image_key FROM publications WHERE slug = ? OR id = ? LIMIT 1")
     .bind(slug, slug)
     .first<{ id: string; status: string; cover_image_key: string | null }>();
-  const reference = parsePublicationCoverReference(publication?.cover_image_key);
-  if (!publication || !reference || reference.assetId !== assetId) return notFound();
-  const isPublic = publication.status === "published";
-  if (!isPublic && !(await getAdminActor())) return notFound();
+  if (!publication) return notFound();
+  let reference = parsePublicationCoverReference(publication.cover_image_key);
+  const isPublic = publication.status === "published" && reference?.assetId === assetId;
+  if (!isPublic) {
+    if (!(await getAdminActor())) return notFound();
+    if (publication.status === "published") {
+      const draft = await getDraft(publication.id);
+      reference = draft && parsePublicationCoverReference(JSON.parse(draft.details).cover_image_key);
+    }
+  }
+  if (!reference || reference.assetId !== assetId) return notFound();
   const key = publicationCoverKey(publication.id, assetId);
   if (!key) return notFound();
   const card = isPublic && new URL(request.url).searchParams.get("size") === "card";

@@ -213,7 +213,6 @@ function mockD1(store) {
   const schema = [
     "admin_users",
     "publications",
-    "publication_revisions",
     "applicant_notes",
     "applicant_status_history",
     "team_members",
@@ -231,6 +230,10 @@ function mockD1(store) {
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
+  schema.push(
+    { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
+  );
   schema.push({
     name: "analytics_daily",
     sql: "CREATE TABLE analytics_daily (day TEXT, event TEXT, dimension_name TEXT, dimension_value TEXT, count INTEGER, PRIMARY KEY (day, event, dimension_name, dimension_value))",
@@ -741,7 +744,6 @@ function securityD1({
   const schema = [
     "admin_users",
     "publications",
-    "publication_revisions",
     "applicant_notes",
     "applicant_status_history",
     "team_members",
@@ -759,6 +761,10 @@ function securityD1({
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
+  schema.push(
+    { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
+  );
   schema.push({
     name: "analytics_daily",
     sql: "CREATE TABLE analytics_daily (day TEXT, event TEXT, dimension_name TEXT, dimension_value TEXT, count INTEGER, PRIMARY KEY (day, event, dimension_name, dimension_value))",
@@ -2794,6 +2800,11 @@ test("stored card previews require the current cover and fall back to the origin
   publication.status = "published";
   await r2.binding.delete(prefix + cardId);
   assert.equal(await (await fetchSecurityRoute(cardPath, { d1, r2 })).text(), "original");
+  const liveDelete = await fetchSecurityRoute(action, { d1, r2, identity: admin, method: "DELETE",
+    headers: { origin: "https://mawatch.test" } });
+  assert.equal(liveDelete.status, 409);
+  assert.ok(!r2.deletes.includes(prefix + assetId));
+  publication.status = "draft";
   const removed = await fetchSecurityRoute(action, { d1, r2, identity: admin, method: "DELETE",
     headers: { origin: "https://mawatch.test" } });
   assert.equal(removed.status, 200);

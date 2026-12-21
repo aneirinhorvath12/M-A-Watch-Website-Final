@@ -21,17 +21,17 @@
 :is(.home, .header, .sheet) button { cursor: pointer; }
 :is(.home, .header, .sheet) :focus-visible { outline: 3px solid #0071e3; outline-offset: 3px; }
 .header { position: relative; z-index: 20; }
-.nav, .lead, .more { width: var(--measure); margin-inline: auto; }
+.nav, .more { width: var(--measure); margin-inline: auto; }
 .nav { height: 4.75rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; }
-.logo, .nav nav, .tools, .controls, .controls div, .row, .browse, .searchBar, .results a { display: flex; align-items: center; }
+.logo, .nav nav, .tools, .row, .browse, .searchBar, .results a { display: flex; align-items: center; }
 .logo { gap: .55rem; width: max-content; font-weight: 665; font-size: 1.52rem; letter-spacing: -.055em; }
 .logo img { width: 2rem; height: 2rem; object-fit: contain; }
 .nav nav { gap: clamp(1.2rem, 2.6vw, 3rem); font-size: .96rem; font-weight: 500; color: #55555a; }
 .nav nav [aria-current], .nav nav a:hover { color: #111; font-weight: 620; }
 .tools { justify-self: end; gap: 1.2rem; }
-.tools button, .controls button, .close { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; }
+.tools button, .close { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; }
 .tools button:hover, .results a:hover { background: var(--soft); }
-.join, .read, .quickAction a, .browse > * {
+.join, .quickAction a, .browse > * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -47,63 +47,20 @@
 }
 .nav .mobile { display: none; }
 
-.hero {
-  --height: clamp(32.5rem, 43.5vw, 47rem);
-  position: relative;
-  isolation: isolate;
-  color: white;
-  background: #15272b;
-  touch-action: pan-y pinch-zoom;
-}
-.backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
-.art {
-  margin-left: auto;
-  height: 100%;
-  width: min(57%, calc(var(--height) * 1.13));
-  margin-right: max(0px, (100% - 121rem) / 2);
-  mask-image: linear-gradient(90deg, transparent, #0002 6%, #000b 19%, black 34%);
-}
-.art img, .tile img, .quickArt img, .results img, .noArt {
+.tile img, .quickArt img, .results img, .noArt {
   display: block;
   object-fit: cover;
   width: 100%;
   height: 100%;
 }
 .noArt { display: grid; place-items: center; background: #183344; color: white; text-align: center; font-weight: 600; }
-.lead { min-height: var(--height); display: flex; align-items: center; position: relative; padding-block: 3.3rem 6.2rem; }
-.copy { display: grid; width: 51%; max-width: 42rem; }
-/* Reserve space for the tallest feature so rotation never moves the page. */
-.copy > div { grid-area: 1 / 1; align-self: center; min-width: 0; }
-.inactive { visibility: hidden; }
 .kicker { font-size: .8rem; font-weight: 640; letter-spacing: .115em; text-transform: uppercase; line-height: 1.35; }
-.copy .kicker { color: #ffffffdb; margin-bottom: 1.3rem; }
-.copy h2, .row h2, .quick h2 {
-  font-size: clamp(3.3rem, 5.15vw, 5.15rem);
-  line-height: 1.025;
+.row h2, .quick h2 {
   font-weight: 635;
   letter-spacing: -.05em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.copy h2[data-long="true"] { font-size: clamp(2.5rem, 3.7vw, 3.9rem); }
-.copy .deck {
-  font-size: clamp(1.125rem, 1.43vw, 1.34rem);
-  max-width: min(95%, 26em);
-  margin-top: 1.35rem;
-  line-height: 1.45;
-  text-wrap: pretty;
-  color: #ffffffe6;
-}
-.read { background: #fff; color: #121213; margin-top: 1.85rem; font-size: 1rem; min-height: 3rem; padding-inline: 1.55rem; }
-.controls { position: absolute; bottom: 1.45rem; gap: .6rem; }
-.controls > button { border: 1px solid #ffffff70; width: 2.4rem; height: 2.4rem; }
-.controls > button:hover { background: #fff2; }
-.controls div { margin-left: .8rem; }
-.controls div button { width: 2.25rem; }
-.controls div button::before { content: ""; height: 3px; width: 80%; background: #ffffff55; border-radius: .5rem; }
-.controls div button:is(:hover, [aria-current="true"])::before { background: white; }
-.hero :is(.read, button):focus-visible { outline-color: white; }
-
 .more { padding-block: clamp(2.6rem, 3.9vw, 4rem) 4rem; }
 .more > .kicker { color: var(--subtle); margin-bottom: 1rem; }
 .row { justify-content: space-between; gap: .75rem; margin-bottom: 1.8rem; }
@@ -189,16 +146,11 @@
   .quickCopy, .quickAction { padding-inline: clamp(1.65rem, 3vw, 2.5rem); }
   .quickAction { padding-bottom: 2rem; }
 }
-@media (min-width: 121rem) {
-  .art { mask-image: linear-gradient(90deg, transparent, black 34% 85%, transparent); }
-}
 @media (max-width: 63rem) {
   .nav { gap: 1rem; }
   .nav nav { gap: 1.25rem; }
   .tools { gap: .5rem; }
   .home, .header { --measure: 90%; }
-  .art { width: 59%; }
-  .copy h2 { font-size: clamp(2.8rem,5.6vw,3.5rem); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 50rem) {
@@ -209,17 +161,6 @@
   .nav nav[data-open="true"] { display: grid; position: absolute; inset: 100% 0 auto; padding: .8rem 5% 1.5rem; background: white; gap: 0; font-size: 1.25rem; box-shadow: 0 1rem 1rem #0001; }
   .nav nav a { padding: .8rem 0; }
   .tools { margin-right: -.5rem; gap: .25rem; }
-  .hero { --photo: min(83vw, 25rem); }
-  .lead { min-height: 0; padding: var(--photo) 0 1rem; flex-direction: column; align-items: stretch; }
-  .art { width: 100%; height: calc(var(--photo) + 1rem); mask-image: linear-gradient(0deg, transparent, black 24%); }
-  .copy { width: 100%; }
-  .copy .kicker { margin-bottom: .7rem; font-size: .75rem; }
-  .copy h2, .copy h2[data-long="true"] { font-size: clamp(2.15rem, 9vw, 3.4rem); text-wrap: pretty; }
-  .copy .deck { font-size: 1.05rem; margin-top: .9rem; }
-  .read { margin-top: 1.25rem; }
-  .controls { position: static; margin-top: 1.2rem; }
-  .controls div { margin-left: auto; }
-  .controls div button { width: 1.9rem; }
   .more { padding-block: 2rem; }
   .row { margin-bottom: 1.3rem; }
   .row label { max-width: 39%; }
@@ -238,8 +179,8 @@
   .sheet[open] { animation: arrive .34s ease-out; }
   .tile img { transition: transform .5s cubic-bezier(.15,.68,.17,1); }
   .tile:hover img { transform: scale(1.045); }
-  .read, .join, .quickAction a, .browse > * { transition: transform .2s; }
-  :is(.read, .join, .quickAction a, .browse > *):hover { transform: scale(1.035); }
+  .join, .quickAction a, .browse > * { transition: transform .2s; }
+  :is(.join, .quickAction a, .browse > *):hover { transform: scale(1.035); }
 }
 @keyframes arrive { from { opacity: .25; transform: translateY(7px); } }
 @media print { .header { display: none; } }

@@ -416,7 +416,7 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
     assert.match(html, /<h1[^>]*>Second live editorial headline<\/h1>/);
     assert.match(html, /Managed secondary action[\s\S]*?aria-haspopup="dialog"[\s\S]*?Report artwork/);
-    assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?aria-roledescription="carousel"/);
+    assert.match(html, /Every report is a team project[\s\S]*?Research managed in the CMS[\s\S]*?id="research"/);
     const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
     const welcome = main.split("</section>")[0];
     assert.doesNotMatch(html, /Illustrated report deferred|deal-ticker|Pause slideshow|Play slideshow/);
@@ -425,13 +425,12 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(html, /Show more/);
     const catalogue = await worker.fetch(new Request("http://localhost/api/research"), runtimeEnv, context);
     assert.ok((await catalogue.json()).some(({ story }) => story.title === "Illustrated report deferred"));
-    const carousel = main.split('aria-roledescription="carousel"')[1].split("</section>")[0];
-    for (const area of [welcome, carousel]) {
-      const links = [...area.matchAll(/<a href="([^"]+)"[^>]+aria-haspopup="dialog"/g)];
-      assert.deepEqual(links.map(match => match[1]), [
-        "/reports/strategic/second", "/reports/legal/law", "/markets/markets",
-      ]);
-    }
+    assert.doesNotMatch(main, /aria-roledescription="carousel"|Read analysis|Previous feature|Next feature/);
+    assert.match(main, /aria-label="Filter by sector"/);
+    const links = [...welcome.matchAll(/<a href="([^"]+)"[^>]+aria-haspopup="dialog"/g)];
+    assert.deepEqual(links.map(match => match[1]), [
+      "/reports/strategic/second", "/reports/legal/law", "/markets/markets",
+    ]);
     assert.match(html, /Managed current thinking/);
     assert.match(html, /Managed chapters/);
     assert.doesNotMatch(html, /Read managed application details/);

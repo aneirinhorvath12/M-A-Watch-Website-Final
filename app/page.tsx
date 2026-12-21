@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { HomePageContent } from "@/components/site/home-page-content";
-import { getLivePublishedPublications } from "@/lib/publications";
+import { getHomeCatalogue } from "@/lib/publications";
 import {
-  getPublishedBasicContent,
-  getPublishedHomepageEditorial,
+  getHomepageCopy,
   getPublicTeamMembers,
 } from "@/lib/public-content";
 import { mapUniversities } from "@/lib/universities";
@@ -11,7 +10,7 @@ import { mapUniversities } from "@/lib/universities";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const content = await getPublishedHomepageEditorial();
+  const { editorial: content } = await getHomepageCopy();
   return {
     title: { absolute: content.seo.title },
     description: content.seo.description,
@@ -22,24 +21,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const [
     published,
-    heroContent,
-    overviewContent,
-    editorialContent,
+    copy,
     teamMembers,
   ] = await Promise.all([
-    getLivePublishedPublications(),
-    getPublishedBasicContent("homepage.hero"),
-    getPublishedBasicContent("homepage.overview"),
-    getPublishedHomepageEditorial(),
+    getHomeCatalogue(),
+    getHomepageCopy(),
     getPublicTeamMembers(),
   ]);
 
   return (
     <HomePageContent
       published={published}
-      heroContent={heroContent}
-      overviewContent={overviewContent}
-      editorialContent={editorialContent}
+      heroContent={copy.hero}
+      overviewContent={copy.overview}
+      editorialContent={copy.editorial}
       universities={mapUniversities(teamMembers.filter((member) => member.showOnMap))}
     />
   );

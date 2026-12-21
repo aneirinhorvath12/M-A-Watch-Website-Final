@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import { ensureDatabase } from "@/db/bootstrap";
@@ -58,7 +59,8 @@ function usesDemoCatalogue(): boolean {
   ) === "demo";
 }
 
-export async function getLivePublishedPublications(
+// Share the catalogue between filters, results, and related links for one render only.
+export const getLivePublishedPublications = cache(async function getLivePublishedPublications(
   type?: PublicationType,
 ): Promise<Publication[]> {
   if (!usesDemoCatalogue()) return readPublishedRows(type);
@@ -77,7 +79,7 @@ export async function getLivePublishedPublications(
   const seedRecords = getPublishedPublications(type);
   return [...databaseRecords, ...seedRecords.filter((item) => !managedKeys.has(`${item.type}:${item.slug}`))]
     .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.title.localeCompare(b.title));
-}
+});
 
 async function readManagedKeys(type?: PublicationType): Promise<Set<string>> {
   await ensureDatabase();
@@ -100,7 +102,7 @@ export async function getLiveFeaturedPublications(limit = 3): Promise<Publicatio
   ].slice(0, Math.max(0, limit));
 }
 
-export async function getLivePublicPublication(
+export const getLivePublicPublication = cache(async function getLivePublicPublication(
   type: PublicationType,
   slug: string,
 ): Promise<Publication | undefined> {
@@ -120,7 +122,7 @@ export async function getLivePublicPublication(
   if (rows[0]) return rows[0];
   if (managedKeys.has(`${type}:${slug}`)) return undefined;
   return getPublicPublication(type, slug);
-}
+});
 
 export async function getLivePublicArticlePublication(
   type: "strategic" | "legal",
@@ -199,7 +201,13 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
   };
 }
 
-async function readPublishedRows(type?: PublicationType, slug?: string): Promise<Publication[]> {
+// The front page never searches report text. Avoid transferring the full-text
+// index, then splitting it into thousands of unused keyword strings.
+export function getHomeCatalogue() {
+  return usesDemoCatalogue() ? getLivePublishedPublications() : readPublishedRows(undefined, undefined, true);
+}
+
+async function readPublishedRows(type?: PublicationType, slug?: string, home = false): Promise<Publication[]> {
   await ensureDatabase();
   const clauses = ["status = 'published'"];
   const values: string[] = [];
@@ -221,7 +229,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string): Promise
     .prepare(
       `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
         ${detailColumns},
-        structured_metadata, featured, search_text, created_at, updated_at, published_at
+        ${home ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
        ORDER BY publication_date DESC`,
     )

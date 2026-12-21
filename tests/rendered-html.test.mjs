@@ -263,6 +263,10 @@ function mockD1(store) {
       return null;
     },
     all: async () => {
+      if (sql.includes("SELECT key, published_value FROM content_entries")) {
+        return { results: Object.entries(store.content ?? {}).map(([key, value]) =>
+          ({ key, published_value: JSON.stringify(value) })) };
+      }
       if (sql.includes("FROM sqlite_schema")) return { results: schema };
       if (sql.includes("FROM publications WHERE status = 'published'")) {
         return { results: store.published ?? [] };
@@ -2686,6 +2690,32 @@ test("unpublished publication assets are indistinguishable from missing files to
   assert.equal(publicAsset.status, 200);
   assert.match(publicAsset.headers.get("cache-control") ?? "", /^public,/);
   assert.equal(publicAsset.headers.get("content-type"), "image/png");
+});
+
+test("card previews follow the published cover reference and never replace originals", async () => {
+  const previews = JSON.parse(await (await import("node:fs/promises")).readFile("lib/cover-previews.json", "utf8"));
+  const assetId = Object.keys(previews)[0];
+  const publication = {
+    id: "publication_77777777-7777-4777-8777-777777777777",
+    slug: "covered-report", status: "published",
+    cover_image_key: JSON.stringify({
+      schema: "publication-cover-v1", assetId, alt: "Artwork for an illustrated report",
+      width: 1086, height: 1448, contentType: "image/webp",
+    }),
+  };
+  const path = `/api/publications/${publication.slug}/cover/${assetId}`;
+  const r2 = securityR2({
+    [`private/publication-covers/${publication.id}/${assetId}`]: storedObject("original", { contentType: "image/webp" }),
+  });
+  const d1 = securityD1({ publications: [publication] });
+  const preview = await fetchSecurityRoute(path + "?size=card", { d1, r2 });
+  assert.equal(preview.status, 200);
+  assert.equal(Buffer.from(await preview.arrayBuffer()).toString("base64"), previews[assetId]);
+  assert.equal(await (await fetchSecurityRoute(path, { d1, r2 })).text(), "original");
+  for (const change of [{ status: "draft" }, { cover_image_key: null }]) {
+    const hidden = securityD1({ publications: [{ ...publication, ...change }] });
+    assert.equal((await fetchSecurityRoute(path + "?size=card", { d1: hidden, r2 })).status, 404);
+  }
 });
 
 test("managed covers and Info images expose only exact published references", async () => {

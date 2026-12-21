@@ -53,7 +53,7 @@ export function FeaturedCovers({ features, label, readLabel }: {
       {features.map((story, i) => (
         <ResearchLink key={story.href} className={`${styles.issue} ${slots[(i - index + features.length) % features.length]}`}
           label={readLabel + " — " + story.title} story={story}>
-          <ReportCover cover={story.cover} type={story.type} placement="lead" />
+          <ReportCover cover={story.cover} type={story.type} placement="lead" priority={i === 0} />
         </ResearchLink>
       ))}
       {toggle}

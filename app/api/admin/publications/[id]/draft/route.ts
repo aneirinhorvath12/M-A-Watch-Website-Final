@@ -8,6 +8,7 @@ import { boundedSearchText } from "@/lib/text-limits";
 import { parseAdvisorList } from "@/lib/publications/advisors";
 import { industryFromStored } from "@/lib/publications/industries";
 import { scanReady } from "@/lib/publications/scan-ready";
+import { parseCredits } from "@/lib/publications/credits";
 import { isWebImport } from "@/lib/publications/web-import";
 import {
   changedFields, conflict, getDraft, releaseUnusedCover, reportFields, saveDraft, workingCopy,
@@ -19,7 +20,12 @@ export const dynamic = "force-dynamic";
 function applyEdits(copy: ReportCopy, edits: Record<string, unknown>, pdfOnly: boolean) {
   // Never accept a new slug, file key, publication status or scan result from the browser.
   for (const [key, value] of Object.entries(edits)) {
-    if (key === "featured" && typeof value === "boolean") {
+    if (key === "credits") {
+      const credits = parseCredits(value);
+      if (!credits || edits.authors !== undefined) return "Check the names and roles in Credits.";
+      copy.authors = JSON.stringify(credits.authors);
+      copy.contributors = JSON.stringify(credits.contributors);
+    } else if (key === "featured" && typeof value === "boolean") {
       copy.featured = Number(value);
     } else if (key === "removeCover" && value === true) {
       copy.cover_image_key = null;
@@ -150,10 +156,10 @@ async function publish(live: PublicationAdminRow, draft: Draft | null, copy: Rep
         AND cover_image_key IS ? AND (SELECT version FROM publication_drafts WHERE publication_id=?) IS ?`)
       .bind(revision, id, actor, now, JSON.stringify(reportFields(live)), id, live.updated_at, live.source_pdf_key,
         live.cover_image_key, id, draft?.version ?? null),
-    db.prepare(`UPDATE publications SET title=?,summary=?,authors=?,chapter=?,industry=?,advisors=?,publication_date=?,
+    db.prepare(`UPDATE publications SET title=?,summary=?,authors=?,contributors=?,chapter=?,industry=?,advisors=?,publication_date=?,
         featured=?,cover_image_key=?,web_body=?,search_text=?,updated_at=?,updated_by=?,published_by=?
       WHERE id=? AND EXISTS (SELECT 1 FROM publication_revisions WHERE id=?)`)
-      .bind(copy.title, copy.summary, copy.authors, copy.chapter, copy.industry, copy.advisors, copy.publication_date,
+      .bind(copy.title, copy.summary, copy.authors, copy.contributors, copy.chapter, copy.industry, copy.advisors, copy.publication_date,
         copy.featured, copy.cover_image_key, copy.web_body, search, now, actor, actor, id, revision),
     db.prepare(`DELETE FROM publication_drafts WHERE publication_id=?
       AND EXISTS (SELECT 1 FROM publication_revisions WHERE id=?)`).bind(id, revision),

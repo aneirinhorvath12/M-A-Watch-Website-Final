@@ -2,14 +2,14 @@ import type { PublicationAdminRow } from "@/lib/admin-data";
 import { database, privateFiles, createId } from "@/lib/platform";
 import { parsePublicationCoverReference, publicationCoverKey } from "@/lib/managed-images";
 
-export type ReportFields = Pick<PublicationAdminRow, "title" | "summary" | "authors" | "chapter" |
+export type ReportFields = Pick<PublicationAdminRow, "title" | "summary" | "authors" | "contributors" | "chapter" |
   "industry" | "advisors" | "publication_date" | "featured" | "cover_image_key">;
 export type ReportCopy = ReportFields & { web_body: string };
 export type Draft = { version: string; base_updated_at: number; details: string; web_body: string };
 
 export function reportFields(row: ReportFields): ReportFields {
-  const { title, summary, authors, chapter, industry, advisors, publication_date, featured, cover_image_key } = row;
-  return { title, summary, authors, chapter, industry, advisors, publication_date, featured, cover_image_key };
+  const { title, summary, authors, contributors = "[]", chapter, industry, advisors, publication_date, featured, cover_image_key } = row;
+  return { title, summary, authors, contributors, chapter, industry, advisors, publication_date, featured, cover_image_key };
 }
 
 export function workingCopy(row: ReportCopy, draft: Draft | null): ReportCopy {
@@ -19,7 +19,7 @@ export function workingCopy(row: ReportCopy, draft: Draft | null): ReportCopy {
 }
 
 const labels: Record<keyof ReportCopy, string> = {
-  title: "title", summary: "summary", authors: "authors", chapter: "team", industry: "industry",
+  title: "title", summary: "summary", authors: "authors", contributors: "credits", chapter: "team", industry: "industry",
   advisors: "advisers", publication_date: "date", featured: "homepage placement",
   cover_image_key: "cover", web_body: "article",
 };

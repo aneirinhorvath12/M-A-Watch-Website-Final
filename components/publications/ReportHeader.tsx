@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatPublicationDate, getPublicationTypeLabel, type Publication } from "@/lib/publications";
+import { CREDIT_ROLES } from "@/lib/publications/credits";
 import { storyFor } from "@/lib/publications/front-page";
 import { ExpandableCover } from "./ExpandableCover";
 import { PdfActions } from "./PdfActions";
@@ -29,6 +30,16 @@ export function ReportHeader({ publication }: { publication: Publication }) {
             <time dateTime={publicationDate}>{formatPublicationDate(publicationDate)}</time>
             {words ? <span>{Math.ceil(words / 220)} min read</span> : null}
           </div>
+          {publication.contributors && publication.contributors.length > 0 && (
+            <dl className={styles.contributors} aria-label="Additional credits">
+              {publication.contributors.map(({ role, name, chapter: university }, index) => (
+                <div key={index}>
+                  <dt>{CREDIT_ROLES[role]}</dt>
+                  <dd>{name}{university && <span> · {university}</span>}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {pdfUrl && <PdfActions filename={pdfFilename} pdfUrl={pdfUrl} publicationType={type} />}
         </div>
       </div>

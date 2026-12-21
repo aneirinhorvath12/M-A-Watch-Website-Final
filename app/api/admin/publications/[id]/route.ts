@@ -1,3 +1,4 @@
+import { parseCredits } from "@/lib/publications/credits";
 import { scanReady } from "@/lib/publications/scan-ready";
 import { isWebImport } from "@/lib/publications/web-import";
 import { ensureDatabase } from "@/db/bootstrap";
@@ -119,6 +120,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   let summary = existing.summary;
   let publicationDate = existing.publication_date;
   let authors = existing.authors;
+  let contributors = existing.contributors ?? "[]";
   let chapter = existing.chapter;
   let industry = existing.industry ?? null;
   let advisors = JSON.stringify(advisorsFromStored(existing.advisors));
@@ -144,7 +146,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!Number.isFinite(parsedDate)) return apiError("Choose a valid publication date.", 422);
     publicationDate = parsedDate;
   }
-  if (payload.authors !== undefined) authors = JSON.stringify(splitList(payload.authors));
+  if (payload.credits !== undefined) {
+    const credits = parseCredits(payload.credits);
+    if (!credits || payload.authors !== undefined) return apiError("Check the names and roles in Credits.", 422);
+    authors = JSON.stringify(credits.authors);
+    contributors = JSON.stringify(credits.contributors);
+  } else if (payload.authors !== undefined) authors = JSON.stringify(splitList(payload.authors));
   if (payload.chapter !== undefined) chapter = stringValue(payload.chapter, 180) || null;
   if (payload.industry !== undefined) {
     const industryValue = stringValue(payload.industry, 60);
@@ -359,7 +366,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         `UPDATE publications SET title = ?, slug = ?, summary = ?, publication_date = ?,
           authors = ?, chapter = ?, featured = ?, web_body = ?, status = ?, scheduled_at = ?,
           published_at = ?, published_by = COALESCE(?, published_by), updated_by = ?, updated_at = ?,
-          search_text = ?, parse_warnings = ?, parse_error = ?, industry = ?, advisors = ?
+          search_text = ?, parse_warnings = ?, parse_error = ?, industry = ?, advisors = ?, contributors = ?
           WHERE id = ? AND source_pdf_key IS ? AND status = ? AND updated_at = ?`,
       )
       .bind(
@@ -375,6 +382,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         parseError,
         industry,
         advisors,
+        contributors,
         id,
         existing.source_pdf_key,
         existing.status,

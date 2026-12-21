@@ -93,6 +93,7 @@ export type PublicationAdminRow = {
   status: PublicationStatus;
   scheduled_at: number | null;
   authors: string;
+  contributors: string;
   chapter: string | null;
   industry: string | null;
   advisors: string;

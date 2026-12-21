@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { env } from "cloudflare:workers";
 import Link from "next/link";
 import { PolicyLayout } from "@/components/site/policy-layout";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/lib/data-policy";
 import { ANALYTICS_RETENTION_DAYS } from "@/lib/analytics-policy";
 import { getPublishedSiteContact } from "@/lib/public-content";
+import { resolveTurnstile, type TurnstileEnv } from "@/lib/turnstile";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -14,6 +16,11 @@ export const metadata: Metadata = {
     "What personal information M&A Watch collects through this website, why we use it, who we share it with and your rights.",
   alternates: { canonical: "/privacy" },
 };
+
+// Shown only while Turnstile is configured, so the policy never describes a
+// check that is not running.
+const TURNSTILE_PRIVACY_SENTENCE =
+  "The application form uses Cloudflare Turnstile to prevent automated submissions; Cloudflare receives your IP address and information about your browser to run this check.";
 
 const PURPOSES = [
   {
@@ -165,7 +172,7 @@ export default async function PrivacyPage() {
         {
           title: "Cookies and analytics",
           content: <>
-            <p>Public pages set no cookies and load no third-party tracking scripts. If you sign in to the administration area, the sign-in service uses strictly necessary cookies to keep you signed in.</p>
+            <p>Public pages set no cookies and load no third-party tracking scripts.{resolveTurnstile(env as unknown as TurnstileEnv) ? <> {TURNSTILE_PRIVACY_SENTENCE}</> : null} If you sign in to the administration area, the sign-in service uses strictly necessary cookies to keep you signed in.</p>
             <p>Our own analytics keeps daily totals for events such as page views, report and PDF use, searches and filters, application page views, completed applications and broad categories of form errors. It does not store IP addresses, browser details, referring sites, full web addresses, search text, visitor or applicant identifiers or anything typed into a form. The totals are deleted after {ANALYTICS_RETENTION_DAYS} days. We will update this policy, and ask for consent where required, before adding cookies or another analytics service.</p>
           </>,
         },

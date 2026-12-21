@@ -31,6 +31,11 @@ export async function run(env, request = fetch) {
     if (!Number.isSafeInteger(count) || count < 0) throw new Error("Unexpected maintenance counts");
     output[field] = count;
   }
+  // Optional so this scheduler also accepts a site build from before the field existed.
+  if (data.summary.deferred !== undefined) {
+    if (!Number.isSafeInteger(data.summary.deferred) || data.summary.deferred < 0) throw new Error("Unexpected maintenance counts");
+    output.deferred = data.summary.deferred;
+  }
   return output;
 }
 const worker = {
@@ -41,6 +46,7 @@ const worker = {
     console.log(JSON.stringify({ scheduledTime: event.scheduledTime, ...result }));
     if (result.failed) throw new Error("Maintenance completed with job failures");
     if (result.awaitingConfiguration) console.warn("Jobs need provider configuration");
+    if (result.deferred) console.warn("Emails postponed by a provider rate limit or quota");
   }
 };
 export default worker;

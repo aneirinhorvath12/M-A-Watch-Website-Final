@@ -20,6 +20,7 @@ type Entry = {
   draft_value: string;
   published_value: string;
   published_at: number | null;
+  updated_at: number;
 };
 
 type ContentWorkspaceKey = "homepage-hero" | "homepage-overview" | "homepage-editorial" | "info" | "contact";
@@ -119,7 +120,7 @@ export default async function ContentPage({
   const params = await searchParams;
   const selectedWorkspace = contentWorkspace(params.section);
   const rows = await database()
-    .prepare("SELECT key, draft_value, published_at, published_value FROM content_entries")
+    .prepare("SELECT key, draft_value, published_at, published_value, updated_at FROM content_entries")
     .all<Entry>();
   const map = new Map(rows.results.map((row) => [row.key, row]));
   const entries = SECTIONS.map((section) => {
@@ -131,6 +132,7 @@ export default async function ContentPage({
         safeJson<unknown>(row?.draft_value, null),
       ),
       publishedAt: row?.published_at ?? null,
+      updatedAt: row?.updated_at ?? null,
     };
   }) as ManagedEditorEntry[];
 

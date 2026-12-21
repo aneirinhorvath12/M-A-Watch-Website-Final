@@ -23,9 +23,15 @@ import {
   JOB_LEASE_MS,
   JOB_MAX_ATTEMPTS,
   JOB_REQUEST_TIMEOUT_MS,
+  maintenanceJobLimit,
+  emailRateLimitDelayMs,
   jobIdempotencyKey,
   jobRetryDelayMs,
 } from "@/lib/job-policy";
+import {
+  ApplicationsSummaryConfigurationError,
+  renderApplicationsSummary,
+} from "@/lib/applications-summary";
 import { createId, database, privateFiles, safeJson } from "@/lib/platform";
 import { publicationScanHold } from "@/lib/publication-scan-holds";
 import { claimScopedImageId } from "@/lib/job-assets";
@@ -70,6 +76,7 @@ const INTEGRATION_JSON_RESPONSE_LIMIT = 2 * 1024 * 1024;
 type IntegrationJobType = (typeof INTEGRATION_JOB_TYPES)[number];
 type RuntimeSecrets = EmailProviderSecrets & MalwareProviderSecrets & AdobeParserEnv & {
   PUBLICATION_SCAN_HOLD_IDS?: string;
+  MAINTENANCE_JOB_LIMIT?: string;
   NEXT_PUBLIC_SITE_URL?: string;
   PARSER_WEBHOOK_URL?: string;
   PARSER_WEBHOOK_TOKEN?: string;
@@ -104,6 +111,7 @@ type ParserWebhookResult = {
 
 type InvocationResult =
   | { kind: "email" }
+  | { kind: "email_rate_limited"; delayMs: number }
   | { kind: "file_scan"; payload: StoredFilePayload }
   | {
       kind: "publication_parse_pending";
@@ -119,7 +127,7 @@ type InvocationResult =
     };
 type CompletedInvocationResult = Exclude<
   InvocationResult,
-  { kind: "publication_parse_pending" }
+  { kind: "publication_parse_pending" } | { kind: "email_rate_limited" }
 >;
 
 type IntegrationConfig = {
@@ -138,6 +146,8 @@ export type JobRunSummary = {
   succeeded: number;
   failed: number;
   skipped: number;
+  /** Emails postponed because the provider reported a rate limit or quota. */
+  deferred: number;
   awaitingConfiguration: number;
   retentionQueued: number;
   rateLimitsPruned: number;
@@ -151,11 +161,11 @@ class JobClaimLostError extends Error {}
 
 const MAX_PARSE_METADATA_BYTES = 64_000;
 
-export async function runMaintenance(limit = 5): Promise<JobRunSummary> {
+export async function runMaintenance(): Promise<JobRunSummary> {
   await ensureDatabase();
-  const boundedLimit = Math.max(1, Math.min(Math.floor(limit), 10));
   const now = Date.now();
   const secrets = env as unknown as RuntimeSecrets;
+  const boundedLimit = maintenanceJobLimit(secrets.MAINTENANCE_JOB_LIMIT);
   const staleRecovered = await recoverStaleJobs(now);
   // Apply holds before selecting any work, even when no scanner is connected.
   const hold = publicationScanHold(secrets.PUBLICATION_SCAN_HOLD_IDS, now);
@@ -190,6 +200,7 @@ export async function runMaintenance(limit = 5): Promise<JobRunSummary> {
     succeeded: 0,
     failed: retention.failed,
     skipped: 0,
+    deferred: 0,
     awaitingConfiguration,
     retentionQueued: retention.queued,
     rateLimitsPruned,
@@ -199,7 +210,7 @@ export async function runMaintenance(limit = 5): Promise<JobRunSummary> {
   };
 
   for (const job of rows) {
-    let result: "succeeded" | "failed" | "skipped";
+    let result: "succeeded" | "failed" | "skipped" | { deferred: number };
     try {
       result = await processJob(job, secrets);
     } catch (error) {
@@ -213,6 +224,11 @@ export async function runMaintenance(limit = 5): Promise<JobRunSummary> {
     }
     if (result === "skipped") {
       summary.skipped += 1;
+      continue;
+    }
+    if (typeof result === "object") {
+      // Not an attempt: the claim and the attempt it consumed are returned.
+      summary.deferred += result.deferred;
       continue;
     }
     summary.processed += 1;
@@ -510,9 +526,21 @@ export async function processableJobs(
     .prepare(
       `SELECT id, type, payload, attempts FROM background_jobs
        WHERE status = 'queued' AND run_after <= ? AND (${typePredicate})
-       -- Least recently touched first: a deferred or retried job goes to the
-       -- back, so pending extractions cannot starve newer email and scan jobs.
-       ORDER BY CASE WHEN type = 'applicant_delete' THEN 0 ELSE 1 END,
+       -- Deletion first, then applicant confirmations and CV scans, then the
+       -- rest. Only due rows (idx_jobs_queue) are classified, and json_extract
+       -- runs only for email and file-scan payloads, which are under 1 KB.
+       -- Within a class, least recently touched first: a deferred or retried
+       -- job goes to the back, so pending extractions cannot starve newer work.
+       ORDER BY CASE
+                  WHEN type = 'applicant_delete' THEN 0
+                  WHEN CASE WHEN type IN ('email', 'file_scan') AND json_valid(payload) THEN
+                    CASE type
+                      WHEN 'email' THEN json_extract(payload, '$.template') = 'applicant-confirmation'
+                      ELSE json_extract(payload, '$.applicationId') IS NOT NULL
+                    END
+                  ELSE 0 END THEN 1
+                  ELSE 2
+                END,
                 updated_at ASC, created_at ASC LIMIT ?`,
     )
     .bind(now, ...configuredTypes, limit)
@@ -523,7 +551,7 @@ export async function processableJobs(
 async function processJob(
   job: JobRow,
   secrets: RuntimeSecrets,
-): Promise<"succeeded" | "failed" | "skipped"> {
+): Promise<"succeeded" | "failed" | "skipped" | { deferred: number }> {
   const claimedAt = Date.now();
   const claimToken = crypto.randomUUID();
   const claim = await database()
@@ -555,6 +583,9 @@ async function processJob(
     if (result.kind === "publication_parse_pending") {
       await deferPublicationParse(job, result, claimToken);
       return "skipped";
+    }
+    if (result.kind === "email_rate_limited") {
+      return { deferred: await deferRateLimitedEmail(job, result.delayMs, claimToken) };
     }
     if (result.kind === "publication_parse") {
       managedAssetKeys = result.managedAssetKeys ?? [];
@@ -600,6 +631,44 @@ async function deferPublicationParse(
       "The pending Adobe extraction lease was replaced before it could be deferred.",
     );
   }
+}
+
+/**
+ * A provider rate-limit or quota answer is not a failed attempt: requeue the
+ * job without consuming its attempt budget and postpone every other due email
+ * to the same time, so the run does not keep calling an exhausted provider.
+ * Other job types are unaffected. Returns the number of emails postponed.
+ */
+async function deferRateLimitedEmail(
+  job: JobRow,
+  delayMs: number,
+  claimToken: string,
+): Promise<number> {
+  const now = Date.now();
+  const runAfter = now + delayMs;
+  const message = "The email provider reported a rate limit or sending quota; delivery is postponed.";
+  const db = database();
+  const [own, others] = await db.batch([
+    db
+      .prepare(
+        `UPDATE background_jobs
+         SET status = 'queued',
+             attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END,
+             error = ?, claim_token = NULL, run_after = ?, updated_at = ?
+         WHERE id = ? AND status = 'running' AND claim_token = ?`,
+      )
+      .bind(message, runAfter, now, job.id, claimToken),
+    db
+      .prepare(
+        `UPDATE background_jobs SET run_after = ?, updated_at = ?
+         WHERE type = 'email' AND status = 'queued' AND run_after < ? AND id <> ?`,
+      )
+      .bind(runAfter, now, runAfter, job.id),
+  ]);
+  if ((own.meta.changes ?? 0) !== 1) {
+    throw new JobClaimLostError("The email lease was replaced before it could be deferred.");
+  }
+  return 1 + (others.meta.changes ?? 0);
 }
 
 async function deleteApplicantData(job: JobRow, claimToken: string): Promise<void> {
@@ -859,10 +928,25 @@ async function invokeIntegration(
     if (!integration.emailProvider) {
       throw new PermanentJobError("The email integration is invalid.");
     }
+    let summary: { subject: string; text: string } | undefined;
+    if (emailJob.template === "applications-summary") {
+      try {
+        const rendered = await renderApplicationsSummary(emailJob.data ?? {}, integration.canonicalSiteUrl);
+        // Every application in the window was deleted: nothing to send.
+        if (!rendered) return { kind: "email" };
+        summary = rendered;
+      } catch (error) {
+        if (error instanceof ApplicationsSummaryConfigurationError) {
+          throw new PermanentJobError(error.message);
+        }
+        throw error;
+      }
+    }
     const body = buildEmailPayload(
       emailJob,
       integration.canonicalSiteUrl,
       integration.emailProvider.kind === "resend" ? integration.emailProvider.replyTo : undefined,
+      summary,
     );
     const response = await fetchWithTimeout(endpoint, {
       method: "POST",
@@ -871,6 +955,17 @@ async function invokeIntegration(
         emailProviderRequestBody(integration.emailProvider, body),
       ),
     });
+    if (response.status === 429) {
+      // Resend names its quota errors in the body; a short read is enough.
+      const detail = new TextDecoder().decode(
+        await readBoundedIntegrationResponse(response).catch(() => new Uint8Array()),
+      ).slice(0, 2_000);
+      const quota = /daily_quota/.test(detail) ? "daily" : /monthly_quota/.test(detail) ? "monthly" : null;
+      return {
+        kind: "email_rate_limited",
+        delayMs: emailRateLimitDelayMs(response.headers.get("retry-after"), quota),
+      };
+    }
     assertSuccessfulResponse(response);
     return { kind: "email" };
   }
@@ -2025,7 +2120,12 @@ function safeJobError(error: unknown): string {
   return message.replace(/[\r\n]+/g, " ").slice(0, 500);
 }
 
-function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string, replyTo?: string) {
+function buildEmailPayload(
+  job: EmailJob,
+  canonicalSiteUrl?: string,
+  replyTo?: string,
+  summary?: { subject: string; text: string },
+) {
   const division = titleCase(job.data.division ?? "");
   const adminApplicationUrl =
     job.template === "new-application-admin"
@@ -2050,6 +2150,7 @@ function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string, replyTo?: s
       subject: `New ${division} application — ${job.data.name}`,
       text: `${job.data.name} from ${job.data.university} submitted an application to ${division} at ${job.data.submittedAt ?? "the recorded submission time"}. Open the secure applicant record: ${adminApplicationUrl}`,
     },
+    "applications-summary": summary ?? { subject: "", text: "" },
     "account-invitation": {
       subject: "You have been invited to administer M&A Watch",
       text: `You have been invited to the M&A Watch administration system. ${job.data.invitationUrl ?? "Sign in through the administration area."}`,
@@ -2064,7 +2165,7 @@ function buildEmailPayload(job: EmailJob, canonicalSiteUrl?: string, replyTo?: s
     },
   } as const;
   const template = templates[job.template];
-  if (!template || !Array.isArray(job.to) || !job.to.length) {
+  if (!template?.text || !Array.isArray(job.to) || !job.to.length) {
     throw new PermanentJobError("The email job payload is invalid.");
   }
   return { ...template, to: job.to, template: job.template, data: job.data };

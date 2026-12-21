@@ -353,6 +353,12 @@ export const ADMIN_GUIDE: GuideSection[] = [
           "the form. Images need alternative text before they can be published.",
       },
       {
+        type: "note",
+        text:
+          "If someone else saved or published the same area after you opened it, your save or publish is " +
+          "refused and your text stays in the form. Copy what you need, reload the page and apply it again.",
+      },
+      {
         type: "paragraph",
         text:
           "Use Show training or Hide training on the Page content screen to control whether visitors can see the " +
@@ -371,7 +377,7 @@ export const ADMIN_GUIDE: GuideSection[] = [
         items: [
           "Tick or untick Applications open.",
           "Edit the introduction shown while applications are open and the message shown while they are closed. Previews of both are at the bottom of the screen.",
-          "List the email addresses that should be told about new applications, one per line. Notices never attach the CV.",
+          "List the email addresses that should receive a summary of new applications, one per line. At most one summary is sent per hour and it never attaches a CV.",
           "Select Save application settings.",
         ],
       },

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { env } from "cloudflare:workers";
 import { ApplicationForm } from "@/components/site/application-form";
 import { PageIntro } from "@/components/site/page-intro";
 import { getPublicApplicationSettings } from "@/lib/public-content";
+import { resolveTurnstile, type TurnstileEnv } from "@/lib/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,9 @@ export default async function ApplyPage() {
           </div>
           <div className="apply-overview__form">
             {settings.open ? (
-              <ApplicationForm />
+              <ApplicationForm
+                turnstileSiteKey={resolveTurnstile(env as unknown as TurnstileEnv)?.siteKey}
+              />
             ) : (
               <div className="application-form" role="status">
                 <div className="form-section-heading">

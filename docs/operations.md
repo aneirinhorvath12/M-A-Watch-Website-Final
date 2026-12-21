@@ -11,7 +11,14 @@ email, scanner, parser, monitoring or backup provider has been provisioned.
    a new version. Sites deployment packages these migrations; confirm the
    deployment reports them applied. The request path deliberately does not run
    DDL or repair a partially migrated schema.
-2. Set `NEXT_PUBLIC_SITE_URL` to the environment's canonical HTTPS URL.
+2. Set `NEXT_PUBLIC_SITE_URL` to the environment's canonical HTTPS URL and
+   `ADMIN_IDENTITY_HOSTS` to the comma-separated bare hostnames served by the
+   authenticating proxy, including the canonical hostname (no scheme, port,
+   path, wildcard or spaces). With an HTTPS canonical URL the environment is
+   treated as deployed: a missing or malformed host list signs every
+   administrator out and makes `/api/health` return `503`. Add the new
+   hostname before moving to a custom domain. Confirm with the hosting owner
+   that the proxy strips client-supplied `oai-authenticated-user-*` headers.
 3. Set `INITIAL_SUPER_USER_EMAIL` before the first admin sign-in. The bootstrap
    deliberately refuses every other identity and refuses to run when this value
    is absent.
@@ -19,21 +26,32 @@ email, scanner, parser, monitoring or backup provider has been provisioned.
    the protected HTTP hook. Store it only in the hosted secret store.
 5. Review the analytics disclosure and 400-day aggregate retention policy, then
    set `ANALYTICS_ENABLED=true`. Every other value keeps collection disabled.
-6. Configure the three provider adapters and the two maintenance-monitoring
-   destinations below, then verify them in staging.
+6. Configure the three provider adapters, Turnstile and the two
+   maintenance-monitoring destinations below, then verify them in staging.
 7. After those checks pass, set `REQUIRE_PRODUCTION_SERVICES=true`. This turns
-   missing canonical URL, initial administrator, email, scanning, parsing or
-   maintenance-monitoring configuration, or disabled analytics into a readiness
-   failure instead of a silently degraded site.
+   missing canonical URL, trusted sign-in host for that URL, Turnstile keys,
+   initial administrator, email, scanning, parsing or maintenance-monitoring
+   configuration, or disabled analytics into a readiness failure instead of a
+   silently degraded site.
 
 `.env.example` lists the complete local variable names. Never copy real tokens
 into that committed file.
 
 ## Maintenance trigger
 
-The Worker exports a `scheduled` handler. Provision a recurring trigger with the
-hosting owner; a one-minute or five-minute cadence is suitable for scheduled
-publishing, depending on the editorial precision agreed for launch. Cloudflare
+The Worker exports a `scheduled` handler. The separate scheduler in
+`ops/maintenance` runs every minute; each run claims five jobs by default: applicant deletions first,
+then applicant confirmation emails and CV scans, then everything else, least
+recently touched first within each class. D1, R2 and provider calls all count
+towards the platform's per-request subrequest limit. A five-job run makes fewer
+than 50 of them, the lowest Cloudflare limit; a ten-job run makes 60 to 80
+(`tests/maintenance-load.test.mjs` measures this). Set `MAINTENANCE_JOB_LIMIT`
+to at most `10` only after confirming that the hosting plan allows it, then watch
+one busy run for a subrequest-limit error. Redeploy the scheduler Worker after
+changing its Cron expression. Runs may overlap when providers are slow (the
+scheduler waits up to 225 seconds); this is safe because each job is claimed by
+one atomic conditional update with a fencing token, and the other maintenance
+steps are idempotent. An overlapping run simply skips jobs already claimed. Cloudflare
 Cron expressions run in UTC and trigger changes can take up to 15 minutes to
 propagate. Keep the protected HTTP hook below as an independent fallback rather
 than configuring both paths to run routinely.
@@ -43,7 +61,9 @@ The checked-in GitHub Actions workflow at
 platform trigger is unavailable. Add repository secrets `MAINTENANCE_ENDPOINT`
 (the full deployed HTTPS URL ending in `/api/maintenance`) and
 `MAINTENANCE_TOKEN`, then run the workflow manually and confirm a successful
-heartbeat before relying on its five-minute schedule. GitHub may delay scheduled
+heartbeat before relying on its five-minute schedule. GitHub cannot schedule
+workflows more often than every five minutes, so this fallback drains at most
+ten jobs per five minutes. GitHub may delay scheduled
 runs during high load and can disable schedules on inactive public repositories,
 so missing-run monitoring remains required.
 
@@ -60,7 +80,24 @@ contains recipients, applicant data, object keys or provider tokens.
 
 The runner safely catches up all due Scheduled publications after an outage. It
 also reclaims jobs left Running for more than five minutes, uses bounded
-exponential backoff, and stops retrying ordinary failures after five attempts.
+exponential backoff (retries after 1, 2, 4 and 8 minutes), and stops retrying
+ordinary failures after five attempts. An email provider answer of HTTP `429`
+(rate limit or daily/monthly quota) is not an attempt: the email and every
+other due email are postponed until `Retry-After`, or without one the next UTC
+day for a daily quota, six hours for a monthly quota and five minutes
+otherwise, always between one minute and one day. Other job types continue.
+The maintenance summary reports these as `deferred`.
+
+Administrators receive one `applications-summary` email per UTC hour in which
+applications arrived, sent two minutes after the hour closes, instead of one
+email per application. The submission that opens the hour queues it in the
+same transaction (`INSERT OR IGNORE` on a per-hour job ID), so concurrent
+submissions cannot duplicate it. The job stores only the hour and recipients;
+names are read when it is sent, so deleted applicants are never listed. It
+lists up to 25 applicants with links, then "and N more" linking to
+`/admin/applicants`. Resend's free plan allows 100 emails a day, counting each
+recipient separately: budget one confirmation per applicant plus one summary
+per recipient per hour.
 Failed and waiting jobs are retained in D1 and surfaced in the admin dashboard.
 The same maintenance cycle removes aggregate analytics rows older than 400 days
 and expired public rate-limit buckets.
@@ -135,6 +172,22 @@ The same notifications apply when an external scheduler calls the protected
 as a failed check-in. If maintenance succeeds but monitor delivery fails, the
 endpoint returns `502`; rerunning is safe because publication transitions,
 job claims and external provider requests are idempotent.
+
+## Application form challenge
+
+Create a Cloudflare Turnstile widget in Managed mode for the production
+hostname(s), then set `TURNSTILE_SITE_KEY` and the secret
+`TURNSTILE_SECRET_KEY` in the hosted environment. With both set, only the Apply
+page loads `https://challenges.cloudflare.com/turnstile/v0/api.js`, and the
+server verifies each new submission with Siteverify (five-second timeout, the
+visitor's `cf-connecting-ip`, and a check that the token's hostname and the
+`application` action match) after rate limiting and field validation but
+before the CV is inspected or anything is stored or queued. A missing, expired
+or reused token returns `400`; a Siteverify outage or rejected secret returns
+`503` and stores nothing. Re-sending an already stored submission returns
+success without a new token because it stores nothing. With either key unset
+the form behaves as before. Siteverify answers for Cloudflare's dummy test keys
+must also report the request hostname, or the check rejects them.
 
 ## Provider contracts
 
@@ -230,7 +283,9 @@ validated restore and audit entry.
 ## Readiness and monitoring
 
 `GET /api/health` checks that D1 can answer a query and that the private R2
-binding can perform a read-only HEAD. When `REQUIRE_PRODUCTION_SERVICES=true`,
+binding can perform a read-only HEAD. In a deployed environment it also
+requires a valid `ADMIN_IDENTITY_HOSTS` (`checks.identityHosts: "ok"`; locally
+`"not-required"`), whether or not production services are enforced. When `REQUIRE_PRODUCTION_SERVICES=true`,
 it also checks analytics enablement, provider and maintenance-monitor
 configuration without returning URLs or secret values. It returns `200` with
 coarse check names or `503` without

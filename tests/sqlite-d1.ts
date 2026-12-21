@@ -22,6 +22,19 @@ export function migratedD1() {
       });
       return bind();
     },
+    // D1 runs a batch as one transaction.
+    async batch(statements: { run(): Promise<unknown> }[]) {
+      sql.exec("BEGIN");
+      try {
+        const results = [];
+        for (const statement of statements) results.push(await statement.run());
+        sql.exec("COMMIT");
+        return results;
+      } catch (error) {
+        sql.exec("ROLLBACK");
+        throw error;
+      }
+    },
   };
   return { sql, DB };
 }

@@ -1,8 +1,10 @@
 import { verifyDatabaseSchema } from "@/db/bootstrap";
 import { env } from "cloudflare:workers";
 import {
+  isDeployedEnvironment,
   missingProductionServiceConfiguration,
   productionServicesAreRequired,
+  validIdentityHosts,
   type ProductionReadinessEnv,
 } from "@/lib/runtime-readiness";
 
@@ -19,6 +21,13 @@ async function readinessResponse(includeBody = true): Promise<Response> {
   const bindings = env as unknown as ReadinessEnv;
   try {
     if (!bindings.DB || !bindings.FILES) throw new Error("Missing runtime binding");
+    // Deployed sign-in fails closed without trusted hosts, so readiness must
+    // fail too, whether or not production-service enforcement is enabled.
+    const identityHostsRequired = isDeployedEnvironment(bindings);
+    if (identityHostsRequired && !validIdentityHosts(bindings.ADMIN_IDENTITY_HOSTS)) {
+      console.error("Production service configuration is incomplete: admin_identity_hosts");
+      throw new Error("Trusted sign-in hosts are not configured");
+    }
     if (productionServicesAreRequired(bindings)) {
       const missing = missingProductionServiceConfiguration(bindings);
       if (missing.length) {
@@ -43,6 +52,7 @@ async function readinessResponse(includeBody = true): Promise<Response> {
               productionServices: productionServicesAreRequired(bindings)
                 ? "ok"
                 : "not-enforced",
+              identityHosts: identityHostsRequired ? "ok" : "not-required",
             },
           },
           { status: 200, headers: noStoreHeaders },

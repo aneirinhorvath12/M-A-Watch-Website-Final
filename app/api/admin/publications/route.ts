@@ -4,7 +4,7 @@ import { writeAudit } from "@/lib/audit";
 import { d1LikePattern } from "@/lib/d1-query";
 import { createId, database, privateFiles } from "@/lib/platform";
 import { industryFromStored } from "@/lib/publications/industries";
-import { parseAdvisorList } from "@/lib/publications/advisors";
+import { advisorError, advisorsFromStored, updateAdvisors } from "@/lib/publications/advisors";
 import {
   cleanPlainText,
   inspectPdf,
@@ -74,8 +74,9 @@ export async function POST(request: Request) {
   const chapter = cleanPlainText(form.get("chapter"), 180) || null;
   const industryValue = cleanPlainText(form.get("industry"), 60);
   const industry = industryFromStored(industryValue) ?? null;
-  const advisorList = parseAdvisorList(cleanPlainText(form.get("advisors"), 2_000));
-  const advisors = JSON.stringify(advisorList);
+  const advisors = updateAdvisors("[]", Object.fromEntries(form));
+  if (advisors === null) return apiError(advisorError, 422);
+  const advisorList = advisorsFromStored(advisors);
   const featured = form.get("featured") === "on" || form.get("featured") === "true";
   const source = form.get("sourcePdf");
 

@@ -1,3 +1,4 @@
+import { groupPublicationsByIndustry, isIndustrySlug, getIndustryLabel, UNCLASSIFIED_INDUSTRY } from "./industries";
 import { publicationRecords } from "./data";
 import { collectAdvisors, publicationHasAdvisor } from "./advisors";
 import {
@@ -129,43 +130,49 @@ export function getPublicArticlePublication(
 export function searchPublishedPublications(
   query: PublicationQuery = {},
 ): PublicationSearchResult {
-  const pageSize = Math.min(
-    MAX_PAGE_SIZE,
-    Math.max(1, Math.floor(query.pageSize ?? DEFAULT_PAGE_SIZE)),
-  );
-  const requestedPage = Math.max(1, Math.floor(query.page ?? 1));
-  const q = query.q ? normalise(query.q) : "";
-  const by = query.by ? normalise(query.by) : "";
+  return filterCollection(getPublishedPublications(query.type), query, searchableText);
+}
 
-  const filtered = getPublishedPublications(query.type).filter((publication) => {
-    if (q && !searchableText(publication).includes(q)) return false;
-    if (query.year && !publication.publicationDate.startsWith(`${query.year}-`)) return false;
-    if (by) {
-      const attributions = normalise(
-        [...publication.authors, publication.chapter ?? ""].join(" "),
-      );
-      if (!attributions.includes(by)) return false;
-    }
-    if (!publicationHasAdvisor(publication.advisors, query.advisor)) return false;
-    return true;
+export function filterCollection(
+  publications: Publication[],
+  query: PublicationQuery,
+  text: (publication: Publication) => string,
+): PublicationSearchResult {
+  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(query.pageSize ?? DEFAULT_PAGE_SIZE)));
+  const requestedPage = Math.max(1, Math.floor(query.page ?? 1));
+  const q = normalise(query.q ?? "");
+  const by = normalise(query.by ?? "");
+  const matching = publications.filter(item => {
+    if (query.year && !item.publicationDate.startsWith(query.year + "-")) return false;
+    if (by && !normalise([...item.authors, item.chapter ?? ""].join(" ")).includes(by)) return false;
+    return publicationHasAdvisor(item.advisors, query.advisor) &&
+      publicationHasAdvisor(item.financialAdvisors, query.financialAdvisor) &&
+      publicationHasAdvisor(item.legalAdvisors, query.legalAdvisor) &&
+      (!q || text(item).includes(q));
   });
 
+  // Counts include every matching page. Keep the other industries available
+  // when one is selected so readers can switch directly between them.
+  const groups = groupPublicationsByIndustry(matching);
+  const industries = groups.map(({ slug, label, publications }) => ({ slug, label, count: publications.length }));
+  const selected = groups.find(group => group.slug === query.industry);
+  if (query.industry && !selected) {
+    const label = query.industry === "other" ? UNCLASSIFIED_INDUSTRY.label : getIndustryLabel(query.industry);
+    industries.push({ slug: query.industry, label, count: 0 });
+  }
+  const filtered = query.industry ? selected?.publications ?? [] : matching;
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, totalPages);
   const start = (page - 1) * pageSize;
-
-  return {
-    items: filtered.slice(start, start + pageSize),
-    total,
-    page,
-    pageSize,
-    totalPages,
-  };
+  return { items: filtered.slice(start, start + pageSize), total, totalPages, page, pageSize, industries };
 }
 
 export function getPublicationFilters(type?: PublicationType): PublicationFilters {
-  const publications = getPublishedPublications(type);
+  return collectionOptions(getPublishedPublications(type));
+}
+
+export function collectionOptions(publications: Publication[]): PublicationFilters {
   const years = Array.from(
     new Set(publications.map((publication) => publication.publicationDate.slice(0, 4))),
   ).sort((a, b) => b.localeCompare(a));
@@ -178,7 +185,11 @@ export function getPublicationFilters(type?: PublicationType): PublicationFilter
     ),
   ).sort((a, b) => a.localeCompare(b));
 
-  return { years, attributions, advisors: collectAdvisors(publications) };
+  return {
+    years, attributions,
+    financialAdvisors: collectAdvisors(publications, "financialAdvisors"),
+    legalAdvisors: collectAdvisors(publications, "legalAdvisors"),
+  };
 }
 
 export function getRelatedPublications(publication: Publication, limit = 3): Publication[] {
@@ -228,6 +239,7 @@ export function parsePublicationSearchParams(
   params: PublicationSearchParams,
   fixedType?: PublicationType,
 ): PublicationQuery {
+  const industry = firstParam(params.industry);
   const rawType = firstParam(params.type);
   const type = fixedType ??
     (PUBLICATION_TYPES.includes(rawType as PublicationType)
@@ -240,6 +252,9 @@ export function parsePublicationSearchParams(
     year: firstParam(params.year)?.replace(/[^0-9]/g, "").slice(0, 4),
     by: firstParam(params.by),
     advisor: firstParam(params.advisor),
+    financialAdvisor: firstParam(params.financialAdvisor),
+    legalAdvisor: firstParam(params.legalAdvisor),
+    industry: isIndustrySlug(industry) || industry === "other" ? industry : undefined,
     type,
     page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
   };
@@ -255,6 +270,9 @@ export function publicationQueryString(
   if (merged.year) params.set("year", merged.year);
   if (merged.by) params.set("by", merged.by);
   if (merged.advisor) params.set("advisor", merged.advisor);
+  if (merged.financialAdvisor) params.set("financialAdvisor", merged.financialAdvisor);
+  if (merged.legalAdvisor) params.set("legalAdvisor", merged.legalAdvisor);
+  if (merged.industry) params.set("industry", merged.industry);
   if (merged.type) params.set("type", merged.type);
   if (merged.page && merged.page > 1) params.set("page", String(merged.page));
   const value = params.toString();

@@ -15,7 +15,6 @@ const COLLECTION_TABS = [
   { key: "strategic", href: "/reports/strategic", label: "Finance" },
   { key: "legal", href: "/reports/legal", label: "Legal" },
   { key: "markets", href: "/markets", label: "Markets" },
-  { key: "industry", href: "/reports/industry", label: "By industry" },
 ] as const;
 
 export function PublicationCollectionTabs({
@@ -59,7 +58,8 @@ export function PublicationCollectionPage({
   showTypeFilter = false,
   showAttributionFilter = true,
 }: PublicationCollectionPageProps) {
-  const filtered = Boolean(query.q || query.year || query.by || query.advisor || query.type);
+  const filtered = Boolean(query.q || query.year || query.by || query.advisor || query.type ||
+    query.industry || query.financialAdvisor || query.legalAdvisor);
 
   return (
     <main className={styles.collectionPage} aria-label={eyebrow}>
@@ -80,6 +80,8 @@ export function PublicationCollectionPage({
             <PublicationFilters
               action={basePath}
               filters={filters}
+              industries={result.industries}
+              hasFilters={filtered}
               query={query}
               showAttribution={showAttributionFilter}
               showType={showTypeFilter}

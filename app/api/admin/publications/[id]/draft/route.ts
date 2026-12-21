@@ -5,7 +5,7 @@ import { meaningfulImageAlt, parsePublicationCoverReference } from "@/lib/manage
 import { validatePublicationRevision } from "@/lib/publication-revision-validation";
 import { publicationSearchText } from "@/lib/publication-search-text";
 import { boundedSearchText } from "@/lib/text-limits";
-import { parseAdvisorList } from "@/lib/publications/advisors";
+import { advisorError, advisorFields, advisorsFromStored, updateAdvisors } from "@/lib/publications/advisors";
 import { industryFromStored } from "@/lib/publications/industries";
 import { scanReady } from "@/lib/publications/scan-ready";
 import { parseCredits } from "@/lib/publications/credits";
@@ -18,8 +18,12 @@ import {
 export const dynamic = "force-dynamic";
 
 function applyEdits(copy: ReportCopy, edits: Record<string, unknown>, pdfOnly: boolean) {
+  const advisors = updateAdvisors(copy.advisors ?? "[]", edits);
+  if (advisors === null) return advisorError;
+  copy.advisors = advisors;
   // Never accept a new slug, file key, publication status or scan result from the browser.
   for (const [key, value] of Object.entries(edits)) {
+    if (key === "advisors" || advisorFields.some(field => field === key)) continue;
     if (key === "credits") {
       const credits = parseCredits(value);
       if (!credits || edits.authors !== undefined) return "Check the names and roles in Credits.";
@@ -38,7 +42,6 @@ function applyEdits(copy: ReportCopy, edits: Record<string, unknown>, pdfOnly: b
     else if (key === "summary" && value.length <= 1200) copy.summary = stringValue(value, 1200);
     else if (key === "chapter" && value.length <= 180) copy.chapter = stringValue(value, 180) || null;
     else if (key === "authors" && value.length <= 5100) copy.authors = JSON.stringify(splitList(value));
-    else if (key === "advisors" && value.length <= 2000) copy.advisors = JSON.stringify(parseAdvisorList(value));
     else if (key === "industry") {
       const industry = industryFromStored(value);
       if (value && !industry) return "Choose an industry from the list.";
@@ -159,7 +162,7 @@ async function publish(live: PublicationAdminRow, draft: Draft | null, copy: Rep
     if (!scan.ok) return apiError(scan.error ?? "Check the original PDF.", 423);
   }
   const search = publicationSearchText(boundedSearchText([
-    copy.title, copy.summary, ...safeJson<string[]>(copy.authors, []), copy.chapter ?? "",
+    copy.title, copy.summary, ...safeJson<string[]>(copy.authors, []), copy.chapter ?? "", ...advisorsFromStored(copy.advisors),
   ]), blocks);
   const db = database();
   const revision = createId("revision");

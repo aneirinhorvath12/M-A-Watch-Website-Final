@@ -63,7 +63,7 @@ export function AnalyticsTracker() {
       if (String(data.get("q") ?? "").trim()) {
         trackAnalytics({ event: "publication_search", value: collection });
       }
-      if (["year", "by", "type"].some((name) => String(data.get(name) ?? "").trim())) {
+      if (["year", "by", "type", "industry", "financialAdvisor", "legalAdvisor", "advisor"].some((name) => String(data.get(name) ?? "").trim())) {
         trackAnalytics({
           event: "publication_filter",
           value: `apply:${collection}`,

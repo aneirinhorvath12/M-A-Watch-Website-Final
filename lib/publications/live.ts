@@ -7,9 +7,9 @@ import { database, safeJson } from "@/lib/platform";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolvePublicationContentMode } from "./content-mode";
 import { industryFromStored } from "./industries";
-import { advisorsFromStored, collectAdvisors, publicationHasAdvisor } from "./advisors";
+import { advisorDetails } from "./advisors";
 import {
-  getPublishedPublications,
+  collectionOptions, filterCollection, getPublishedPublications,
   getPublicPublication,
 } from "./service";
 import type {
@@ -49,7 +49,6 @@ type PublicationRow = {
   published_at: number | null;
 };
 
-const PAGE_SIZE = 6;
 
 type PublicationRuntimeEnv = {
   PUBLICATION_CONTENT_MODE?: string;
@@ -139,22 +138,7 @@ export async function searchLivePublishedPublications(
 ): Promise<PublicationSearchResult> {
   const q = normalise(query.q ?? "");
   const publications = await (q ? getLivePublishedPublications : getCardCatalogue)(query.type);
-  const by = normalise(query.by ?? "");
-  const filtered = publications.filter((publication) => {
-    if (query.year && !publication.publicationDate.startsWith(`${query.year}-`)) return false;
-    if (by && !normalise([...publication.authors, publication.chapter ?? ""].join(" ")).includes(by)) {
-      return false;
-    }
-    if (!publicationHasAdvisor(publication.advisors, query.advisor)) return false;
-    if (q && !publicationText(publication).includes(q)) return false;
-    return true;
-  });
-  const pageSize = Math.min(24, Math.max(1, Math.floor(query.pageSize ?? PAGE_SIZE)));
-  const total = filtered.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(Math.max(1, Math.floor(query.page ?? 1)), totalPages);
-  const start = (page - 1) * pageSize;
-  return { items: filtered.slice(start, start + pageSize), total, totalPages, page, pageSize };
+  return filterCollection(publications, query, publicationText);
 }
 
 export async function getLivePublicationFilters(
@@ -162,14 +146,7 @@ export async function getLivePublicationFilters(
   search?: string,
 ): Promise<PublicationFilters> {
   const publications = await (search ? getLivePublishedPublications : getCardCatalogue)(type);
-  return {
-    years: Array.from(new Set(publications.map((item) => item.publicationDate.slice(0, 4))))
-      .sort((a, b) => b.localeCompare(a)),
-    attributions: Array.from(
-      new Set(publications.flatMap((item) => [...item.authors, ...(item.chapter ? [item.chapter] : [])])),
-    ).sort((a, b) => a.localeCompare(b)),
-    advisors: collectAdvisors(publications),
-  };
+  return collectionOptions(publications);
 }
 
 export async function getLiveRelatedPublications(
@@ -268,7 +245,7 @@ function mapRow(row: PublicationRow): Publication {
     contributors: contributorsFromStored(row.contributors),
     chapter: row.chapter ?? undefined,
     industry: industryFromStored(row.industry),
-    advisors: advisorsFromStored(row.advisors),
+    ...advisorDetails(row.advisors),
     featured: Boolean(row.featured),
     cover: publicationCoverFromStored(row.cover_image_key, row.slug),
     pdfUrl: isWebImport(row) ? "" : `/api/publications/${encodeURIComponent(row.slug)}/pdf`,

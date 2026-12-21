@@ -85,16 +85,20 @@ export async function ArticlePublicationPage({
                 {facts.map(([label, value]) => (
                   <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
                 ))}
-                {publication.advisors?.length ? (
-                  <div>
-                    <dt>Advisors</dt>
+                {([
+                  ["Financial advisors", "financialAdvisor", publication.financialAdvisors],
+                  ["Legal advisors", "legalAdvisor", publication.legalAdvisors],
+                  ["Other advisors", "advisor", publication.otherAdvisors],
+                ] as const).map(([label, key, firms]) => firms?.length ? (
+                  <div key={key}>
+                    <dt>{label}</dt>
                     <dd>
-                      {publication.advisors.map(advisor => (
-                        <Link key={advisor} href={`/reports?advisor=${encodeURIComponent(advisor)}`}>{advisor}</Link>
+                      {firms.map(firm => (
+                        <Link key={firm} href={`/reports?${key}=${encodeURIComponent(firm)}`}>{firm}</Link>
                       ))}
                     </dd>
                   </div>
-                ) : null}
+                ) : null)}
               </dl>
               {publication.pdfUrl && (
                 <a data-analytics-event="report_pdf_view" data-analytics-value={publication.type}

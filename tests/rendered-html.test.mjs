@@ -79,18 +79,27 @@ test("the header keeps the application link without a second recruitment panel",
   }
 });
 
-test("server-renders Industry Watch, Training and the advisor filter", async () => {
-  const industry = await render("/reports/industry");
-  assert.equal(industry.status, 200);
-  const industryHtml = await industry.text();
-  assert.match(industryHtml, /<h1>Reports grouped by industry<\/h1>/);
-  assert.match(industryHtml, /id="industry-technology"/);
-  assert.match(industryHtml, /id="industry-cross-sector"/);
-  assert.doesNotMatch(industryHtml, /European infrastructure transactions: autumn outlook/i);
+test("old industry links redirect to the library with the selected division", async () => {
+  const old = await render("/reports/industry?type=legal");
+  assert.equal(old.status, 308);
+  const target = new URL(old.headers.get("location"), "http://localhost");
+  assert.equal(target.pathname + target.search, "/reports?type=legal");
+});
 
-  const legalOnly = await (await render("/reports/industry?type=legal")).text();
-  assert.doesNotMatch(legalOnly, /Markets briefing — July 2026/);
+test("industry filters combine with both advisor roles", async () => {
+  const html = await (await render("/reports?industry=technology&financialAdvisor=Example%20Capital%20Partners&legalAdvisor=Example%20%26%20Co%20LLP")).text();
+  assert.doesNotMatch(html, /By industry|href="\/reports\/industry"/);
+  assert.match(html, /name="financialAdvisor"/);
+  assert.match(html, /name="legalAdvisor"/);
+  assert.match(html, /value="technology" selected="">Technology \(1\)/);
+  assert.match(html, /AMD’s acquisition of ZT Systems/);
+  assert.doesNotMatch(html, /Celsius Holdings’ acquisition of Alani Nu/);
+  const finance = await (await render("/reports/strategic?industry=technology")).text();
+  assert.match(finance, /Technology \(1\)/);
+  assert.doesNotMatch(finance, /Merger control in digital markets/);
+});
 
+test("server-renders Training and preserves existing advisor links", async () => {
   const training = await fetchSecurityRoute("/training", {
     d1: securityD1({ contentEntries: [{ key: "training.visible", published_value: "true", published_at: 1 }] }),
     headers: { accept: "text/html" },
@@ -122,7 +131,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   assert.doesNotMatch(advised, /AMD’s acquisition of ZT Systems/);
 
   const report = await (await render("/reports/strategic/amd-acquisition-zt-systems")).text();
-  assert.match(report, /<dt>Advisors<\/dt>/);
+  assert.match(report, /<dt>Financial advisors<\/dt>/);
   assert.match(report, /Deal at a glance/);
   assert.match(report.replaceAll("<!-- -->", ""), /\d+ min read/);
   for (const label of ["Reading settings", "Search this report", "Copy report link", "Print or save PDF"]) {
@@ -132,7 +141,7 @@ test("server-renders Industry Watch, Training and the advisor filter", async () 
   const links = Array.from(outline.matchAll(/href="#([^"]+)"/g), match => match[1]);
   assert.ok(links.length >= 4);
   for (const id of links) assert.ok(report.includes(`id="${id}"`), `Missing section for ${id}`);
-  assert.match(report, /href="\/reports\?advisor=Example%20Capital%20Partners"/);
+  assert.match(report, /href="\/reports\?financialAdvisor=Example%20Capital%20Partners"/);
 });
 
 test("server-renders public publication collections without private statuses", async () => {
@@ -1730,6 +1739,12 @@ test("an admin can classify a publication for Industry Watch and record its advi
   assert.equal(advised.response.status, 200);
   assert.equal(advised.update?.bindings[18], JSON.stringify(["Bank A", "Law Firm B LLP"]));
   assert.match(advised.update?.bindings[14] ?? "", /Law Firm B LLP/);
+
+  const split = await save({ financialAdvisors: "Alpha", legalAdvisors: "Bravo" });
+  assert.equal(split.response.status, 200);
+  assert.deepEqual(JSON.parse(split.update.bindings[18]), {
+    financialAdvisors: ["Alpha"], legalAdvisors: ["Bravo"], otherAdvisors: ["Example Bank"],
+  });
 
   const cleared = await save({ industry: "" });
   assert.equal(cleared.response.status, 200);

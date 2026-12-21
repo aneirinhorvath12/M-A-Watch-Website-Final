@@ -81,6 +81,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   const credits = [{ name: "Solo Writer", role: "author" },
     { name: "Alex Example", role: "president", chapter: "Cardiff" }, { name: "Taylor Example", role: "editor" }];
   const edits = { title: "Revised headline", credits, featured: true, industry: "technology",
+    financialAdvisors: "Example Bank", legalAdvisors: "Example Law",
     body: [{ type: "paragraph", id: "p", content: [{ text: "Private paragraph" }] }] };
   const saved = await act("save", null, { edits });
   assert.equal(saved.status, 200);
@@ -97,6 +98,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.match(page.headers.get("cache-control"), /no-store/);
   const previewHtml = await page.text();
   assert.match(previewHtml, /Private paragraph/);
+  assert.match(previewHtml, /legalAdvisor=Example%20Law/);
   assert.match(previewHtml, /Chapter president<\/dt><dd>Alex Example/);
   assert.match(previewHtml, /Editor<\/dt><dd>Taylor Example/);
   for (const path of [article, "/", "/api/research"]) {
@@ -141,6 +143,8 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.equal((await call(src, undefined, false)).status, 200);
   const publicHtml = await (await call(article, undefined, false)).text();
   assert.match(publicHtml, /Revised headline/);
+  assert.match(publicHtml, /financialAdvisor=Example%20Bank/);
+  assert.match(publicHtml, /legalAdvisor=Example%20Law/);
   assert.match(publicHtml, /<strong>Solo Writer<\/strong>/);
   assert.match(publicHtml, /Chapter president<\/dt><dd>Alex Example/);
   assert.match(publicHtml, /Cardiff/);
@@ -150,6 +154,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   const undo = await act("undo", null, { revision }, base);
   assert.equal(undo.status, 200);
   assert.equal(row().title, before.title);
+  assert.equal(row().advisors, before.advisors);
   assert.equal(row().web_body, before.web_body);
   assert.equal(row().cover_image_key, null);
   assert.equal(row().contributors, "[]");
@@ -158,6 +163,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   const restore = await act("restore", null, { revision: undone.revision }, undone.base);
   assert.equal(restore.status, 200);
   assert.equal(row().title, before.title);
+  assert.equal(row().advisors, before.advisors);
   assert.equal(JSON.parse(draft().details).title, "Revised headline");
   assert.deepEqual(JSON.parse(JSON.parse(draft().details).contributors), credits.slice(1));
   assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
@@ -171,6 +177,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.equal(pdfEdit.status, 200);
   assert.equal((await act("publish", draft().version, {}, undone.base)).status, 423);
   assert.equal(row().title, before.title);
+  assert.equal(row().advisors, before.advisors);
   assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
   assert.equal((await act("withdraw", null, {}, undone.base)).status, 200);
   const saveDetails = credits => call(endpoint, { intent: "save", credits: JSON.stringify(credits),

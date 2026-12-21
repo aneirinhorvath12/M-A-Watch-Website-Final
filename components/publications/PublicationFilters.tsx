@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type {
   PublicationFilters as AvailableFilters,
-  PublicationQuery,
+  PublicationQuery, PublicationSearchResult,
 } from "@/lib/publications";
 import styles from "./publications.module.css";
 
@@ -9,6 +9,8 @@ export interface PublicationFiltersProps {
   action: string;
   query: PublicationQuery;
   filters: AvailableFilters;
+  industries: PublicationSearchResult["industries"];
+  hasFilters: boolean;
   showType?: boolean;
   showAttribution?: boolean;
 }
@@ -16,11 +18,11 @@ export interface PublicationFiltersProps {
 export function PublicationFilters({
   action,
   query,
-  filters,
+  filters, industries, hasFilters,
   showType = false,
   showAttribution = true,
 }: PublicationFiltersProps) {
-  const hasFilters = Boolean(query.q || query.year || query.by || query.advisor || query.type);
+  const count = industries.reduce((sum, group) => sum + group.count, 0);
   const collection =
     action === "/reports/strategic"
       ? "strategic"
@@ -69,12 +71,21 @@ export function PublicationFilters({
           <span>Publication type</span>
           <select defaultValue={query.type ?? ""} name="type">
             <option value="">All publications</option>
-            <option value="strategic">Strategic</option>
+            <option value="strategic">Finance</option>
             <option value="legal">Legal</option>
             <option value="markets">Markets</option>
           </select>
         </label>
       ) : null}
+      <label className={styles.selectField}>
+        <span>Industry</span>
+        <select name="industry" defaultValue={query.industry ?? ""}>
+          <option value="">{`All industries (${count})`}</option>
+          {industries.map(group => (
+            <option key={group.slug} value={group.slug}>{`${group.label} (${group.count})`}</option>
+          ))}
+        </select>
+      </label>
       {showAttribution && filters.attributions.length ? (
         <label className={styles.selectField}>
           <span>Author or team</span>
@@ -88,19 +99,32 @@ export function PublicationFilters({
           </select>
         </label>
       ) : null}
-      {filters.advisors.length ? (
+      {([
+        ["financialAdvisor", "Financial advisor", filters.financialAdvisors],
+        ["legalAdvisor", "Legal advisor", filters.legalAdvisors],
+      ] as const).map(([key, label, firms]) => {
+        const value = query[key];
+        if (!firms.length && !value) return null;
+        return (
+          <label className={styles.selectField} key={key}>
+            <span>{label}</span>
+            <select defaultValue={value ?? ""} name={key}>
+              <option value="">All {label.toLowerCase()}s</option>
+              {value && !firms.includes(value) && <option value={value}>{value}</option>}
+              {firms.map(firm => <option key={firm} value={firm}>{firm}</option>)}
+            </select>
+          </label>
+        );
+      })}
+      {query.advisor && (
         <label className={styles.selectField}>
           <span>Advisor</span>
-          <select defaultValue={query.advisor ?? ""} name="advisor">
+          <select name="advisor" defaultValue={query.advisor}>
             <option value="">All advisors</option>
-            {filters.advisors.map((advisor) => (
-              <option key={advisor} value={advisor}>
-                {advisor}
-              </option>
-            ))}
+            <option value={query.advisor}>{query.advisor}</option>
           </select>
         </label>
-      ) : null}
+      )}
       <div className={styles.filterActions}>
         <button className={styles.filterSubmit} type="submit">
           Apply filters

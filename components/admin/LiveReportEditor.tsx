@@ -17,7 +17,7 @@ import styles from "./live-report.module.css";
 
 type Fields = {
   title: string; summary: string; credits: Credit[]; chapter: string; date: string;
-  industry: string; advisors: string; featured: boolean;
+  industry: string; financialAdvisors: string; legalAdvisors: string; otherAdvisors: string; featured: boolean;
 };
 type Cover = { src: string; alt: string };
 type Props = {
@@ -190,8 +190,12 @@ export function LiveReportEditor(props: Props) {
                 <option value="">No industry</option>
                 {INDUSTRIES.map(item => <option key={item.slug} value={item.slug}>{item.label}</option>)}
               </select></label>
-              <label>Advisers<input value={fields.advisors} maxLength={2000} placeholder="Separate firms with commas"
-                onChange={e => field("advisors", e.target.value)} /></label>
+              <label>Financial advisors<input value={fields.financialAdvisors} maxLength={2000} placeholder="Separate firms with commas"
+                onChange={e => field("financialAdvisors", e.target.value)} /></label>
+              <label>Legal advisors<input value={fields.legalAdvisors} maxLength={2000} placeholder="Separate firms with commas"
+                onChange={e => field("legalAdvisors", e.target.value)} /></label>
+              {props.fields.otherAdvisors && <label>Other advisors<input value={fields.otherAdvisors} maxLength={2000}
+                onChange={e => field("otherAdvisors", e.target.value)} /></label>}
               <label className={ui.check}><input type="checkbox" checked={fields.featured}
                 onChange={e => field("featured", e.target.checked)} />Feature on the homepage</label>
               <h3>Report cover</h3>

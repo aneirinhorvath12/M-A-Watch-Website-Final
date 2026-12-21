@@ -164,6 +164,8 @@ const strategicPublications: ArticlePublication[] = [
     chapter: "National Strategic Team",
     industry: "technology",
     advisors: ["Example Capital Partners", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
+    financialAdvisors: ["Example Capital Partners"],
+    legalAdvisors: ["Example & Co LLP"],
     featured: true,
     pdfUrl: "/sample-reports/amd-zt-systems.pdf",
     pdfFilename: "AMD - ZT Systems.pdf",
@@ -215,6 +217,8 @@ const strategicPublications: ArticlePublication[] = [
     chapter: "National Strategic Team",
     industry: "consumer-retail",
     advisors: ["Example Capital Partners", "Sample Advisory Group"], // Placeholder firms for the demo catalogue.
+    financialAdvisors: ["Example Capital Partners", "Sample Advisory Group"],
+    legalAdvisors: [],
     featured: true,
     pdfUrl: "/sample-reports/celsius-alani-nu.pdf",
     pdfFilename: "Celsius Alani Nu.pdf",
@@ -266,6 +270,8 @@ const strategicPublications: ArticlePublication[] = [
     chapter: "National Strategic Team",
     industry: "media-telecoms",
     advisors: ["Sample Advisory Group", "Example & Co LLP"], // Placeholder firms for the demo catalogue.
+    financialAdvisors: ["Sample Advisory Group"],
+    legalAdvisors: ["Example & Co LLP"],
     featured: false,
     pdfUrl: "/sample-reports/oxford-pif-ea.pdf",
     pdfFilename: "Oxford-PIF-EA-deal-report-FINAL.pdf",
@@ -392,6 +398,8 @@ const legalPublications: ArticlePublication[] = [
     chapter: "National Legal Team",
     industry: "technology",
     advisors: ["Example & Co LLP"], // Placeholder firms for the demo catalogue.
+    financialAdvisors: [],
+    legalAdvisors: ["Example & Co LLP"],
     featured: false,
     pdfUrl: "/sample-reports/amd-zt-systems.pdf",
     pdfFilename: "Legal briefing - digital markets.pdf",

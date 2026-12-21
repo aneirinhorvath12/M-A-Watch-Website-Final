@@ -4,7 +4,7 @@ import {
   getFeaturedPublications,
   getPublicPublication,
   getPublishedPublications,
-  searchPublishedPublications,
+  searchPublishedPublications, parsePublicationSearchParams, publicationQueryString,
 } from "../lib/publications/service";
 import { resolvePublicationContentMode } from "../lib/publications/content-mode";
 import {
@@ -13,7 +13,7 @@ import {
   industryFromStored,
 } from "../lib/publications/industries";
 import {
-  advisorsFromStored,
+  advisorsFromStored, advisorGroupsFromStored, updateAdvisors,
   collectAdvisors,
   parseAdvisorList,
 } from "../lib/publications/advisors";
@@ -135,4 +135,40 @@ test("advisor lists are cleaned, de-duplicated and filterable", () => {
   assert.ok(result.total > 0);
   assert.ok(result.items.every((publication) => publication.advisors?.includes(advisor)));
   assert.equal(searchPublishedPublications({ advisor: "No Such Firm" }).total, 0);
+});
+
+test("industry counts reflect other filters before pagination and keep the current choice", () => {
+  const query = parsePublicationSearchParams({
+    industry: "technology", legalAdvisor: "Example & Co LLP", financialAdvisor: "Example Capital Partners",
+  });
+  const result = searchPublishedPublications(query);
+  assert.equal(result.total, 1);
+  assert.equal(result.items[0].industry, "technology");
+  assert.equal(searchPublishedPublications({ ...query, legalAdvisor: query.financialAdvisor }).total, 0);
+  const filtered = searchPublishedPublications({ ...query, industry: "healthcare" });
+  assert.equal(filtered.total, 0);
+  assert.equal(filtered.industries.find(i => i.slug === "healthcare")?.count, 0);
+  assert.equal(filtered.industries.find(i => i.slug === "technology")?.count, 1);
+  const paged = searchPublishedPublications({ pageSize: 1, page: 2 });
+  assert.equal(paged.industries.reduce((sum, i) => sum + i.count, 0), paged.total);
+  assert.ok(paged.total > 1);
+  const url = publicationQueryString(query, { page: 2 });
+  assert.deepEqual(parsePublicationSearchParams(Object.fromEntries(new URLSearchParams(url))), { ...query, page: 2 });
+  assert.equal(parsePublicationSearchParams({ industry: "invalid" }).industry, undefined);
+});
+
+test("legacy advisor roles are editable per report and unknown names survive autosaves", () => {
+  const old = JSON.stringify(["J.P. Morgan", "Freshfields", "Unknown LLP"]);
+  assert.deepEqual(advisorGroupsFromStored(old), {
+    financialAdvisors: ["J.P. Morgan"], legalAdvisors: ["Freshfields"], otherAdvisors: ["Unknown LLP"],
+  });
+  assert.equal(updateAdvisors(old, { title: "New" }), old);
+  const saved = updateAdvisors(old, { financialAdvisors: "New bank, NEW BANK" });
+  assert.ok(saved);
+  assert.deepEqual(advisorGroupsFromStored(saved), {
+    financialAdvisors: ["New bank"], legalAdvisors: ["Freshfields"], otherAdvisors: ["Unknown LLP"],
+  });
+  const edited = updateAdvisors(saved, { legalAdvisors: "J.P. Morgan" });
+  assert.deepEqual(advisorGroupsFromStored(edited).legalAdvisors, ["J.P. Morgan"]);
+  assert.equal(updateAdvisors(old, { legalAdvisors: "A".repeat(121) }), null);
 });

@@ -17,7 +17,7 @@ import { validateArticleBlocks } from "@/lib/article-block-validation";
 import ui from "@/components/admin/report-studio.module.css";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatAdminDate, getPublicationAdmin } from "@/lib/admin-data";
-import { advisorsFromStored } from "@/lib/publications/advisors";
+import { advisorInputs } from "@/lib/publications/advisors";
 import { publicationCoverFromStored } from "@/lib/managed-images";
 import { resolveMalwareProvider } from "@/lib/malware-provider";
 import { resolveParserProvider } from "@/lib/parser/provider";
@@ -60,6 +60,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
     publication.source_pdf_key ? privateFiles().head(publication.source_pdf_key) : Promise.resolve(null),
   ]);
   const warnings = actionablePublicationWarnings(publication.parse_warnings);
+  const firms = advisorInputs(publication.advisors);
   const authors = safeJson<string[]>(publication.authors, []);
   const cover = publicationCoverFromStored(publication.cover_image_key, publication.id);
   const scanJob = jobs.results.find((job) => job.type === "file_scan");
@@ -102,7 +103,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         date: new Date(copy.publication_date).toISOString().slice(0,10),
         credits: reportCredits(safeJson<string[]>(copy.authors, []), copy.contributors),
         industry: copy.industry ?? "",
-        advisors: advisorsFromStored(copy.advisors).join(", "), featured: Boolean(copy.featured) }}
+        ...advisorInputs(copy.advisors), featured: Boolean(copy.featured) }}
       revisions={revisions.results.map(revision => ({
         id: revision.id, number: revision.revision_number, date: formatAdminDate(revision.created_at, true),
         full: revision.report_details !== null, compatible: revision.source_pdf_key === publication.source_pdf_key,
@@ -136,8 +137,17 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
               </div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="publicationDate">Publication date</label><input className={styles.input} id="publicationDate" name="publicationDate" type="date" defaultValue={new Date(publication.publication_date).toISOString().slice(0, 10)} required /></div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="chapter">Team (optional)</label><input className={styles.input} id="chapter" name="chapter" defaultValue={publication.chapter ?? ""} /></div>
-              <div className={styles.fieldThird}><label className={styles.label} htmlFor="industry">Industry</label><IndustrySelect id="industry" defaultValue={publication.industry ?? ""} /><span className={styles.hint}>Groups the report on Industry Watch.</span></div>
-              <div className={styles.fieldWide}><label className={styles.label} htmlFor="advisors">Advisors</label><input className={styles.input} id="advisors" name="advisors" maxLength={2000} defaultValue={advisorsFromStored(publication.advisors).join(", ")} placeholder="Separate firms with commas" /><span className={styles.hint}>Banks, law firms and other advisers on the deal. Use the same spelling each time so the Advisor filter groups reports together.</span></div>
+              <div className={styles.fieldThird}><label className={styles.label} htmlFor="industry">Industry</label><IndustrySelect id="industry" defaultValue={publication.industry ?? ""} /></div>
+              {(["financialAdvisors", "legalAdvisors", "otherAdvisors"] as const).map(key =>
+                key !== "otherAdvisors" || firms[key] ? (
+                  <div className={styles.fieldHalf} key={key}>
+                    <label className={styles.label} htmlFor={key}>
+                      {key === "financialAdvisors" ? "Financial advisors" : key === "legalAdvisors" ? "Legal advisors" : "Other advisors"}
+                    </label>
+                    <input className={styles.input} id={key} name={key} maxLength={2000}
+                      defaultValue={firms[key]} placeholder="Separate firms with commas" />
+                  </div>
+                ) : null)}
               <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="featured" value="true" defaultChecked={Boolean(publication.featured)} /> Feature on the homepage</label><span className={styles.hint}>Each division gets one spot. The newest featured report with a cover wins. If none are featured, we show the latest report with a cover.</span></div>
             </div>
           </ActionForm>

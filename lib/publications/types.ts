@@ -1,3 +1,4 @@
+import type { AdvisorGroups } from "./advisors";
 import type { Contributor } from "./credits";
 import type { IndustrySlug } from "./industries";
 
@@ -110,7 +111,7 @@ export interface PublicationCover {
   height: number;
 }
 
-export interface PublicationBase {
+export interface PublicationBase extends Partial<AdvisorGroups> {
   id: string;
   type: PublicationType;
   title: string;
@@ -166,6 +167,9 @@ export interface PublicationQuery {
   year?: string;
   by?: string;
   advisor?: string;
+  financialAdvisor?: string;
+  legalAdvisor?: string;
+  industry?: IndustrySlug | "other";
   type?: PublicationType;
   page?: number;
   pageSize?: number;
@@ -177,12 +181,14 @@ export interface PublicationSearchResult {
   page: number;
   pageSize: number;
   totalPages: number;
+  industries: { slug: string; label: string; count: number }[];
 }
 
 export interface PublicationFilters {
   years: string[];
   attributions: string[];
-  advisors: string[];
+  financialAdvisors: string[];
+  legalAdvisors: string[];
 }
 
 export type PublicationSearchParams = Record<

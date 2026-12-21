@@ -27,7 +27,7 @@ import { managedArticleImageKeys } from "@/lib/managed-images";
 import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 import type { ArticleBlock } from "@/lib/publications/types";
 import { industryFromStored } from "@/lib/publications/industries";
-import { advisorsFromStored, parseAdvisorList } from "@/lib/publications/advisors";
+import { advisorError, advisorsFromStored, updateAdvisors } from "@/lib/publications/advisors";
 import {
   inspectPdf,
   MAX_PUBLICATION_BYTES,
@@ -122,7 +122,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   let contributors = existing.contributors ?? "[]";
   let chapter = existing.chapter;
   let industry = existing.industry ?? null;
-  let advisors = JSON.stringify(advisorsFromStored(existing.advisors));
   let featured = existing.featured;
   let webBody = existing.web_body;
   let bodyMissingAlt = false;
@@ -158,9 +157,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (industryValue && !nextIndustry) return apiError("Choose an industry from the list.", 422);
     industry = nextIndustry ?? null;
   }
-  if (payload.advisors !== undefined) {
-    advisors = JSON.stringify(parseAdvisorList(stringValue(payload.advisors, 2_000)));
-  }
+  const advisors = updateAdvisors(existing.advisors ?? "[]", payload);
+  if (advisors === null) return apiError(advisorError, 422);
   if (payload.featuredPresent !== undefined) featured = ["on", "true", true].includes(payload.featured as never) ? 1 : 0;
 
   const parsedBody = parseBody(payload.webBody);

@@ -18,7 +18,7 @@ const publicRoutes = [
   "/",
   "/reports/strategic",
   "/reports/legal",
-  "/reports/industry",
+  "/reports?industry=technology",
   "/markets",
   "/apply",
   "/team",

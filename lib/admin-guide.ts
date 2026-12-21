@@ -123,9 +123,8 @@ export const ADMIN_GUIDE: GuideSection[] = [
       {
         type: "paragraph",
         text:
-          "Open a report and choose its details to set the publication date, the industry (which groups the " +
-          "report on Industry Watch) and the advisers on the deal. Spell each adviser the same way every time so " +
-          "the Advisor filter groups reports together.",
+          "In Report details, choose the date and industry. List banks under Financial advisors and law firms " +
+          "under Legal advisors. Separate firms with commas and use the same spelling across reports.",
       },
       {
         type: "list",

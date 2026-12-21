@@ -59,6 +59,7 @@ export const publications = sqliteTable(
       .default("uploaded"),
     scheduledAt: integer("scheduled_at"),
     authors: text("authors").notNull().default("[]"),
+    contributors: text("contributors").notNull().default("[]"),
     chapter: text("chapter"),
     coverImageKey: text("cover_image_key"),
     sourcePdfKey: text("source_pdf_key"),

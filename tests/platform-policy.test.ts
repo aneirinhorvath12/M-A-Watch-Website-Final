@@ -121,7 +121,7 @@ test("database readiness requires the migration-owned security fields", () => {
       name === "background_jobs"
         ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
         : name === "publications"
-          ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
+          ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
           : name === "team_members"
             ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
             : `CREATE TABLE ${name} (id TEXT)`,
@@ -147,6 +147,9 @@ test("database readiness requires the migration-owned security fields", () => {
     },
   );
   assert.equal(hasExpectedSchema(definitions), true);
+  assert.equal(hasExpectedSchema(definitions.map(row => row.name === "publications"
+    ? { ...row, sql: "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)" }
+    : row)), false);
   assert.equal(hasExpectedSchema(definitions.filter(row => row.name !== "publication_drafts")), false);
   assert.equal(
     hasExpectedSchema(

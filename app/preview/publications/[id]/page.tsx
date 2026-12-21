@@ -1,3 +1,4 @@
+import { contributorsFromStored } from "@/lib/publications/credits";
 import { isWebImport } from "@/lib/publications/web-import";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,6 +52,7 @@ export default async function PublicationPreviewPage({ params, searchParams }: {
     status: "published" as const,
     visibility: "disabled" as const,
     authors: safeJson<string[]>(row.authors, []),
+    contributors: contributorsFromStored(row.contributors),
     chapter: row.chapter ?? undefined,
     industry: industryFromStored(row.industry),
     advisors: advisorsFromStored(row.advisors),

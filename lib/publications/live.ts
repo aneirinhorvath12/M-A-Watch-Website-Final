@@ -1,3 +1,4 @@
+import { contributorsFromStored } from "./credits";
 import { cache } from "react";
 import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
@@ -31,6 +32,7 @@ type PublicationRow = {
   publication_date: number;
   status: "published";
   authors: string;
+  contributors?: string;
   chapter: string | null;
   industry?: string | null;
   advisors?: string | null;
@@ -224,7 +226,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string, cardsOnl
   // report body can be hundreds of kilobytes and is fetched only by its
   // unique detail route.
   const detailColumns = slug
-    ? "cover_image_key, source_pdf_key, web_body, parser_version, parse_warnings"
+    ? "cover_image_key, source_pdf_key, web_body, parser_version, parse_warnings, contributors"
     : "cover_image_key, NULL AS source_pdf_key, '[]' AS web_body, NULL AS parser_version, '[]' AS parse_warnings";
   const result = await database()
     .prepare(
@@ -251,6 +253,7 @@ function mapRow(row: PublicationRow): Publication {
     status: "published" as const,
     visibility: "enabled" as const,
     authors: safeJson<string[]>(row.authors, []),
+    contributors: contributorsFromStored(row.contributors),
     chapter: row.chapter ?? undefined,
     industry: industryFromStored(row.industry),
     advisors: advisorsFromStored(row.advisors),

@@ -77,6 +77,7 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     hasMaintenanceHeartbeat &&
     hasPublicationIndustry &&
     hasPublicationAdvisors &&
+    /\bcontributors\b/i.test(rows.get("publications") ?? "") &&
     hasApplicantPreferences &&
     hasTeamUniversity
   );

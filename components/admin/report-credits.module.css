@@ -1,0 +1,16 @@
+.credits { min-width:0; container-type:inline-size; }
+.credits h3 { margin:0; font-size:.94rem; font-weight:600; color:var(--admin-ink); }
+.list { display:grid; gap:.7rem; margin:.65rem 0; }
+.person { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,32%) auto; gap:.5rem; align-items:center; }
+.person :is(input,select) { min-width:0; width:100%; color:var(--admin-ink); font:inherit; font-size:.95rem; padding:.7rem; border-radius:.45rem; border:1px solid #c9d3dd; background:white; }
+.credits button { display:inline-flex; align-items:center; gap:.4rem; color:var(--admin-accent); background:white; padding:.55rem .75rem; border:1px solid var(--admin-line); border-radius:.48rem; font:inherit; font-size:.86rem; cursor:pointer; }
+.credits button:hover { background:var(--admin-soft); }
+.credits .person button { padding:.5rem; color:var(--admin-muted); background:none; border:0; }
+.credits .person button:hover { color:#973425; background:#fff1ef; }
+.chapter { grid-column:1 / 3; }
+@container (max-width: 27rem) {
+  .person { grid-template-columns:minmax(0,1fr) auto; }
+  .person + .person { border-top:1px solid var(--admin-line); padding-top:.8rem; }
+  .person button { grid-area:1 / 2; }
+  .person select,.chapter { grid-column:1 / 2; }
+}

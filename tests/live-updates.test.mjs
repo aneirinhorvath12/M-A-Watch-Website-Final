@@ -78,7 +78,9 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   const before = row();
   assert.equal((await call(endpoint + "/draft", { action: "save" }, false)).status, 401);
   assert.equal((await call(endpoint, { intent: "save", title: "Invisible" }, true, "PATCH")).status, 409);
-  const edits = { title: "Revised headline", authors: "One, Two", featured: true, industry: "technology",
+  const credits = [{ name: "Solo Writer", role: "author" },
+    { name: "Alex Example", role: "president", chapter: "Cardiff" }, { name: "Taylor Example", role: "editor" }];
+  const edits = { title: "Revised headline", credits, featured: true, industry: "technology",
     body: [{ type: "paragraph", id: "p", content: [{ text: "Private paragraph" }] }] };
   const saved = await act("save", null, { edits });
   assert.equal(saved.status, 200);
@@ -93,11 +95,14 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   const page = await call(preview);
   assert.equal(page.headers.get("x-frame-options"), "SAMEORIGIN");
   assert.match(page.headers.get("cache-control"), /no-store/);
-  assert.match(await page.text(), /Private paragraph/);
+  const previewHtml = await page.text();
+  assert.match(previewHtml, /Private paragraph/);
+  assert.match(previewHtml, /Chapter president<\/dt><dd>Alex Example/);
+  assert.match(previewHtml, /Editor<\/dt><dd>Taylor Example/);
   for (const path of [article, "/", "/api/research"]) {
     const publicPage = await call(path, undefined, false);
     assert.equal(publicPage.status, 200, path);
-    assert.doesNotMatch(await publicPage.text(), /Revised headline|Private paragraph/);
+    assert.doesNotMatch(await publicPage.text(), /Revised headline|Private paragraph|Alex Example|Taylor Example/);
   }
 
   const upload = new FormData();
@@ -134,18 +139,27 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.match(row().search_text, /Private paragraph/);
   assert.equal(row().featured, 1);
   assert.equal((await call(src, undefined, false)).status, 200);
-  assert.match(await (await call(article, undefined, false)).text(), /Revised headline/);
+  const publicHtml = await (await call(article, undefined, false)).text();
+  assert.match(publicHtml, /Revised headline/);
+  assert.match(publicHtml, /<strong>Solo Writer<\/strong>/);
+  assert.match(publicHtml, /Chapter president<\/dt><dd>Alex Example/);
+  assert.match(publicHtml, /Cardiff/);
+  assert.deepEqual(JSON.parse(row().authors), ["Solo Writer"]);
+  assert.deepEqual(JSON.parse(row().contributors), credits.slice(1));
   assert.equal((await act("publish", v2)).status, 409);
   const undo = await act("undo", null, { revision }, base);
   assert.equal(undo.status, 200);
   assert.equal(row().title, before.title);
   assert.equal(row().web_body, before.web_body);
   assert.equal(row().cover_image_key, null);
+  assert.equal(row().contributors, "[]");
+  assert.doesNotMatch(await (await call(article, undefined, false)).text(), /Additional credits|Alex Example/);
   const undone = await undo.json();
   const restore = await act("restore", null, { revision: undone.revision }, undone.base);
   assert.equal(restore.status, 200);
   assert.equal(row().title, before.title);
   assert.equal(JSON.parse(draft().details).title, "Revised headline");
+  assert.deepEqual(JSON.parse(JSON.parse(draft().details).contributors), credits.slice(1));
   assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
   assert.equal((await call(src, undefined, false)).status, 404);
   assert.ok(await env.FILES.get("private/publication-covers/" + id + "/" + src.split("/").pop()));
@@ -157,4 +171,16 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.equal(pdfEdit.status, 200);
   assert.equal((await act("publish", draft().version, {}, undone.base)).status, 423);
   assert.equal(row().title, before.title);
+  assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
+  assert.equal((await act("withdraw", null, {}, undone.base)).status, 200);
+  const saveDetails = credits => call(endpoint, { intent: "save", credits: JSON.stringify(credits),
+    expectedUpdatedAt: row().updated_at }, true, "PATCH");
+  assert.equal((await saveDetails(credits)).status, 200);
+  assert.deepEqual(JSON.parse(row().contributors), credits.slice(1));
+  assert.equal((await saveDetails([credits[0]])).status, 200);
+  assert.equal(row().contributors, "[]");
+  assert.deepEqual(JSON.parse(row().authors), ["Solo Writer"]);
+  const solo = await (await call("/preview/publications/" + id)).text();
+  assert.match(solo, /<strong>Solo Writer<\/strong>/);
+  assert.doesNotMatch(solo, /Additional credits/);
 });

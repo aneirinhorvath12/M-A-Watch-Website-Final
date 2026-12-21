@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { IndustrySelect, Panel, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
 import { PublicationJobStatus } from "@/components/admin/PublicationJobStatus";
+import { ReportCredits } from "@/components/admin/ReportCredits";
+import { reportCredits } from "@/lib/publications/credits";
 import { LiveReportEditor } from "@/components/admin/LiveReportEditor";
 import { getDraft, workingCopy } from "@/lib/publications/live-draft";
 import { ReportStudio } from "@/components/admin/ReportStudio";
@@ -97,7 +99,8 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
       initial={body} cover={publicationCoverFromStored(copy.cover_image_key, id)}
       fields={{ title: copy.title, summary: copy.summary, chapter: copy.chapter ?? "",
         date: new Date(copy.publication_date).toISOString().slice(0,10),
-        authors: safeJson<string[]>(copy.authors, []).join(", "), industry: copy.industry ?? "",
+        credits: reportCredits(safeJson<string[]>(copy.authors, []), copy.contributors),
+        industry: copy.industry ?? "",
         advisors: advisorsFromStored(copy.advisors).join(", "), featured: Boolean(copy.featured) }}
       revisions={revisions.results.map(revision => ({
         id: revision.id, number: revision.revision_number, date: formatAdminDate(revision.created_at, true),
@@ -131,9 +134,11 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
               <div className={styles.fieldHalf}><label className={styles.label} htmlFor="title">Title</label><input className={styles.input} id="title" name="title" defaultValue={publication.title} required /></div>
               <div className={styles.fieldHalf}><label className={styles.label} htmlFor="slug">URL ending</label><input className={styles.input} id="slug" name="slug" defaultValue={publication.slug} required /></div>
               <div className={styles.fieldWide}><label className={styles.label} htmlFor="summary">Summary</label><textarea className={styles.textarea} id="summary" name="summary" defaultValue={publication.summary} /></div>
+              <div className={styles.fieldWide}>
+                <ReportCredits initial={reportCredits(authors, publication.contributors)} />
+              </div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="publicationDate">Publication date</label><input className={styles.input} id="publicationDate" name="publicationDate" type="date" defaultValue={new Date(publication.publication_date).toISOString().slice(0, 10)} required /></div>
-              <div className={styles.fieldThird}><label className={styles.label} htmlFor="authors">Authors</label><input className={styles.input} id="authors" name="authors" defaultValue={authors.join(", ")} /></div>
-              <div className={styles.fieldThird}><label className={styles.label} htmlFor="chapter">Team</label><input className={styles.input} id="chapter" name="chapter" defaultValue={publication.chapter ?? ""} /></div>
+              <div className={styles.fieldThird}><label className={styles.label} htmlFor="chapter">Team (optional)</label><input className={styles.input} id="chapter" name="chapter" defaultValue={publication.chapter ?? ""} /></div>
               <div className={styles.fieldThird}><label className={styles.label} htmlFor="industry">Industry</label><IndustrySelect id="industry" defaultValue={publication.industry ?? ""} /><span className={styles.hint}>Groups the report on Industry Watch.</span></div>
               <div className={styles.fieldWide}><label className={styles.label} htmlFor="advisors">Advisors</label><input className={styles.input} id="advisors" name="advisors" maxLength={2000} defaultValue={advisorsFromStored(publication.advisors).join(", ")} placeholder="Separate firms with commas" /><span className={styles.hint}>Banks, law firms and other advisers on the deal. Use the same spelling each time so the Advisor filter groups reports together.</span></div>
               <div className={styles.fieldWide}><label className={styles.checkboxRow}><input type="checkbox" name="featured" value="true" defaultChecked={Boolean(publication.featured)} /> Feature on the homepage</label><span className={styles.hint}>Each division gets one spot. The newest featured report with a cover wins. If none are featured, we show the latest report with a cover.</span></div>

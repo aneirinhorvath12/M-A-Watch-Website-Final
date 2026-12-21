@@ -1,3 +1,4 @@
+import type { Contributor } from "./credits";
 import type { IndustrySlug } from "./industries";
 
 export const PUBLICATION_TYPES = ["strategic", "legal", "markets"] as const;
@@ -120,6 +121,7 @@ export interface PublicationBase {
   visibility: "enabled" | "disabled";
   scheduledFor?: string;
   authors: string[];
+  contributors?: Contributor[];
   chapter?: string;
   /** Industry Watch classification; see `industries.ts`. */
   industry?: IndustrySlug;

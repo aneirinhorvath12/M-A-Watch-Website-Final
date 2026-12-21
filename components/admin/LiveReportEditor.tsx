@@ -7,6 +7,8 @@ import Link from "next/link";
 import { INDUSTRIES } from "@/lib/publications/industries";
 import { reportContents, type ContentsItem } from "@/lib/publications/contents";
 import type { ArticleBlock } from "@/lib/publications/types";
+import { ReportCredits } from "./ReportCredits";
+import type { Credit } from "@/lib/publications/credits";
 import { ReportWriter } from "./ReportWriter";
 import { ReportDialog } from "./ReportDialog";
 import { useReportDraft } from "./useReportDraft";
@@ -14,7 +16,7 @@ import ui from "./report-studio.module.css";
 import styles from "./live-report.module.css";
 
 type Fields = {
-  title: string; summary: string; authors: string; chapter: string; date: string;
+  title: string; summary: string; credits: Credit[]; chapter: string; date: string;
   industry: string; advisors: string; featured: boolean;
 };
 type Cover = { src: string; alt: string };
@@ -172,7 +174,7 @@ export function LiveReportEditor(props: Props) {
                 maxLength={220} value={fields.title} onChange={e => field("title", e.target.value)} />
               <textarea rows={2} aria-label="Summary" placeholder="Add a summary" maxLength={1200}
                 value={fields.summary} onChange={e => field("summary", e.target.value)} />
-              <p>{[fields.authors, fields.chapter, fields.date && Number.isFinite(Date.parse(fields.date)) ? new Date(fields.date).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : ""].filter(Boolean).join(" · ")}</p>
+              <p>{[fields.credits.filter(person => person.role === "author").map(person => person.name).join(", "), fields.chapter, fields.date && Number.isFinite(Date.parse(fields.date)) ? new Date(fields.date).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : ""].filter(Boolean).join(" · ")}</p>
             </div>
             <ReportWriter initial={initial} id={id} change={change} onSave={onSave} connect={connect} onOutline={() => showOutline(true)} />
           </section>}
@@ -180,8 +182,7 @@ export function LiveReportEditor(props: Props) {
             <div className={ui.fields + " " + styles.details}>
               <h2>Report details</h2>
               {title}{summary}
-              <label>Authors<input value={fields.authors} maxLength={5100} placeholder="Separate names with commas"
-                onChange={e => field("authors", e.target.value)} /></label>
+              <ReportCredits initial={fields.credits} onChange={credits => field("credits", credits)} />
               <label>Team (optional)<input value={fields.chapter} maxLength={180}
                 onChange={e => field("chapter", e.target.value)} /></label>
               <label>Publication date<input type="date" value={fields.date} onChange={e => field("date", e.target.value)} /></label>

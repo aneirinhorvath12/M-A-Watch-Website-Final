@@ -1,0 +1,1 @@
+ALTER TABLE `publications` ADD `contributors` text DEFAULT '[]' NOT NULL;

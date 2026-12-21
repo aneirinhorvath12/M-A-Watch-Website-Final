@@ -225,7 +225,7 @@ function mockD1(store) {
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
         : name === "team_members"
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
@@ -756,7 +756,7 @@ function securityD1({
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
         : name === "team_members"
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,

@@ -14,6 +14,8 @@ import {
 } from "@/lib/site-content";
 
 const MAX_REQUEST_BYTES = 64_000;
+const CONFLICT_MESSAGE =
+  "Someone else changed this section after you opened it. Your text is still in the editor: copy anything you need, then reload the page to see their version.";
 
 export async function PATCH(
   request: Request,
@@ -36,13 +38,28 @@ export async function PATCH(
   if (intent !== "save" && intent !== "publish") {
     return apiError("Unsupported content action.", 400);
   }
+  // Optimistic concurrency: the editor echoes the updated_at it loaded (null
+  // before the section has ever been saved).
+  const expectedVersion =
+    payload.version === null
+      ? null
+      : Number.isSafeInteger(payload.version)
+        ? (payload.version as number)
+        : undefined;
+  if (expectedVersion === undefined) {
+    return apiError("This editor is out of date. Copy your changes, then reload the page.", 409);
+  }
 
   await ensureDatabase();
   const current = await database()
-    .prepare("SELECT draft_value, published_value FROM content_entries WHERE key = ?")
+    .prepare("SELECT draft_value, published_value, updated_at FROM content_entries WHERE key = ?")
     .bind(key)
-    .first<{ draft_value: string; published_value: string }>();
+    .first<{ draft_value: string; published_value: string; updated_at: number }>();
+  if ((current?.updated_at ?? null) !== expectedVersion) return apiError(CONFLICT_MESSAGE, 409);
   const now = Date.now();
+  // The guarded writes below are authoritative; the check above only avoids
+  // work. updated_at always advances, even within one millisecond.
+  let version: number | undefined;
   let discardedInfoAssets = new Set<string>();
 
   if (intent === "save") {
@@ -57,18 +74,27 @@ export async function PATCH(
         [...previousDraft].filter((assetId) => !nextDraft.has(assetId) && !published.has(assetId)),
       );
     }
-    await database()
-      .prepare(
-        `INSERT INTO content_entries
-         (key, draft_value, published_value, updated_by, updated_at, published_at)
-         VALUES (?, ?, ?, ?, ?, NULL)
-         ON CONFLICT(key) DO UPDATE SET
-           draft_value = excluded.draft_value,
-           updated_by = excluded.updated_by,
-           updated_at = excluded.updated_at`,
-      )
-      .bind(key, json, current?.published_value ?? "{}", auth.actor.id, now)
-      .run();
+    const saved = await (expectedVersion === null
+      ? database()
+          .prepare(
+            `INSERT INTO content_entries
+             (key, draft_value, published_value, updated_by, updated_at, published_at)
+             VALUES (?, ?, '{}', ?, ?, NULL)
+             ON CONFLICT(key) DO NOTHING
+             RETURNING updated_at`,
+          )
+          .bind(key, json, auth.actor.id, now)
+      : database()
+          .prepare(
+            `UPDATE content_entries
+             SET draft_value = ?, updated_by = ?, updated_at = MAX(?, updated_at + 1)
+             WHERE key = ? AND updated_at = ?
+             RETURNING updated_at`,
+          )
+          .bind(json, auth.actor.id, now, key, expectedVersion)
+    ).first<{ updated_at: number }>();
+    if (!saved) return apiError(CONFLICT_MESSAGE, 409);
+    version = saved.updated_at;
   } else {
     if (!current) return apiError("Save a draft before publishing this section.", 409);
     const validation = validateManagedContent(
@@ -85,17 +111,18 @@ export async function PATCH(
         [...previousPublished].filter((assetId) => !nextPublished.has(assetId)),
       );
     }
-    const result = await database()
+    const published = await database()
       .prepare(
         `UPDATE content_entries
-         SET published_value = ?, updated_by = ?, updated_at = ?, published_at = ?
-         WHERE key = ?`,
+         SET published_value = ?, updated_by = ?, updated_at = MAX(?, updated_at + 1),
+             published_at = ?
+         WHERE key = ? AND updated_at = ?
+         RETURNING updated_at`,
       )
-      .bind(JSON.stringify(validation.value), auth.actor.id, now, now, key)
-      .run();
-    if ((result.meta.changes ?? 0) !== 1) {
-      return apiError("The saved draft could not be published.", 409);
-    }
+      .bind(JSON.stringify(validation.value), auth.actor.id, now, now, key, expectedVersion)
+      .first<{ updated_at: number }>();
+    if (!published) return apiError(CONFLICT_MESSAGE, 409);
+    version = published.updated_at;
   }
 
   await writeAudit({
@@ -128,6 +155,7 @@ export async function PATCH(
   }
   return Response.json({
     ok: true,
+    version,
     message: intent === "publish"
       ? "Saved draft published."
       : "Draft saved; public content is unchanged.",

@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  identityHostEntries,
+  isBareHostname,
+  isDeployedEnvironment,
+} from "@/lib/runtime-readiness";
 
 export type ChatGPTUser = {
   userId: string;
@@ -93,21 +98,23 @@ function safeDecodeURIComponent(value: string): string | null {
 
 /**
  * Identity headers are only trustworthy when they were set by the hosting
- * platform's authenticating proxy. When ADMIN_IDENTITY_HOSTS is configured
- * (comma-separated hostnames), requests that reach the Worker on any other
- * host, such as a directly exposed workers.dev route, are treated as
- * anonymous even if they carry identity headers.
+ * platform's authenticating proxy. Requests that reach the Worker on a host
+ * outside ADMIN_IDENTITY_HOSTS (comma-separated hostnames), such as a directly
+ * exposed workers.dev route, are treated as anonymous even if they carry
+ * identity headers. An empty list trusts every host only outside a deployed
+ * environment (local development); a deployed environment fails closed.
  */
 export function isTrustedIdentityHost(
   hostHeader: string | null,
   configured: string | undefined = (env as { ADMIN_IDENTITY_HOSTS?: string })
     .ADMIN_IDENTITY_HOSTS,
+  runtime: Parameters<typeof isDeployedEnvironment>[0] = env as Parameters<
+    typeof isDeployedEnvironment
+  >[0],
 ): boolean {
-  const allowed = (configured ?? "")
-    .split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean);
-  if (!allowed.length) return true;
+  const allowed = identityHostEntries(configured);
+  if (!allowed.length) return !isDeployedEnvironment(runtime);
   const host = (hostHeader ?? "").trim().toLowerCase().replace(/:\d+$/, "");
-  return Boolean(host) && allowed.includes(host);
+  // Malformed entries (scheme, port, wildcard) never match a request host.
+  return Boolean(host) && allowed.some((entry) => isBareHostname(entry) && entry === host);
 }

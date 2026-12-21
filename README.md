@@ -87,6 +87,8 @@ Sites environment controls and must never be committed.
 | `NEXT_PUBLIC_SITE_URL` | Canonical public URL used by metadata and sitemap output | Set for each environment |
 | `REQUIRE_PRODUCTION_SERVICES` | Makes health checks fail closed when launch integrations are absent | Set `true` only for accepted staging/production |
 | `ANALYTICS_ENABLED` | Enables cookie-free first-party daily aggregate counters; any value other than exact `true` disables collection | Explicit approval required before production enforcement |
+| `ADMIN_IDENTITY_HOSTS` | Comma-separated bare hostnames whose sign-in identity headers are trusted; required in any deployed environment | Set for each environment; include the canonical hostname |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on the application form; both or neither (the secret is a secret) | Create the widget, then set both |
 | `INITIAL_SUPER_USER_EMAIL` | The only identity allowed to create the first Super User when the user table is empty | Required before first admin sign-in |
 | `MAINTENANCE_TOKEN` | Bearer secret for an external scheduler calling `POST /api/maintenance` | Required only for the HTTP scheduler path |
 | `MAINTENANCE_SCHEDULER_ENABLED` | Explicit assertion that one recurring maintenance scheduler is enabled and monitored | Set `true` only after provisioning and a successful test run |
@@ -104,15 +106,24 @@ The first-admin bootstrap fails closed when `INITIAL_SUPER_USER_EMAIL` is absent
 or does not match the signed-in identity. Set it before anyone visits the admin
 area in a new environment.
 
+A deployed environment is one with `REQUIRE_PRODUCTION_SERVICES=true` or an
+HTTPS `NEXT_PUBLIC_SITE_URL` on a public host. There, an empty or malformed
+`ADMIN_IDENTITY_HOSTS` signs everyone out and `/api/health` returns `503`
+(`checks.identityHosts` is `ok` when required and valid, `not-required`
+locally). Local `http://localhost` development keeps trusting every host when
+the list is empty.
+
 When `REQUIRE_PRODUCTION_SERVICES=true`, `/api/health` also requires a canonical
-HTTPS URL, an initial Super User, explicitly enabled first-party analytics,
+HTTPS URL whose hostname is in `ADMIN_IDENTITY_HOSTS`, Turnstile keys, an initial Super User, explicitly enabled first-party analytics,
 transactional email, malware scanning and PDF parsing, plus maintenance heartbeat
 and failure-alert destinations. It reports
 only a coarse unavailable state publicly; missing setting labels are written to
 protected runtime logs.
 
 Application intake also requires the canonical HTTPS URL because administrator
-notifications contain an authenticated absolute link to the applicant record.
+summaries contain authenticated absolute links to the applicant records.
+Administrators receive at most one summary email per hour listing that hour's
+applications, instead of one email per application.
 
 Analytics uses only the same-origin `POST /api/analytics` endpoint and the
 `analytics_daily` D1 table. It stores daily low-cardinality counters, not event
@@ -126,7 +137,9 @@ aggregate report at `/admin/analytics`.
 - `GET` or `HEAD /api/health` checks D1 and private R2 readiness without exposing
   record or provider details.
 - The [Cloudflare scheduler](ops/maintenance/worker.mjs) is deployed separately
-  from the site. Its five-minute trigger checks site health by default.
+  from the site. Its one-minute trigger checks site health by default; each
+  maintenance run claims five jobs, or up to ten when `MAINTENANCE_JOB_LIMIT`
+  is raised (see [operations](docs/operations.md)).
   Run `node --test ops/maintenance/scheduler.test.mjs` for offline checks.
   Store the same `MAINTENANCE_TOKEN` secret in the scheduler, site and GitHub.
 - Set the GitHub Actions repository variable `EXTERNAL_MAINTENANCE_ACTIVE=true`

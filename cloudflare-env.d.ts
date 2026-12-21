@@ -26,7 +26,10 @@ declare namespace Cloudflare {
     ANALYTICS_ENABLED?: string;
     INITIAL_SUPER_USER_EMAIL?: string;
     ADMIN_IDENTITY_HOSTS?: string;
+    TURNSTILE_SITE_KEY?: string;
+    TURNSTILE_SECRET_KEY?: string;
     MAINTENANCE_TOKEN?: string;
+    MAINTENANCE_JOB_LIMIT?: string;
     MAINTENANCE_HEARTBEAT_URL?: string;
     MAINTENANCE_ALERT_WEBHOOK_URL?: string;
     MAINTENANCE_ALERT_WEBHOOK_TOKEN?: string;

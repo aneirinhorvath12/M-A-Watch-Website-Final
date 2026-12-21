@@ -131,7 +131,7 @@ export const ADMIN_GUIDE: GuideSection[] = [
         type: "list",
         items: [
           "Feature on the homepage: each division gets one spot. The newest featured report with a cover wins. If none are featured, the latest report with a cover is shown.",
-          "Cover image: optional JPEG, PNG or WebP with a short description for readers who cannot see it. Without one, the standard M&A Watch cover is used.",
+          "Cover image: optional JPEG, PNG or WebP with a short description for readers who cannot see it. Without one, the standard M&A Watch cover is used. Super Users may see Prepare previews on the Publications list, which makes smaller copies of older covers.",
         ],
       },
       { type: "heading", text: "Change or remove a live report" },

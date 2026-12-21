@@ -115,7 +115,7 @@ export function HomePageContent({
       {stories.length ? (
         <ResearchHome stories={stories.slice(0, 4)} total={stories.length}
           sectors={[...new Set(stories.map(story => story.sector))].sort()}
-          leads={features} latest={latest} featuredLabel={hero.featuredLabel} />
+          latest={latest} />
       ) : (
         <section className={society.split} aria-label={hero.deskLabel}>
           <div>

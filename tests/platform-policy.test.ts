@@ -121,13 +121,14 @@ test("database readiness requires the migration-owned security fields", () => {
       name === "background_jobs"
         ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
         : name === "publications"
-          ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
+          ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT, edit_version INTEGER)"
           : name === "team_members"
             ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
             : `CREATE TABLE ${name} (id TEXT)`,
   }));
   definitions.push(
     { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publications_edit_version", sql: "CREATE TRIGGER publications_edit_version AFTER UPDATE ON publications" },
     { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
     {
       name: "analytics_daily",

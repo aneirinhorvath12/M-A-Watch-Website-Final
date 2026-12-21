@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { usePublicationEditSession } from "./PublicationEditSession";
 import styles from "./admin.module.css";
 
 const subscribe = () => () => {};
@@ -41,6 +42,7 @@ export function ActionForm({
   onSuccessMessage = "Saved.",
 }: ActionFormProps) {
   const router = useRouter();
+  const session = usePublicationEditSession();
   // A native submission before hydration would put the form fields in the URL.
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [pending, setPending] = useState(false);
@@ -52,11 +54,13 @@ export function ActionForm({
     event.preventDefault();
     if (pending) return;
     if (confirmation && !window.confirm(confirmation)) return;
+    const formData = new FormData(event.currentTarget);
+    if (session && !session.begin()) return;
+    if (session) formData.set("expectedVersion", String(session.currentVersion()));
     setPending(true);
     setMessage("");
     setError("");
 
-    const formData = new FormData(event.currentTarget);
     const init: RequestInit = { method, headers: { Accept: "application/json" } };
     if (mode === "cover" || mode === "form-data") {
       const file = formData.get("cover");
@@ -86,13 +90,22 @@ export function ActionForm({
         error?: string;
         redirect?: string;
         message?: string;
+        version?: number;
       };
       if (!response.ok) throw new Error(result.error || "The change could not be saved.");
+      session?.finish(result.version);
       setMessage(result.message || onSuccessMessage);
+      // Restoring a revision or replacing the source deliberately replaces
+      // the editor's document. Details and cover saves keep the buffer.
+      if (session && !action.endsWith("/cover") && formData.get("intent") !== "save") {
+        window.location.reload();
+        return;
+      }
       const target = result.redirect || redirectTo;
       if (target) router.push(target);
       router.refresh();
     } catch (cause) {
+      session?.finish();
       setError(cause instanceof Error ? cause.message : "The change could not be saved.");
     } finally {
       setPending(false);
@@ -101,8 +114,8 @@ export function ActionForm({
 
   return (
     <form aria-busy={pending} aria-describedby={statusId} className={className} onSubmit={submit}>
-      {children}
-      <button type="submit" className={buttonClass(buttonTone)} disabled={!ready || pending}>
+      {session ? <fieldset disabled={session.busy} className={styles.actionFields}>{children}</fieldset> : children}
+      <button type="submit" className={buttonClass(buttonTone)} disabled={!ready || pending || session?.busy}>
         {pending ? pendingLabel : submitLabel}
       </button>
       <div

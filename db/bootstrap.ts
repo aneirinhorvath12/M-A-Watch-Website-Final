@@ -23,21 +23,20 @@ export async function ensureDatabase(): Promise<void> {
   }
 }
 
-async function verifyMigratedSchemaAndSeed(): Promise<void> {
-  const db = env.DB;
+export async function verifyDatabaseSchema(db: D1Database): Promise<boolean> {
   const schema = await db
     .prepare(
       `SELECT name, sql,
          (EXISTS (SELECT 1 FROM application_settings WHERE id = 1)
           AND EXISTS (SELECT 1 FROM maintenance_state WHERE id = 1)) AS seeded
        FROM sqlite_schema
-       WHERE type = 'table'
+       WHERE type IN ('table', 'trigger')
          AND name IN (
            'admin_users', 'publications', 'publication_revisions', 'publication_drafts', 'applicants',
            'applicant_notes', 'applicant_status_history',
            'team_members', 'content_entries', 'rate_limits',
            'application_settings', 'audit_log', 'background_jobs',
-           'analytics_daily', 'maintenance_state'
+           'analytics_daily', 'maintenance_state', 'publications_edit_version'
          )`,
     )
     .all<SchemaDefinition & { seeded: number }>();
@@ -48,8 +47,12 @@ async function verifyMigratedSchemaAndSeed(): Promise<void> {
     );
   }
 
-  // Existing deployments should not make two writes on every cold start.
-  if (schema.results[0]?.seeded === 1) return;
+  return schema.results[0]?.seeded === 1;
+}
+
+async function verifyMigratedSchemaAndSeed(): Promise<void> {
+  const db = env.DB;
+  if (await verifyDatabaseSchema(db)) return;
 
   await db
     .prepare(

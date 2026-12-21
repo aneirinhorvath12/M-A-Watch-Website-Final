@@ -174,7 +174,7 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.equal((await act("discard", draft().version, {}, undone.base)).status, 200);
   assert.equal((await act("withdraw", null, {}, undone.base)).status, 200);
   const saveDetails = credits => call(endpoint, { intent: "save", credits: JSON.stringify(credits),
-    expectedUpdatedAt: row().updated_at }, true, "PATCH");
+    expectedVersion: row().edit_version }, true, "PATCH");
   assert.equal((await saveDetails(credits)).status, 200);
   assert.deepEqual(JSON.parse(row().contributors), credits.slice(1));
   assert.equal((await saveDetails([credits[0]])).status, 200);

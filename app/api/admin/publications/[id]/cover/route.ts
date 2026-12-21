@@ -1,7 +1,8 @@
+import { matchesPublicationVersion, PUBLICATION_CONFLICT } from "@/lib/publication-edit-version";
 import { getPublicationAdmin } from "@/lib/admin-data";
 import { conflict, getDraft, releaseUnusedCover, saveDraft, workingCopy } from "@/lib/publications/live-draft";
 import { ensureDatabase } from "@/db/bootstrap";
-import { apiError, authorizeAdminRequest } from "@/lib/admin-api";
+import { apiError, authorizeAdminRequest, readJsonObject } from "@/lib/admin-api";
 import { CARD_WIDTH, MAX_CARD_BYTES } from "@/lib/cover-thumbnail";
 import { writeAudit } from "@/lib/audit";
 import {
@@ -20,6 +21,7 @@ import { database, privateFiles } from "@/lib/platform";
 export const dynamic = "force-dynamic";
 
 type PublicationCoverRow = {
+  edit_version: number;
   id: string;
   status: string;
   cover_image_key: string | null;
@@ -40,7 +42,10 @@ export async function POST(
   }
   const upload = await readBoundedImageForm(request, MAX_MANAGED_IMAGE_MULTIPART_BYTES + MAX_CARD_BYTES);
   if (!upload.ok) return apiError(upload.error, upload.status);
-  if (upload.form.has("base") && publication.status !== "published") return apiError(conflict, 409);
+  if (publication.status !== "published" && (upload.form.has("base") ||
+      !matchesPublicationVersion(upload.form.get("expectedVersion"), publication.edit_version))) {
+    return apiError(PUBLICATION_CONFLICT, 409);
+  }
   const live = publication.status === "published" ? await getPublicationAdmin(id) : null;
   const draft = live ? await getDraft(id) : null;
   if (publication.status === "published" && (!live || live.status !== "published" ||
@@ -95,11 +100,11 @@ export async function POST(
     const updated = await database()
       .prepare(
         `UPDATE publications SET cover_image_key = ?, updated_by = ?, updated_at = ?
-         WHERE id = ? AND status <> 'published' AND cover_image_key IS ?`,
+         WHERE id = ? AND status <> 'published' AND edit_version = ? AND cover_image_key IS ?`,
       )
-      .bind(storedReference, auth.actor.id, now, publication.id, publication.cover_image_key)
+      .bind(storedReference, auth.actor.id, now, publication.id, publication.edit_version, publication.cover_image_key)
       .run();
-    if ((updated.meta.changes ?? 0) !== 1) {
+    if ((updated.meta.changes ?? 0) < 1) {
       await deleteCoverFiles(publication.id, reference);
       return apiError("The cover changed in another session. Refresh and try again.", 409);
     }
@@ -126,6 +131,7 @@ export async function POST(
   return Response.json({
     ok: true,
     cover: { src, alt, width: image.width, height: image.height },
+    version: publication.edit_version + 1,
     message: "Publication cover saved.",
   }, { status: 201 });
 }
@@ -141,17 +147,19 @@ export async function DELETE(
   const publication = await getPublication(id);
   if (!publication) return apiError("Publication not found.", 404);
   if (publication.status === "published") return apiError("Remove the cover from Report details in a private draft.", 409);
+  const payload = await readJsonObject(request);
+  if (!matchesPublicationVersion(payload?.expectedVersion, publication.edit_version)) return apiError(PUBLICATION_CONFLICT, 409);
   const current = parsePublicationCoverReference(publication.cover_image_key);
   if (!current) return Response.json({ ok: true, message: "No managed cover was set." });
   const now = Date.now();
   const removed = await database()
     .prepare(
       `UPDATE publications SET cover_image_key = NULL, updated_by = ?, updated_at = ?
-       WHERE id = ? AND status <> 'published' AND cover_image_key = ?`,
+       WHERE id = ? AND status <> 'published' AND edit_version = ? AND cover_image_key = ?`,
     )
-    .bind(auth.actor.id, now, publication.id, publication.cover_image_key)
+    .bind(auth.actor.id, now, publication.id, publication.edit_version, publication.cover_image_key)
     .run();
-  if ((removed.meta.changes ?? 0) !== 1) {
+  if ((removed.meta.changes ?? 0) < 1) {
     return apiError("The cover changed in another session. Refresh and try again.", 409);
   }
   try {
@@ -170,12 +178,12 @@ export async function DELETE(
     throw cause;
   }
   await releaseUnusedCover(publication.id, publication.cover_image_key);
-  return Response.json({ ok: true, message: "Publication cover removed." });
+  return Response.json({ ok: true, version: publication.edit_version + 1, message: "Publication cover removed." });
 }
 
 async function getPublication(id: string): Promise<PublicationCoverRow | null> {
   return database()
-    .prepare("SELECT id, status, cover_image_key FROM publications WHERE id = ? LIMIT 1")
+    .prepare("SELECT id, status, cover_image_key, edit_version FROM publications WHERE id = ? LIMIT 1")
     .bind(id)
     .first<PublicationCoverRow>();
 }

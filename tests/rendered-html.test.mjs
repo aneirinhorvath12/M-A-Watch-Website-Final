@@ -225,13 +225,14 @@ function mockD1(store) {
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT, edit_version INTEGER)"
         : name === "team_members"
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push(
     { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publications_edit_version", sql: "CREATE TRIGGER publications_edit_version AFTER UPDATE ON publications" },
     { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
   );
   schema.push({
@@ -756,13 +757,14 @@ function securityD1({
     sql: name === "background_jobs"
       ? "CREATE TABLE background_jobs (id TEXT, claim_token TEXT)"
       : name === "publications"
-        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT)"
+        ? "CREATE TABLE publications (id TEXT, industry TEXT, advisors TEXT, contributors TEXT, edit_version INTEGER)"
         : name === "team_members"
           ? "CREATE TABLE team_members (id TEXT, university TEXT, university_latitude REAL, university_longitude REAL, stage TEXT, consent_at INTEGER, account_id TEXT, show_on_map INTEGER)"
           : `CREATE TABLE ${name} (id TEXT)`,
   }));
   schema.push(
     { name: "publication_revisions", sql: "CREATE TABLE publication_revisions (id TEXT, report_details TEXT)" },
+    { name: "publications_edit_version", sql: "CREATE TRIGGER publications_edit_version AFTER UPDATE ON publications" },
     { name: "publication_drafts", sql: "CREATE TABLE publication_drafts (publication_id TEXT, base_updated_at INTEGER)" },
   );
   schema.push({
@@ -1436,6 +1438,7 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
     featured: 0,
     created_at: 1_000,
     updated_at: 2_000,
+    edit_version: 0,
     published_at: null,
   };
   const mutationHeaders = {
@@ -1453,7 +1456,7 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
     identity: admin,
     method: "PATCH",
     headers: mutationHeaders,
-    body: JSON.stringify({ intent: "manual_draft" }),
+    body: JSON.stringify({ intent: "manual_draft", expectedVersion: 0 }),
   });
   assert.equal(recovery.status, 200);
   const recoveryUpdate = recoveryD1.calls.find(
@@ -1479,7 +1482,7 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
     identity: admin,
     method: "PATCH",
     headers: mutationHeaders,
-    body: JSON.stringify({ intent: "manual_draft" }),
+    body: JSON.stringify({ intent: "manual_draft", expectedVersion: 0 }),
   });
   assert.equal(bypass.status, 200);
   const bypassUpdate = bypassD1.calls.find(
@@ -1502,7 +1505,7 @@ test("an admin can recover a parser failure and acknowledge retained warnings", 
     identity: admin,
     method: "PATCH",
     headers: mutationHeaders,
-    body: JSON.stringify({ intent: "acknowledge_warnings" }),
+    body: JSON.stringify({ intent: "acknowledge_warnings", expectedVersion: 0 }),
   });
   assert.equal(acknowledged.status, 200);
   const acknowledgeUpdate = acknowledgeD1.calls.find(
@@ -1540,6 +1543,7 @@ test("an admin can classify a publication for Industry Watch and record its advi
     featured: 0,
     created_at: 1_000,
     updated_at: 2_000,
+    edit_version: 0,
     published_at: null,
   };
   const headers = {
@@ -1554,7 +1558,7 @@ test("an admin can classify a publication for Industry Watch and record its advi
       identity: admin,
       method: "PATCH",
       headers,
-      body: JSON.stringify({ intent: "save", ...body }),
+      body: JSON.stringify({ intent: "save", expectedVersion: 0, ...body }),
     });
     const update = d1.calls.find(
       (call) => call.operation === "run" && call.sql.includes("UPDATE publications SET title = ?"),
@@ -1566,19 +1570,19 @@ test("an admin can classify a publication for Industry Watch and record its advi
     { id: "summary", type: "heading", level: 3, content: [{ text: "Overview" }] },
     { id: "figure", type: "image", src: "/figures/example.png", width: 100, height: 100, alt: "" },
   ]);
-  const legacy = await save({ webBody });
+  const legacy = await save({ webBody, expectedVersion: undefined });
   assert.equal(legacy.response.status, 409);
   assert.equal(legacy.update, undefined);
-  const saved = await save({ webBody, expectedUpdatedAt: publication.updated_at });
+  const saved = await save({ webBody, expectedVersion: 0 });
   assert.equal(saved.response.status, 200);
   assert.ok((await saved.response.json()).updatedAt > publication.updated_at);
-  const review = await save({ webBody, expectedUpdatedAt: publication.updated_at, intent: "review" });
-  assert.equal(review.response.status, 422);
-  assert.match(await review.response.text(), /alternative text/);
+  const review = await save({ webBody, expectedVersion: 0, intent: "review" });
+  assert.equal(review.response.status, 409);
+  assert.match(await review.response.text(), /Save the editorial changes/);
   assert.equal(review.update, undefined);
 
   const classified = await save({ industry: "technology" });
-  const stale = await save({ webBody, expectedUpdatedAt: 1 });
+  const stale = await save({ webBody, expectedVersion: 1 });
   assert.equal(stale.response.status, 409);
   assert.equal(stale.update, undefined);
   assert.equal(classified.response.status, 200);
@@ -1676,6 +1680,7 @@ test("publication publish and source replacement reject a stale editorial snapsh
     featured: 0,
     created_at: 1_000,
     updated_at: 2_000,
+    edit_version: 0,
     published_at: null,
   };
   const d1 = securityD1({
@@ -1698,7 +1703,7 @@ test("publication publish and source replacement reject a stale editorial snapsh
     identity: admin,
     method: "PATCH",
     headers: { ...mutationHeaders, "content-type": "application/json" },
-    body: JSON.stringify({ intent: "publish" }),
+    body: JSON.stringify({ intent: "publish", expectedVersion: 0 }),
   });
   assert.equal(publish.status, 409);
   const guardedPublish = d1.calls.find(
@@ -1711,6 +1716,7 @@ test("publication publish and source replacement reject a stale editorial snapsh
 
   const replacementForm = new FormData();
   replacementForm.set("confirmReplace", "true");
+  replacementForm.set("expectedVersion", "0");
   replacementForm.set(
     "sourcePdf",
     new File(["%PDF-1.7 replacement"], "replacement.pdf", {
@@ -2629,7 +2635,7 @@ test("Admin image uploads derive dimensions from bytes for article, cover and In
   const admin = adminRow();
   const publication = {
     id: "publication_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    slug: "upload-target",
+    slug: "upload-target", edit_version: 0,
     status: "draft",
     cover_image_key: null,
   };
@@ -2641,6 +2647,7 @@ test("Admin image uploads derive dimensions from bytes for article, cover and In
   );
   const upload = async (path, field, includeAlt = false) => {
     const form = new FormData();
+    if (field === "cover") form.set("expectedVersion", "0");
     form.set(field, new File([png], "managed.png", { type: "image/png" }));
     form.set("width", "8192");
     form.set("height", "8192");
@@ -2805,8 +2812,14 @@ test("stored card previews require the current cover and fall back to the origin
   assert.equal(liveDelete.status, 409);
   assert.ok(!r2.deletes.includes(prefix + assetId));
   publication.status = "draft";
-  const removed = await fetchSecurityRoute(action, { d1, r2, identity: admin, method: "DELETE",
-    headers: { origin: "https://mawatch.test" } });
+  publication.edit_version = 4;
+  const remove = (expectedVersion) => fetchSecurityRoute(action, { d1, r2, identity: admin, method: "DELETE",
+    body: JSON.stringify({ expectedVersion }),
+    headers: { origin: "https://mawatch.test", "content-type": "application/json" } });
+  assert.equal((await remove()).status, 409);
+  assert.equal((await remove(3)).status, 409);
+  assert.ok(!r2.deletes.includes(prefix + assetId));
+  const removed = await remove(4);
   assert.equal(removed.status, 200);
   assert.deepEqual(r2.deletes.slice(-2), [prefix + assetId, prefix + cardId]);
 });

@@ -25,23 +25,21 @@ export async function GET(
   if (!isPublic && !(await getAdminActor())) return notFound();
   const key = publicationCoverKey(publication.id, assetId);
   if (!key) return notFound();
-  // Keep thumbnails behind the same live publication check as the original.
-  // New or replaced artwork falls through to the original without a second trip.
-  if (isPublic && reference.contentType === "image/webp" &&
-      new URL(request.url).searchParams.get("size") === "card") {
+  const card = isPublic && new URL(request.url).searchParams.get("size") === "card";
+  if (card && reference.cardId) {
+    const cardKey = publicationCoverKey(publication.id, reference.cardId);
+    const preview = cardKey && await privateFiles().get(cardKey).catch(() => null);
+    if (preview && preview.customMetadata?.original === assetId &&
+        (preview.httpMetadata?.contentType === "image/webp" || preview.httpMetadata?.contentType === "image/jpeg")) {
+      return imageResponse(preview.body, preview.size, preview.httpMetadata.contentType, true);
+    }
+  }
+  // Keep the original six version 31 previews available during migration.
+  if (card && !reference.cardId && reference.contentType === "image/webp") {
     const previews: Record<string, string> = (await import("@/lib/cover-previews.json")).default;
-    const preview = previews[assetId];
-    if (preview) {
-      const bytes = Uint8Array.from(atob(preview), c => c.charCodeAt(0));
-      return new Response(bytes, {
-        headers: {
-          "Cache-Control": "public, max-age=300, s-maxage=300, must-revalidate",
-          "Content-Type": "image/webp",
-          "Content-Length": String(bytes.byteLength),
-          "Cross-Origin-Resource-Policy": "same-origin",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
+    if (previews[assetId]) {
+      const bytes = Uint8Array.from(atob(previews[assetId]), c => c.charCodeAt(0));
+      return imageResponse(bytes, bytes.byteLength, "image/webp", true);
     }
   }
   const object = await privateFiles().get(key);
@@ -51,12 +49,16 @@ export async function GET(
     !safeManagedImageContentType(contentType) ||
     contentType !== reference.contentType
   ) return notFound();
-  return new Response(object.body, {
+  return imageResponse(object.body, object.size, contentType, isPublic);
+}
+
+function imageResponse(body: BodyInit, size: number, contentType: string, isPublic: boolean) {
+  return new Response(body, {
     headers: {
       "Cache-Control": isPublic
         ? "public, max-age=300, s-maxage=300, must-revalidate"
         : "private, no-store, max-age=0",
-      "Content-Length": String(object.size),
+      "Content-Length": String(size),
       "Content-Type": contentType,
       "Cross-Origin-Resource-Policy": "same-origin",
       "X-Content-Type-Options": "nosniff",

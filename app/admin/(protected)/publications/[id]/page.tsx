@@ -129,7 +129,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
           {publication.status !== "archived" ? (
             <ActionForm
               action={`/api/admin/publications/${id}/cover`}
-              mode="form-data"
+              mode="cover"
               submitLabel={cover ? "Replace cover" : "Upload cover"}
               pendingLabel="Uploading…"
               buttonTone="secondary"

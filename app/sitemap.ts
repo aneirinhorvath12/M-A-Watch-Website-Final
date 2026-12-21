@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getLivePublishedPublications, getPublicationHref } from "@/lib/publications";
+import { getCardCatalogue, getPublicationHref } from "@/lib/publications";
 import { isTrainingVisible } from "@/lib/training-visibility";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: path === "" ? "weekly" as const : "monthly" as const,
       priority: path === "" ? 1 : path.includes("reports") || path === "/markets" ? 0.8 : 0.6,
     })),
-    ...(await getLivePublishedPublications()).map((publication) => ({
+    ...(await getCardCatalogue()).map((publication) => ({
       url: `${base}${getPublicationHref(publication)}`,
       lastModified: new Date(publication.updatedAt),
       changeFrequency: "monthly" as const,

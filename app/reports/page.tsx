@@ -31,7 +31,7 @@ export default async function ReportsPage({
   const query = parsePublicationSearchParams(await searchParams);
   const [result, filters] = await Promise.all([
     searchLivePublishedPublications({ ...query, pageSize: 6 }),
-    getLivePublicationFilters(),
+    getLivePublicationFilters(undefined, query.q),
   ]);
 
   return (

@@ -1,4 +1,4 @@
-import { formatPublicationDate, getLivePublishedPublications, type Publication } from "@/lib/publications";
+import { formatPublicationDate, getCardCatalogue, type Publication } from "@/lib/publications";
 import { storyFor } from "@/lib/publications/front-page";
 import { getTeamMemberBySlug } from "@/lib/team-directory";
 import { publicationsByMember } from "@/lib/team-profiles";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 async function publishedWork(name: string): Promise<Publication[]> {
   try {
-    return publicationsByMember(name, await getLivePublishedPublications());
+    return publicationsByMember(name, await getCardCatalogue());
   } catch {
     // The profile still shows the person when research cannot be loaded.
     return [];

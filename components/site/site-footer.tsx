@@ -51,7 +51,7 @@ export function SiteFooter({
   return (
     <footer className="site-footer">
       <div className="footer-line">
-        <Link href="/" className="footer-home" aria-label="M&A Watch home">
+        <Link prefetch={false} href="/" className="footer-home" aria-label="M&A Watch home">
           <Image src="/brand/logo-white-mark-96.png" width={25} height={24} alt="" unoptimized />
           © {new Date().getFullYear()} M&amp;A Watch
         </Link>
@@ -60,8 +60,8 @@ export function SiteFooter({
           {contact.socialLinks.map(social => <SocialLink key={social.href + social.label} {...social} />)}
         </div>
         <nav aria-label="Footer">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+          <Link prefetch={false} href="/privacy">Privacy</Link>
+          <Link prefetch={false} href="/terms">Terms</Link>
           <details ref={menu} onKeyDown={event => {
             if (event.key === "Escape") {
               event.currentTarget.open = false;
@@ -73,9 +73,9 @@ export function SiteFooter({
               if ((event.target as Element).closest("a") && menu.current) menu.current.open = false;
             }}>
               <p>{contact.body}</p>
-              <Link href="/retention">Data retention</Link>
-              <Link href="/accessibility">Accessibility</Link>
-              <Link href="/admin/login">Admin sign in</Link>
+              <Link prefetch={false} href="/retention">Data retention</Link>
+              <Link prefetch={false} href="/accessibility">Accessibility</Link>
+              <Link prefetch={false} href="/admin/login">Admin sign in</Link>
               <small>Independent analysis. Not investment or legal advice.</small>
             </div>
           </details>

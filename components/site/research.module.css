@@ -235,13 +235,11 @@
   .searchBar input { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .enter, .sheet[open] { animation: arrive .34s ease-out; }
-  .backdrop { animation: fade .38s ease-out; }
+  .sheet[open] { animation: arrive .34s ease-out; }
   .tile img { transition: transform .5s cubic-bezier(.15,.68,.17,1); }
   .tile:hover img { transform: scale(1.045); }
   .read, .join, .quickAction a, .browse > * { transition: transform .2s; }
   :is(.read, .join, .quickAction a, .browse > *):hover { transform: scale(1.035); }
 }
 @keyframes arrive { from { opacity: .25; transform: translateY(7px); } }
-@keyframes fade { from { opacity: .65; } }
 @media print { .header { display: none; } }

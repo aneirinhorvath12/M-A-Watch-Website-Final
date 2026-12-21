@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomePageContent } from "@/components/site/home-page-content";
-import { getHomeCatalogue } from "@/lib/publications";
+import { getCardCatalogue } from "@/lib/publications";
 import {
   getHomepageCopy,
   getPublicTeamMembers,
@@ -24,7 +24,7 @@ export default async function Home() {
     copy,
     teamMembers,
   ] = await Promise.all([
-    getHomeCatalogue(),
+    getCardCatalogue(),
     getHomepageCopy(),
     getPublicTeamMembers(),
   ]);

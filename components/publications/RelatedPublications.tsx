@@ -18,7 +18,7 @@ export function RelatedPublications({
       <div className={styles.pageContainer}>
         <div className={styles.relatedHeader}>
           <h2 id="related-publications-title">{title}</h2>
-          <Link
+          <Link prefetch={false}
             href={publications[0]?.type === "markets" ? "/markets" : `/reports/${publications[0]?.type}`}
           >
             View all <span aria-hidden="true">→</span>

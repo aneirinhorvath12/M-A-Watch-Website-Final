@@ -29,9 +29,9 @@ export function IndustryWatchPage({
       <section className={styles.collectionHero}>
         <div className={styles.pageContainer}>
           <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
+            <Link prefetch={false} href="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/reports">Reports</Link>
+            <Link prefetch={false} href="/reports">Reports</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">Industry Watch</span>
           </nav>
@@ -53,7 +53,7 @@ export function IndustryWatchPage({
         <div className={styles.pageContainer}>
           <nav className={styles.industryTypeFilter} aria-label="Filter by research type">
             {TYPE_FILTERS.map((filter) => (
-              <Link
+              <Link prefetch={false}
                 aria-current={filter.type === activeType ? "page" : undefined}
                 href={filter.type ? `/reports/industry?type=${filter.type}` : "/reports/industry"}
                 key={filter.label}
@@ -110,7 +110,7 @@ export function IndustryWatchPage({
               <span aria-hidden="true">⌁</span>
               <h2>No publications yet</h2>
               <p>New research appears here by industry as soon as it is published.</p>
-              <Link href="/reports">View all reports</Link>
+              <Link prefetch={false} href="/reports">View all reports</Link>
             </div>
           )}
         </div>

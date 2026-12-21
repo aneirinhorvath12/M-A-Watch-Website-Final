@@ -1,4 +1,4 @@
-import { getLivePublicPublication, getLivePublishedPublications } from "@/lib/publications";
+import { getLivePublicPublication, getCardCatalogue } from "@/lib/publications";
 import { excerpt, storyFor } from "@/lib/publications/front-page";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     return Response.json({ text: excerpt(report), authors: report.authors }, { headers });
   }
 
-  const reports = await getLivePublishedPublications();
+  const reports = await getCardCatalogue();
   return Response.json(reports.map(report => ({
     story: storyFor(report),
     terms: [report.title, ...report.authors, report.chapter, ...(report.advisors ?? [])].join(" "),

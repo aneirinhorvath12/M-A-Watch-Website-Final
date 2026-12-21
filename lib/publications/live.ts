@@ -135,8 +135,8 @@ export async function getLivePublicArticlePublication(
 export async function searchLivePublishedPublications(
   query: PublicationQuery = {},
 ): Promise<PublicationSearchResult> {
-  const publications = await getLivePublishedPublications(query.type);
   const q = normalise(query.q ?? "");
+  const publications = await (q ? getLivePublishedPublications : getCardCatalogue)(query.type);
   const by = normalise(query.by ?? "");
   const filtered = publications.filter((publication) => {
     if (query.year && !publication.publicationDate.startsWith(`${query.year}-`)) return false;
@@ -157,8 +157,9 @@ export async function searchLivePublishedPublications(
 
 export async function getLivePublicationFilters(
   type?: PublicationType,
+  search?: string,
 ): Promise<PublicationFilters> {
-  const publications = await getLivePublishedPublications(type);
+  const publications = await (search ? getLivePublishedPublications : getCardCatalogue)(type);
   return {
     years: Array.from(new Set(publications.map((item) => item.publicationDate.slice(0, 4))))
       .sort((a, b) => b.localeCompare(a)),
@@ -201,13 +202,13 @@ export async function getLiveAdjacentPublications(publication: Publication): Pro
   };
 }
 
-// The front page never searches report text. Avoid transferring the full-text
-// index, then splitting it into thousands of unused keyword strings.
-export function getHomeCatalogue() {
-  return usesDemoCatalogue() ? getLivePublishedPublications() : readPublishedRows(undefined, undefined, true);
-}
+// Most listings need dates, bylines and artwork only. Keep the full keyword
+// index for text searches and related-report scoring.
+export const getCardCatalogue = cache(async (type?: PublicationType) =>
+  usesDemoCatalogue() ? getLivePublishedPublications(type) : readPublishedRows(type, undefined, true)
+);
 
-async function readPublishedRows(type?: PublicationType, slug?: string, home = false): Promise<Publication[]> {
+async function readPublishedRows(type?: PublicationType, slug?: string, cardsOnly = false): Promise<Publication[]> {
   await ensureDatabase();
   const clauses = ["status = 'published'"];
   const values: string[] = [];
@@ -229,7 +230,7 @@ async function readPublishedRows(type?: PublicationType, slug?: string, home = f
     .prepare(
       `SELECT id, type, title, slug, summary, publication_date, status, authors, chapter, industry, advisors,
         ${detailColumns},
-        ${home ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
+        ${cardsOnly ? "'{}' AS structured_metadata, featured, '' AS search_text" : "structured_metadata, featured, search_text"}, created_at, updated_at, published_at
        FROM publications WHERE ${clauses.join(" AND ")}
        ORDER BY publication_date DESC`,
     )

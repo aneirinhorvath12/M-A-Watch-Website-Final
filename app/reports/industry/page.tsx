@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { IndustryWatchPage } from "@/components/publications";
 import {
-  getLivePublishedPublications,
+  getCardCatalogue,
   groupPublicationsByIndustry,
   parsePublicationSearchParams,
   type PublicationSearchParams,
@@ -28,6 +28,6 @@ export default async function IndustryWatchRoute({
   searchParams: Promise<PublicationSearchParams>;
 }) {
   const { type } = parsePublicationSearchParams(await searchParams);
-  const publications = await getLivePublishedPublications(type);
+  const publications = await getCardCatalogue(type);
   return <IndustryWatchPage activeType={type} groups={groupPublicationsByIndustry(publications)} />;
 }

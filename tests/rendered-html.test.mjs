@@ -62,13 +62,9 @@ test("server-renders the branded home page", async () => {
   assert.match(html, /src="\/brand\/logo-black-mark-96\.png"/i);
   assert.match(html, /src="\/brand\/logo-white-mark-96\.png"/i);
   assert.doesNotMatch(html, /_vinext\/image\?[^"']*logo-(?:black|white)-mark/i);
+  assert.doesNotMatch(html, /deal-ticker|Pause slideshow|Play slideshow/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|Starter Project/i);
 
-  const ticker = html.match(/<nav class="deal-ticker" aria-label="Latest reports">[\s\S]*?<\/nav>/)?.[0] ?? "";
-  assert.match(ticker, /<a href="\/markets\/markets-briefing-july-2026">Markets briefing — July 2026<\/a>/);
-  assert.match(ticker, /<a href="\/reports\/strategic\/amd-acquisition-zt-systems">/);
-  assert.match(ticker, /<ul class="deal-ticker__list deal-ticker__list--copy" aria-hidden="true">[\s\S]*tabindex="-1"/i);
-  assert.doesNotMatch(ticker, />(?:Strategy|Regulation|Valuation|Execution)</);
 });
 
 test("the header keeps the application link without a second recruitment panel", async () => {
@@ -395,7 +391,6 @@ test("D1-backed public pages render fresh published content on the next request"
     assert.match(firstHtml, /Managed empty research message/);
     assert.match(firstHtml, /01 \/ Managed purpose/);
     assert.match(firstHtml, /Managed current thinking/);
-    // The hero ticker lists the latest reports, not the managed rule labels.
     assert.doesNotMatch(firstHtml, /Managed rule one/);
     assert.match(firstHtml, /Research managed in the CMS/);
     assert.match(firstHtml, /Managed chapters/);

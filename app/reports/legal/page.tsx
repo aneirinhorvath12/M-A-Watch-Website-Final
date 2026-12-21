@@ -31,7 +31,7 @@ export default async function LegalReportsPage({
   const query = { ...parsed, type: undefined };
   const [result, filters] = await Promise.all([
     searchLivePublishedPublications({ ...query, type: "legal", pageSize: 6 }),
-    getLivePublicationFilters("legal"),
+    getLivePublicationFilters("legal", query.q),
   ]);
 
   return (

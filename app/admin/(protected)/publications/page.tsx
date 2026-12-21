@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { CoverPreviews } from "@/components/admin/CoverPreviews";
+import { CARD_WIDTH } from "@/lib/cover-thumbnail";
+import { parsePublicationCoverReference, publicationCoverPath } from "@/lib/managed-images";
 import { EmptyState, PageHeader, StatusBadge, adminStyles as styles } from "@/components/admin/AdminUI";
 import { d1LikePattern } from "@/lib/d1-query";
 import { PUBLICATION_STATUSES, formatAdminDate, titleCaseStatus, type PublicationStatus } from "@/lib/admin-data";
@@ -22,6 +25,22 @@ type Row = {
 
 function one(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.slice(0, 160) ?? "";
+}
+
+async function MissingCoverPreviews() {
+  const { results } = await database().prepare(
+    `SELECT id, cover_image_key FROM publications
+     WHERE status = 'published' AND cover_image_key IS NOT NULL
+       AND json_extract(CASE WHEN json_valid(cover_image_key) THEN cover_image_key END, '$.cardId') IS NULL
+     ORDER BY publication_date DESC LIMIT 200`,
+  ).all<{ id: string; cover_image_key: string }>();
+  const covers = results.flatMap(({ id, cover_image_key }) => {
+    const cover = parsePublicationCoverReference(cover_image_key);
+    if (!cover || cover.width <= CARD_WIDTH || cover.cardId) return [];
+    const src = publicationCoverPath(id, cover.assetId);
+    return src ? [{ id, assetId: cover.assetId, src }] : [];
+  });
+  return <CoverPreviews covers={covers} />;
 }
 
 export default async function PublicationsAdminPage({
@@ -127,6 +146,7 @@ export default async function PublicationsAdminPage({
           </EmptyState>
         )}
       </section>
+      {actor.role === "super_user" && <MissingCoverPreviews />}
     </>
   );
 }

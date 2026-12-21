@@ -24,6 +24,7 @@ export type InspectedManagedImage = {
 
 export type PublicationCoverReference = {
   schema: "publication-cover-v1";
+  cardId?: string;
   assetId: string;
   alt: string;
   width: number;
@@ -47,6 +48,7 @@ export async function inspectManagedImage(file: File): Promise<InspectedManagedI
 
 export async function readBoundedImageForm(
   request: Request,
+  maxBytes = MAX_MANAGED_IMAGE_MULTIPART_BYTES,
 ): Promise<
   | { ok: true; form: FormData }
   | { ok: false; error: string; status: 400 | 413 }
@@ -57,7 +59,7 @@ export async function readBoundedImageForm(
   const declared = request.headers.get("content-length");
   if (declared && /^\d+$/.test(declared)) {
     const length = Number(declared);
-    if (!Number.isSafeInteger(length) || length > MAX_MANAGED_IMAGE_MULTIPART_BYTES) {
+    if (!Number.isSafeInteger(length) || length > maxBytes) {
       return imageFormTooLarge();
     }
   }
@@ -70,7 +72,7 @@ export async function readBoundedImageForm(
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_MANAGED_IMAGE_MULTIPART_BYTES) {
+      if (total > maxBytes) {
         await reader.cancel("Managed image upload exceeds the request limit.");
         return imageFormTooLarge();
       }
@@ -145,6 +147,8 @@ export function parsePublicationCoverReference(
       typeof item.contentType !== "string" ||
       !SAFE_TYPES.has(item.contentType)
     ) return null;
+    if (item.cardId !== undefined && (typeof item.cardId !== "string" || !SAFE_ASSET_ID.test(item.cardId) ||
+      item.cardId === item.assetId || !/\.(jpg|webp)$/.test(item.cardId))) return null;
     return item as PublicationCoverReference;
   } catch {
     return null;

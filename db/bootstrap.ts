@@ -27,7 +27,10 @@ async function verifyMigratedSchemaAndSeed(): Promise<void> {
   const db = env.DB;
   const schema = await db
     .prepare(
-      `SELECT name, sql FROM sqlite_schema
+      `SELECT name, sql,
+         (EXISTS (SELECT 1 FROM application_settings WHERE id = 1)
+          AND EXISTS (SELECT 1 FROM maintenance_state WHERE id = 1)) AS seeded
+       FROM sqlite_schema
        WHERE type = 'table'
          AND name IN (
            'admin_users', 'publications', 'publication_revisions', 'applicants',
@@ -37,13 +40,16 @@ async function verifyMigratedSchemaAndSeed(): Promise<void> {
            'analytics_daily', 'maintenance_state'
          )`,
     )
-    .all<SchemaDefinition>();
+    .all<SchemaDefinition & { seeded: number }>();
 
   if (!hasExpectedSchema(schema.results)) {
     throw new Error(
       "Database schema is not ready. Apply all checked-in Drizzle migrations before serving requests.",
     );
   }
+
+  // Existing deployments should not make two writes on every cold start.
+  if (schema.results[0]?.seeded === 1) return;
 
   await db
     .prepare(

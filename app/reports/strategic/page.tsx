@@ -31,7 +31,7 @@ export default async function StrategicReportsPage({
   const query = { ...parsed, type: undefined };
   const [result, filters] = await Promise.all([
     searchLivePublishedPublications({ ...query, type: "strategic", pageSize: 6 }),
-    getLivePublicationFilters("strategic"),
+    getLivePublicationFilters("strategic", query.q),
   ]);
 
   return (

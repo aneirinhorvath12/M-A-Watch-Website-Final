@@ -9,7 +9,7 @@ const subscribe = () => () => {};
 type ActionFormProps = {
   action: string;
   method?: "POST" | "PATCH" | "DELETE";
-  mode?: "json" | "form-data";
+  mode?: "json" | "form-data" | "cover";
   submitLabel: string;
   pendingLabel?: string;
   confirmation?: string;
@@ -58,7 +58,17 @@ export function ActionForm({
 
     const formData = new FormData(event.currentTarget);
     const init: RequestInit = { method, headers: { Accept: "application/json" } };
-    if (mode === "form-data") {
+    if (mode === "cover" || mode === "form-data") {
+      const file = formData.get("cover");
+      if (mode === "cover" && file instanceof File) {
+        try {
+          const { makeCoverCard } = await import("@/lib/cover-thumbnail");
+          const card = await makeCoverCard(file);
+          if (card) formData.set("card", card, "preview");
+        } catch {
+          // An unsupported browser can still upload the original.
+        }
+      }
       init.body = formData;
     } else {
       const payload: Record<string, FormDataEntryValue | FormDataEntryValue[]> = {};

@@ -50,7 +50,7 @@ export function PublicationCard({
             <span>By</span> {attribution}
           </p>
         ) : null}
-        <Link className={styles.cardLink} href={href}>
+        <Link prefetch={false} className={styles.cardLink} href={href}>
           {publication.type === "markets" ? "View issue" : "Read report"}
           <span aria-hidden="true">↗</span>
         </Link>

@@ -31,7 +31,7 @@ export default async function MarketsPage({
   const query = { ...parsed, type: undefined, by: undefined };
   const [result, filters] = await Promise.all([
     searchLivePublishedPublications({ ...query, type: "markets", pageSize: 6 }),
-    getLivePublicationFilters("markets"),
+    getLivePublicationFilters("markets", query.q),
   ]);
 
   return (

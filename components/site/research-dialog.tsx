@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Search, X } from "lucide-react";
-import Image from "next/image";
+import { coverThumbnail } from "@/lib/cover-thumbnail";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Story } from "@/lib/publications/front-page";
@@ -36,8 +36,8 @@ export function Sheet({ label, children, close }: { label: string; children: Rea
 
 export function Art({ story, eager = false }: { story: Story; eager?: boolean }) {
   return story.cover ? (
-    <Image src={story.cover.src} width={story.cover.width} height={story.cover.height}
-      alt={story.cover.alt} unoptimized loading={eager ? "eager" : "lazy"}
+    <img src={coverThumbnail(story.cover.src)} width={story.cover.width} height={story.cover.height}
+      alt={story.cover.alt} decoding="async" loading={eager ? "eager" : "lazy"}
       style={{ objectPosition: `50% ${story.position}%` }} />
   ) : <span className={styles.noArt}>M&amp;A Watch</span>;
 }

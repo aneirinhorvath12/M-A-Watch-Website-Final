@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { ensureDatabase } from "@/db/bootstrap";
 import { database, safeJson } from "@/lib/platform";
 import { normaliseTeamPhotoPath } from "@/lib/team-media";
@@ -64,9 +65,30 @@ export async function getPublishedBasicContent(
   return getPublishedManagedContent(key) as Promise<BasicPageContent>;
 }
 
-export async function getPublishedHomepageEditorial(): Promise<HomepageEditorialContent> {
-  return getPublishedManagedContent("homepage.editorial") as Promise<HomepageEditorialContent>;
-}
+// A single published-only read supplies the metadata and homepage sections.
+export const getHomepageCopy = cache(async () => {
+  const content = new Map<string, string>();
+  try {
+    await ensureDatabase();
+    const rows = await database().prepare(
+      `SELECT key, published_value FROM content_entries
+       WHERE key IN ('homepage.hero', 'homepage.overview', 'homepage.editorial')
+       AND published_at IS NOT NULL`,
+    ).all<{ key: string; published_value: string }>();
+    for (const row of rows.results) content.set(row.key, row.published_value);
+  } catch {
+    // Use the same defaults as the individual content loaders.
+  }
+  function read(key: ManagedContentKey) {
+    const raw = content.get(key);
+    return raw ? coerceManagedContent(key, safeJson<unknown>(raw, null)) : defaultForKey(key);
+  }
+  return {
+    hero: read("homepage.hero") as BasicPageContent,
+    overview: read("homepage.overview") as BasicPageContent,
+    editorial: read("homepage.editorial") as HomepageEditorialContent,
+  };
+});
 
 export async function getPublishedInfoPage(): Promise<InfoPageContent> {
   return getPublishedManagedContent("info.page") as Promise<InfoPageContent>;

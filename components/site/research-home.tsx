@@ -5,28 +5,52 @@ import { useRef, useState } from "react";
 import type { HomepageEditorialContent } from "@/lib/site-content";
 import type { Story } from "@/lib/publications/front-page";
 import { Art, ResearchLink, ResearchTile } from "./research-dialog";
-import { useFeatureRotation } from "./featured-covers";
 import styles from "./research.module.css";
 
-export function ResearchHome({ stories, leads, latest, featuredLabel }: {
+export function ResearchHome({ stories, leads, latest, featuredLabel, sectors, total }: {
   stories: Story[];
+  sectors: string[];
+  total: number;
   leads: Story[];
   latest: HomepageEditorialContent["latest"];
   featuredLabel: string;
 }) {
-  const { container, index, select, toggle, paused } = useFeatureRotation(leads.length);
+  const [index, select] = useState(0);
+  const [catalogue, setCatalogue] = useState<Story[]>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [sector, setSector] = useState("");
   const [limit, setLimit] = useState(4);
   const start = useRef<{ x: number; y: number } | null>(null);
   const active = leads[index] ?? leads[0];
-  const sectors = [...new Set(stories.map(s => s.sector))].sort();
-  // Keep the grid still when a different feature comes into view.
-  const cards = stories.filter(s => !sector || s.sector === sector)
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const step = (delta: number) => select(index + delta);
+  const cards = (catalogue ?? stories).filter(story => !sector || story.sector === sector);
+  const count = catalogue || stories.length === total ? cards.length : total;
+  const step = (delta: number) => select((index + delta + leads.length) % leads.length);
+
+  // The first four cards are in the HTML. Load the complete public list only
+  // if the reader needs it, and reuse it for later filters and pages.
+  async function browse(nextSector: string, nextLimit: number) {
+    if (!catalogue && total > stories.length) {
+      setLoading(true);
+      setFailed(false);
+      try {
+        const response = await fetch("/api/research");
+        if (!response.ok) throw new Error();
+        const results: { story: Story }[] = await response.json();
+        setCatalogue(results.map(item => item.story));
+      } catch {
+        setFailed(true);
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+    setSector(nextSector);
+    setLimit(nextLimit);
+  }
   return (
     <>
-      {active && <section ref={container} className={styles.hero} aria-label={featuredLabel} aria-roledescription="carousel"
+      {active && <section className={styles.hero} aria-label={featuredLabel} aria-roledescription="carousel"
         onKeyDown={event => {
           if (event.target instanceof Element && event.target.closest("dialog")) return;
           if (event.key === "ArrowRight") step(1);
@@ -44,14 +68,14 @@ export function ResearchHome({ stories, leads, latest, featuredLabel }: {
           if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
           start.current = null;
         }}>
-        <div key={active.href} className={styles.backdrop}
+        <div className={styles.backdrop}
           style={{ backgroundImage: `linear-gradient(105deg, ${active.colours[0]} 5%, ${active.colours[1]} 65%)` }}>
           <div className={styles.art}><Art story={active} /></div>
         </div>
         <div className={styles.lead}>
-          <div aria-live={paused ? "polite" : "off"} aria-atomic="true" className={styles.copy}>
+          <div aria-live="polite" aria-atomic="true" className={styles.copy}>
             {leads.map(story => (
-              <div key={story.href} className={story === active ? styles.enter : styles.inactive}>
+              <div key={story.href} className={story === active ? undefined : styles.inactive}>
                 <p className={styles.kicker}>{{ strategic: "Finance", legal: "Law", markets: "Markets" }[story.type]}</p>
                 <h2 data-long={story.title.length > 54}>{story.title}</h2>
                 {story.deck && <p className={styles.deck}>{story.deck}</p>}
@@ -60,7 +84,6 @@ export function ResearchHome({ stories, leads, latest, featuredLabel }: {
             ))}
           </div>
           {leads.length > 1 && <div className={styles.controls}>
-            {toggle}
             <button aria-label="Previous feature" onClick={() => step(-1)}><ChevronLeft size={18} /></button>
             <button aria-label="Next feature" onClick={() => step(1)}><ChevronRight size={18} /></button>
             <div role="group" aria-label="Choose a feature">
@@ -75,10 +98,8 @@ export function ResearchHome({ stories, leads, latest, featuredLabel }: {
         <div className={styles.row}>
           <h2>{sector ? "Research" : latest.title}</h2>
           <label>
-            <select aria-label="Filter by sector" value={sector} onChange={event => {
-              setSector(event.target.value);
-              setLimit(4);
-            }}>
+            <select aria-label="Filter by sector" value={sector} disabled={loading}
+              onChange={event => void browse(event.target.value, 4)}>
               <option value="">All sectors</option>
               {sectors.map(name => <option key={name}>{name}</option>)}
             </select>
@@ -91,7 +112,10 @@ export function ResearchHome({ stories, leads, latest, featuredLabel }: {
           ))}
         </div>
         <div className={styles.browse}>
-          {cards.length > limit && <button onClick={() => setLimit(n => n + 8)}>Show more</button>}
+          {count > limit && <button disabled={loading} onClick={() => void browse(sector, limit + 8)}>
+            {loading ? "Loading…" : "Show more"}
+          </button>}
+          {failed && <span role="alert">Couldn’t load more reports. Try again or browse all reports.</span>}
           <a href={latest.ctaHref}>{latest.ctaLabel}</a>
         </div>
       </section>}

@@ -26,7 +26,7 @@ export function PublicationCollectionTabs({
   return (
     <nav className={styles.collectionTabs} aria-label="Publication collections">
       {COLLECTION_TABS.map((tab) => (
-        <Link aria-current={tab.key === active ? "page" : undefined} href={tab.href} key={tab.key}>
+        <Link prefetch={false} aria-current={tab.key === active ? "page" : undefined} href={tab.href} key={tab.key}>
           {tab.label}
         </Link>
       ))}
@@ -104,7 +104,7 @@ export function PublicationCollectionPage({
               <span aria-hidden="true">⌁</span>
               <h2>No publications found</h2>
               <p>Try a broader search, choose a different year, or clear the filters.</p>
-              <Link href={basePath}>View all publications</Link>
+              <Link prefetch={false} href={basePath}>View all publications</Link>
             </div>
           )}
           <Pagination

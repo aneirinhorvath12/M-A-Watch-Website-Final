@@ -121,6 +121,9 @@ try {
   await db.prepare("UPDATE publications SET status = 'draft' WHERE id = ?").bind(id).run();
   const body = (text) => JSON.stringify([{ id: "intro", type: "paragraph", content: [{ text }] }]);
   await patch({ intent: "save", webBody: body("Original body") });
+  await patch({ intent: "save", webBody: body("Original body, autosaved again") });
+  const editorialSaves = await db.prepare("SELECT count(*) AS n FROM publication_revisions WHERE publication_id = ? AND note = 'Editorial save'").bind(id).first();
+  check(editorialSaves.n === 1, "consecutive autosaves share one editorial revision in D1");
   const stale = await publication();
   await patch({ intent: "save", title: "Editor A title" });
   await patch({ intent: "save", title: "Stale title", expectedVersion: stale.edit_version }, 409);

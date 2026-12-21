@@ -58,9 +58,10 @@ export async function getAccountActor(): Promise<AccountActor | null> {
     .prepare(
       `SELECT id, external_user_id, name, email, role, status,
               invitation_expires_at, last_login_at
-       FROM admin_users WHERE external_user_id = ? OR email = ? LIMIT 1`,
+       FROM admin_users WHERE external_user_id = ? OR email = ?
+       ORDER BY CASE WHEN external_user_id = ? THEN 0 ELSE 1 END LIMIT 1`,
     )
-    .bind(identity.userId, email)
+    .bind(identity.userId, email, identity.userId)
     .first<AdminRow>();
 
   if (!row) row = await bootstrapFirstSuperUser(identity.userId, identity.displayName, email);

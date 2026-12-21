@@ -201,3 +201,19 @@ test("LinkedIn addresses are accepted however they are pasted and stored in one 
   assert.equal(normaliseLinkedInUrl("javascript:alert(1)//linkedin.com/in/x"), null);
   assert.equal(normaliseLinkedInUrl("https://user:pass@linkedin.com/in/example"), null);
 });
+
+test("JSON team member requests are read with a bounded body", async () => {
+  const read = (body: string) => readTeamMemberRequest(
+    new Request("https://mawatch.example/api/account/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body,
+    }),
+  );
+  const small = await read(JSON.stringify({ name: "Aneirin Example" }));
+  assert.equal(small.ok && small.value.payload.name, "Aneirin Example");
+  const large = await read(JSON.stringify({ bio: "x".repeat(64 * 1024) }));
+  assert.deepEqual(large.ok ? null : large.status, 413);
+  const invalid = await read("[]");
+  assert.deepEqual(invalid.ok ? null : invalid.status, 400);
+});

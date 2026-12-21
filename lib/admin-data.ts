@@ -230,13 +230,15 @@ export async function listApplicants(filters: ApplicantListFilters): Promise<App
     bindings.push(JSON.stringify(filters.ids));
   }
 
-  const sort = {
+  const sorts: Record<string, string> = {
     oldest: "a.submitted_at ASC",
     name: "a.name COLLATE NOCASE ASC",
     university: "a.university COLLATE NOCASE ASC",
     status: "a.status ASC, a.submitted_at DESC",
     newest: "a.submitted_at DESC",
-  }[filters.sort ?? "newest"] ?? "a.submitted_at DESC";
+  };
+  // Only an own key may reach SQL; inherited names such as "constructor" must not.
+  const sort = filters.sort && Object.hasOwn(sorts, filters.sort) ? sorts[filters.sort] : sorts.newest;
   const limit = Math.min(10_001, Math.max(1, Math.floor(filters.limit ?? 100)));
   const offset = Number.isSafeInteger(filters.offset) ? Math.max(0, filters.offset!) : 0;
   const sql = `SELECT a.*,

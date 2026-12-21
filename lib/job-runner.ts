@@ -59,6 +59,7 @@ import {
 } from "@/lib/applicant-retention";
 import { recordMaintenanceSuccess } from "@/lib/maintenance-state";
 import { sweepOrphanedPrivateObjects } from "@/lib/orphan-sweep";
+import { isPublicationAssetReferenced } from "@/lib/publications/asset-references";
 
 const INTEGRATION_JOB_TYPES = [
   "email",
@@ -465,7 +466,7 @@ async function publishDueItems(now: number, limit: number): Promise<number> {
              AND NOT EXISTS (
                SELECT 1 FROM audit_log
                WHERE action = 'publication.scheduled_publish'
-                 AND entity_id = ? AND created_at = ?
+                 AND entity_type = 'publication' AND entity_id = ? AND created_at = ?
              )`,
         )
         .bind(auditId, now, row.id, now, row.id, now),
@@ -494,7 +495,7 @@ async function countAwaitingConfiguration(
   return row?.count ?? 0;
 }
 
-async function processableJobs(
+export async function processableJobs(
   now: number,
   limit: number,
   configuredTypes: readonly IntegrationJobType[],
@@ -509,8 +510,10 @@ async function processableJobs(
     .prepare(
       `SELECT id, type, payload, attempts FROM background_jobs
        WHERE status = 'queued' AND run_after <= ? AND (${typePredicate})
+       -- Least recently touched first: a deferred or retried job goes to the
+       -- back, so pending extractions cannot starve newer email and scan jobs.
        ORDER BY CASE WHEN type = 'applicant_delete' THEN 0 ELSE 1 END,
-                created_at ASC LIMIT ?`,
+                updated_at ASC, created_at ASC LIMIT ?`,
     )
     .bind(now, ...configuredTypes, limit)
     .all<JobRow>();
@@ -1202,20 +1205,7 @@ async function deleteUnreferencedPublicationAssets(
       );
       if (!match) continue;
       const [, publicationId, assetId] = match;
-      // Managed images are only ever served through their own publication,
-      // so the reference check is scoped to it instead of scanning every row.
-      const referenced = await database()
-        .prepare(
-          `SELECT 1 AS present FROM publications
-           WHERE id = ? AND instr(web_body, ?) > 0
-           UNION ALL
-           SELECT 1 AS present FROM publication_revisions
-           WHERE publication_id = ? AND instr(web_body, ?) > 0
-           LIMIT 1`,
-        )
-        .bind(publicationId, assetId, publicationId, assetId)
-        .first<{ present: number }>();
-      if (!referenced) await privateFiles().delete(key);
+      if (!(await isPublicationAssetReferenced(publicationId, assetId))) await privateFiles().delete(key);
     } catch {
       // Cleanup must never replace the parser result or retry decision. The
       // orphan is safe and private; monitoring can surface repeated failures.

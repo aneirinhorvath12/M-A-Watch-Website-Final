@@ -107,3 +107,32 @@ test("clean publication PDFs may be embedded only by the same origin", () => {
     );
   }
 });
+
+test("every private surface is kept out of shared and browser caches", () => {
+  for (const path of [
+    "/admin", "/admin/applicants", "/api/admin/guide", "/api/admin/users", "/api/account/profile",
+    "/api/files/applicants/a/cv", "/api/files/publications/p/source", "/account",
+    "/preview/content/home", "/preview/publications/p",
+  ]) {
+    const secured = applyResponseSecurity(
+      new Response("ok", { headers: { "cache-control": "public, max-age=3600" } }),
+      `https://mawatch.example${path}`,
+    );
+    assert.equal(secured.headers.get("cache-control"), "private, no-store", path);
+  }
+  for (const path of ["/", "/reports", "/accounting", "/administration", "/api/publications/x/pdf", "/api/accounts"]) {
+    const secured = applyResponseSecurity(
+      new Response("ok", { headers: { "cache-control": "public, max-age=60" } }),
+      `https://mawatch.example${path}`,
+    );
+    assert.equal(secured.headers.get("cache-control"), "public, max-age=60", path);
+  }
+});
+
+test("a stricter private cache policy set by a route is kept", () => {
+  const secured = applyResponseSecurity(
+    new Response("%PDF-1.7", { headers: { "cache-control": "private, no-store, max-age=0" } }),
+    "https://mawatch.example/api/files/applicants/a/cv",
+  );
+  assert.equal(secured.headers.get("cache-control"), "private, no-store, max-age=0");
+});

@@ -18,6 +18,14 @@ function isPdfViewerPage(pathname: string): boolean {
   );
 }
 
+// Every authenticated page, API and file download must stay out of shared and
+// browser caches, whatever the individual route remembered to set.
+const PRIVATE_PREFIXES = ["/admin", "/api/admin", "/api/account", "/api/files", "/account", "/preview"];
+
+function isPrivateSurface(pathname: string): boolean {
+  return PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 function isSameOriginPdfResponse(response: Response, pathname: string): boolean {
   return (
     response.headers.get("content-type")?.toLowerCase().startsWith("application/pdf") ===
@@ -49,7 +57,8 @@ export function applyResponseSecurity(
   const reportPreview = /^\/preview\/publications\/[^/]+\/?$/.test(url.pathname);
   const compare = reportPreview && ["live", "draft"].includes(url.searchParams.get("edition") ?? "") &&
     response.headers.get("content-type")?.startsWith("text/html");
-  if (reportPreview || url.pathname.startsWith("/api/admin/publications/") || url.pathname.startsWith("/admin/publications/")) {
+  const cacheControl = headers.get("cache-control") ?? "";
+  if (isPrivateSurface(url.pathname) && !(/\bprivate\b/i.test(cacheControl) && /\bno-store\b/i.test(cacheControl))) {
     headers.set("cache-control", "private, no-store");
   }
   const embeddablePdf = isSameOriginPdfResponse(response, url.pathname);

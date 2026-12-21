@@ -1,14 +1,14 @@
-import { formatPublicationDate, getCardCatalogue, type Publication } from "@/lib/publications";
+import { formatPublicationDate, getProfileCatalogue } from "@/lib/publications";
 import { storyFor } from "@/lib/publications/front-page";
-import { getTeamMemberBySlug } from "@/lib/team-directory";
-import { publicationsByMember } from "@/lib/team-profiles";
+import { getTeamDirectory } from "@/lib/team-directory";
+import { profileLookup, publicationsByMember } from "@/lib/team-profiles";
 import { findKnownUniversity } from "@/lib/universities";
 
 export const dynamic = "force-dynamic";
 
-async function publishedWork(name: string): Promise<Publication[]> {
+async function publishedWork(name: string) {
   try {
-    return publicationsByMember(name, await getCardCatalogue());
+    return publicationsByMember(name, await getProfileCatalogue());
   } catch {
     // The profile still shows the person when research cannot be loaded.
     return [];
@@ -29,19 +29,21 @@ function countLabel(count: number, singular: string, plural: string): string {
 
 export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get("slug");
-  const member = slug && await getTeamMemberBySlug(slug);
+  const members = slug ? (await getTeamDirectory()).flatMap(group => group.members) : [];
+  const member = members.find(person => person.slug === slug);
   const headers = { "Cache-Control": "no-store" };
   if (!member) return new Response(null, { status: 404, headers });
 
-  const work = await publishedWork(member.name);
-  const deals = work.filter((publication) => publication.type !== "markets");
-  const markets = work.filter((publication) => publication.type === "markets");
+  const credits = profileLookup(members)(member.name) === slug ? await publishedWork(member.name) : [];
+  const authored = credits.filter(item => item.roles.includes("author")).map(item => item.publication);
+  const deals = authored.filter((publication) => publication.type !== "markets");
+  const markets = authored.filter((publication) => publication.type === "markets");
   const details: { label: string; value: string }[] = [
     { label: member.stage === "alumni" ? "Last role" : "Role", value: member.role },
     { label: "Team", value: member.stage === "alumni" ? "Alumni" : member.groupName },
     ...(member.university ? [{ label: "University", value: universityLabel(member.university) }] : []),
     ...(member.years ? [{ label: "At M&A Watch", value: member.years }] : []),
-    ...(work.length
+    ...(authored.length
       ? [
           {
             label: "Published",
@@ -50,9 +52,10 @@ export async function GET(request: Request) {
               markets.length ? countLabel(markets.length, "markets issue", "markets issues") : "",
             ].filter(Boolean).join(", "),
           },
-          { label: "Latest", value: formatPublicationDate(work[0].publicationDate) },
+          { label: "Latest", value: formatPublicationDate(authored[0].publicationDate) },
         ]
       : []),
   ];
-  return Response.json({ member, details, work: work.map(storyFor) }, { headers });
+  const work = credits.map(({ publication, roles }) => ({ ...storyFor(publication), roles }));
+  return Response.json({ member, details, work }, { headers });
 }

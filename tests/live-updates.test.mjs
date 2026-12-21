@@ -184,3 +184,43 @@ test("private edits, comparison, conflicts, publish, undo and restore preserve t
   assert.match(solo, /<strong>Solo Writer<\/strong>/);
   assert.doesNotMatch(solo, /Additional credits/);
 });
+
+test("published credits link both ways only for unambiguous public team members", async t => {
+  const { sql, env } = fixture();
+  seed(sql);
+  globalThis.__testCloudflareEnv = env;
+  t.after(() => { delete globalThis.__testCloudflareEnv; sql.close(); });
+  const { default: worker } = await import("../dist/server/index.js");
+  const get = path => worker.fetch(new Request("http://127.0.0.1" + path, { headers: { accept: "text/html" } }),
+    env, { waitUntil() {}, passThroughOnException() {} });
+  const profile = async slug => (await get("/api/team/profile?slug=" + slug)).json();
+  const team = sql.prepare("INSERT INTO team_members (id,name,role,group_name,active,consent_at,stage,created_at,updated_at) VALUES (?,?,'Analyst','Analysts',?,?,?,1,1)");
+  team.run("writer", "Zoë Green", 1, 1, "current");
+  team.run("ex", "Lee White", 1, 1, "alumni");
+  team.run("editor", "Jay Smith", 1, 1, "current");
+  team.run("hidden", "Ali Black", 0, 1, "current");
+  team.run("pending", "Mel Fox", 1, null, "current");
+  team.run("sam", "Sam West", 1, 1, "current");
+  team.run("other-sam", "Sam West", 1, 1, "alumni");
+  sql.exec("UPDATE team_members SET display_order=10 WHERE id='editor'");
+  const roster = await (await get("/team")).text();
+  assert.ok(roster.includes("profile-zoe-green") && roster.indexOf("profile-zoe-green") < roster.indexOf("profile-jay-smith"));
+  sql.prepare("UPDATE publications SET authors=?, contributors=?").run(
+    JSON.stringify(["Zoe Green", "Ali Black", "Mel Fox", "Sam West", "Guest"]),
+    JSON.stringify([{ name: "Lee White", role: "president" }, { name: "Jay Smith", role: "editor" }]));
+  const path = "/reports/strategic/same-link";
+  const links = async () => [...(await (await get(path)).text()).matchAll(/href="\/team#profile-([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(await links(), ["zoe-green", "lee-white", "jay-smith"]);
+  const intro = await (await get("/api/research?report=" + encodeURIComponent(path))).json();
+  assert.deepEqual(intro.profiles, ["zoe-green", null, null, null, null]);
+  for (const [slug, role] of [["zoe-green", "author"], ["lee-white", "president"], ["jay-smith", "editor"]]) {
+    const { work, details } = await profile(slug);
+    assert.deepEqual(work.map(story => [story.href, story.roles]), [[path, [role]]]);
+    assert.equal(details.some(item => item.label === "Published"), role === "author");
+  }
+  for (const slug of ["sam-west", "sam-west-2"]) assert.deepEqual((await profile(slug)).work, []);
+  sql.exec("UPDATE team_members SET consent_at=NULL WHERE id='writer'");
+  assert.deepEqual(await links(), ["lee-white", "jay-smith"]);
+  sql.exec("UPDATE publications SET status='draft'");
+  assert.deepEqual((await profile("lee-white")).work, []);
+});

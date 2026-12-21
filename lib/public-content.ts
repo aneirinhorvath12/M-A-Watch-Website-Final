@@ -98,6 +98,24 @@ export async function getPublishedSiteContact(): Promise<SiteContactContent> {
   return getPublishedManagedContent("site.contact") as Promise<SiteContactContent>;
 }
 
+const PUBLIC_TEAM_ROWS = `FROM team_members WHERE active = 1 AND consent_at IS NOT NULL
+  ORDER BY group_name ASC, display_order ASC, name ASC, id ASC`;
+
+// Resolve bylines without fetching biographies, photos or contact details.
+export async function getPublicTeamNames(): Promise<Pick<PublicTeamMember, "name" | "groupName" | "stage">[]> {
+  try {
+    await ensureDatabase();
+    const rows = await database().prepare("SELECT name, group_name, stage " + PUBLIC_TEAM_ROWS)
+      .all<{ name: string; group_name: string; stage: string }>();
+    return rows.results.map(row => ({
+      name: row.name, groupName: row.group_name,
+      stage: row.stage === "alumni" ? "alumni" : "current",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Everyone who may be shown publicly: the profile is active and the person's
  * consent is on record. Alumni are included, marked by `stage`.
@@ -109,8 +127,7 @@ export async function getPublicTeamMembers(): Promise<PublicTeamMember[]> {
       .prepare(
         `SELECT id, name, role, group_name, biography, photo_key, photo_alt, linkedin_url, display_order,
                 university, university_latitude, university_longitude, stage, joined_at, left_at, show_on_map
-         FROM team_members WHERE active = 1 AND consent_at IS NOT NULL
-         ORDER BY group_name ASC, display_order ASC, name ASC`,
+         ${PUBLIC_TEAM_ROWS}`,
       )
       .all<{
         id: string;

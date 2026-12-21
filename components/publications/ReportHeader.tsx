@@ -1,3 +1,5 @@
+import { creditSlugs } from "@/lib/team-directory";
+import { Byline, ProfileLink } from "@/components/site/profile-link";
 import Link from "next/link";
 import { formatPublicationDate, getPublicationTypeLabel, type Publication } from "@/lib/publications";
 import { CREDIT_ROLES } from "@/lib/publications/credits";
@@ -6,8 +8,9 @@ import { ExpandableCover } from "./ExpandableCover";
 import { PdfActions } from "./PdfActions";
 import styles from "./reader.module.css";
 
-export function ReportHeader({ publication }: { publication: Publication }) {
+export async function ReportHeader({ publication }: { publication: Publication }) {
   const { type, authors, chapter, cover, publicationDate, pdfUrl, pdfFilename, body } = publication;
+  const profiles = await creditSlugs([...authors, ...(publication.contributors ?? []).map(person => person.name)]);
   const story = storyFor(publication);
   const words = body?.reduce((count, block) => {
     const parts = block.type === "list" ? block.items.flat() : "content" in block ? block.content : [];
@@ -25,7 +28,7 @@ export function ReportHeader({ publication }: { publication: Publication }) {
           <h1 data-long={publication.title.length > 62}>{publication.title}</h1>
           {deck && <p>{deck}</p>}
           <div className={styles.credits}>
-            {authors.length > 0 && <strong>{authors.join(", ")}</strong>}
+            {authors.length > 0 && <strong><Byline names={authors} profiles={profiles.slice(0, authors.length)} /></strong>}
             {chapter && <span>{chapter}</span>}
             <time dateTime={publicationDate}>{formatPublicationDate(publicationDate)}</time>
             {words ? <span>{Math.ceil(words / 220)} min read</span> : null}
@@ -35,7 +38,7 @@ export function ReportHeader({ publication }: { publication: Publication }) {
               {publication.contributors.map(({ role, name, chapter: university }, index) => (
                 <div key={index}>
                   <dt>{CREDIT_ROLES[role]}</dt>
-                  <dd>{name}{university && <span> · {university}</span>}</dd>
+                  <dd><ProfileLink name={name} slug={profiles[authors.length + index]} />{university && <span> · {university}</span>}</dd>
                 </div>
               ))}
             </dl>

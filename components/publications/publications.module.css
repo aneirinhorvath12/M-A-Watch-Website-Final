@@ -223,6 +223,15 @@
   padding-right: 2.5rem;
 }
 
+.selectField option {
+  font-weight: 400;
+}
+
+.selectField select:has(option[value=""]:checked),
+.selectField option[value=""] {
+  font-weight: 700;
+}
+
 .searchField input:focus-visible,
 .selectField select:focus-visible,
 .filterSubmit:focus-visible,

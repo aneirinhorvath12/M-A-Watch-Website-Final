@@ -56,10 +56,26 @@ npm run lint
 npm test
 npm run build
 npm run test:rendered
+npm run test:runtime
 ```
 
-`npm run verify` runs that complete sequence. The rendered tests expect a fresh
-`dist/` from `npm run build`.
+`npm run verify` runs that complete sequence. The rendered and runtime tests require a
+fresh `dist/` from `npm run build`. Runtime checks use temporary local D1 and
+R2 storage and a loopback Wrangler server with synthetic data. They exercise
+asset routing, health, report edits, pagination and CSV limits. They do not
+contact live providers or verify hosted authentication.
+
+### Publication editing rollout
+
+Apply migration `0014_publication_edit_version.sql` before serving this build.
+It adds an edit counter and a trigger. Keep the trigger when rebuilding the
+publications table. The health endpoint checks for both on GET and HEAD.
+Existing reports and schedules are preserved. Future article changes after
+review return the report to draft and clear its schedule.
+
+Save work and reopen any unpublished report tabs after the release. A stale
+or missing version returns HTTP 409. Copy unsaved text before reloading an
+outdated tab. Live reports still use their private draft and preview workflow.
 
 ## Required runtime decisions
 

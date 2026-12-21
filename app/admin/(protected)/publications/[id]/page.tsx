@@ -1,3 +1,4 @@
+import { PublicationEditSession, ReportViews } from "@/components/admin/PublicationEditSession";
 import { isWebImport } from "@/lib/publications/web-import";
 import { env } from "cloudflare:workers";
 import Link from "next/link";
@@ -117,18 +118,14 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
 
   return (
     <div className={ui.workspace}>
+      <PublicationEditSession key={id} initial={publication.edit_version}>
       <Link className={ui.back} href="/admin/publications">All publications</Link>
       <div className={ui.heading}><h1>{publication.title}</h1><StatusBadge value={label}/></div>
-      <nav className={ui.tabs} aria-label="Report views">
-        <Link href={base} aria-current={!details?"page":undefined}>Publishing</Link>
-        <Link href={base+"?view=details"} aria-current={details?"page":undefined}>Report details</Link>
-      </nav>
-      {details ? <>
+      <ReportViews base={base} initialDetails={details} details={<>
       <Panel title="Report details">
         <div className={styles.panelBody}>
           <ActionForm action={`/api/admin/publications/${id}`} method="PATCH" submitLabel="Save report details">
             <input type="hidden" name="intent" value="save" />
-            <input type="hidden" name="expectedUpdatedAt" value={publication.updated_at} />
             <input type="hidden" name="featuredPresent" value="true" />
             <div className={styles.formGrid}>
               <div className={styles.fieldHalf}><label className={styles.label} htmlFor="title">Title</label><input className={styles.input} id="title" name="title" defaultValue={publication.title} required /></div>
@@ -180,9 +177,8 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
           ) : null}
         </div>
       </Panel>
-
-
-      </> : archived ? <div className={ui.empty}>
+      </>}>
+      {archived ? <div className={ui.empty}>
         <h2>This report is archived</h2><p>Restore it to edit it again.</p>
         {action("restore","Restore draft")}
       </div> : (processing || status==="parse_failed") && blocked ? <div className={ui.empty}>
@@ -195,10 +191,11 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
       </div> : processing ? (
         <PublicationJobStatus publicationId={id} initialStatus={status} markets={markets}/>
       ) : valid ? (
-        <ReportStudio key={id+"-"+publication.updated_at} id={id} initial={blocks} updatedAt={publication.updated_at}
+        <ReportStudio id={id} initial={blocks}
           title={publication.title} status={status} markets={markets} clean={clean} webImport={webImport} warnings={warnings}
           scheduled={londonDateTimeValue(publication.scheduled_at)} />
       ) : <p role="alert">This version could not be opened safely. Choose a previous version in More options.</p>}
+      </ReportViews>
       <details className={ui.options} id="replace-pdf">
         <summary>More options</summary>
         <div className={styles.buttonRow}>
@@ -263,6 +260,7 @@ export default async function PublicationReviewPage({ params, searchParams }: { 
         )}
       </Panel>
       </details>
+      </PublicationEditSession>
     </div>
   );
 }

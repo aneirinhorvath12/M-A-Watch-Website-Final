@@ -7,18 +7,20 @@ import type { PublicationWarning } from "@/lib/publication-warnings";
 import { reportContents, type ContentsItem } from "@/lib/publications/contents";
 import { reviewTasks } from "@/lib/publications/review-tasks";
 import type { ArticleBlock } from "@/lib/publications/types";
+import { usePublicationEditSession } from "./PublicationEditSession";
 import { ReportDialog } from "./ReportDialog";
 import { ReportWriter } from "./ReportWriter";
 import styles from "./report-studio.module.css";
 
 type Props = {
-  id: string; title: string; initial: ArticleBlock[]; updatedAt: number;
+  id: string; title: string; initial: ArticleBlock[];
   warnings: PublicationWarning[]; status: string; markets: boolean; clean: boolean; webImport?: boolean;
   scheduled: string;
 };
 type Jump = (id: string, edit?: boolean) => void;
 
-export function ReportStudio({id, title, initial, updatedAt, warnings, status, markets, clean, scheduled, webImport}:Props) {
+export function ReportStudio({id, title, initial, warnings, status, markets, clean, scheduled, webImport}:Props) {
+  const [startingBody] = useState(initial);
   const [blocks,setBlocks] = useState(initial);
   const [phase,setPhase] = useState(status);
   const [saveState,setSaveState] = useState<"saved"|"waiting"|"saving"|"error">("saved");
@@ -32,7 +34,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
   const [reviewed,setReviewed] = useState(false);
   const jump = useRef<Jump>(()=>{});
   const connect = useCallback((fn:Jump)=>{jump.current=fn;},[]);
-  const version = useRef(updatedAt);
+  const { currentVersion, recordVersion, busy: formBusy } = usePublicationEditSession()!;
   const pending = useRef<ArticleBlock[] | null>(null);
   const saving = useRef(false);
   const afterSave = useRef<(() => void) | null>(null);
@@ -47,13 +49,13 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
   const patch = useCallback(async (intent:string, data: Record<string,string>={})=>{
     const response = await fetch("/api/admin/publications/"+id,{
       method:"PATCH",headers:{"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({intent,...data,expectedUpdatedAt:version.current}),
+      body:JSON.stringify({intent,...data,expectedVersion:currentVersion()}),
     });
-    const result = await response.json() as {updatedAt:number;status:string;error?:string};
-    if(!response.ok || !result.updatedAt) throw new Error(result.error || "Could not save. Check your connection and try again.");
-    version.current=result.updatedAt;
+    const result = await response.json() as {version:number;status:string;error?:string};
+    if(!response.ok || typeof result.version !== "number") throw new Error(result.error || "Could not save. Check your connection and try again.");
+    recordVersion(result.version);
     setPhase(result.status);
-  },[id]);
+  },[id,currentVersion,recordVersion]);
 
   const save = useCallback(async ()=>{
     if(saving.current || !pending.current)return;
@@ -96,7 +98,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
       const anchor=e.target.closest("a[href]");
       const form=e.target;
       if(anchor instanceof HTMLAnchorElement && anchor.target!=="_blank" && anchor.origin===location.origin && !anchor.closest('[contenteditable]')) {
-        afterSave.current=()=>window.location.assign(anchor.href);
+        afterSave.current=anchor.hasAttribute("data-report-view") ? ()=>anchor.click() : ()=>window.location.assign(anchor.href);
       } else if(e.type==="submit" && form instanceof HTMLFormElement && !form.closest("dialog")) {
         afterSave.current=()=>form.requestSubmit();
       } else return;
@@ -141,7 +143,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
   }
   const tree=outline ? reportContents(blocks):[];
   const ready=saveState==="saved";
-  return <div className={styles.studio}>
+  return <div className={styles.studio} inert={formBusy}>
     <div className={styles.actions}>
       <div className={styles.row}>
         {editable && <button disabled={ready||saveState==="saving"} onClick={()=>void save()} aria-live="polite">
@@ -165,7 +167,7 @@ export function ReportStudio({id, title, initial, updatedAt, warnings, status, m
         {tasks.length>0 && <button disabled={!ready} onClick={()=>showChecks(true)}>{tasks.length} {tasks.length===1?"item":"items"} to check</button>}
       </div>
       <section className={styles.paper}>
-        <ReportWriter initial={initial} id={id} change={change} onSave={save} connect={connect} onOutline={()=>showOutline(true)} />
+        <ReportWriter initial={startingBody} id={id} change={change} onSave={save} connect={connect} onOutline={()=>showOutline(true)} />
       </section>
     </> : <div className={styles.empty}>
       <FileText size={36}/><h2>{markets?"Your newsletter is a PDF":"Scheduled for publication"}</h2>

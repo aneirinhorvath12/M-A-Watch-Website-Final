@@ -1622,3 +1622,5 @@
 @media (max-width: 760px) {
   .guideContents { grid-template-columns: 1fr; }
 }
+
+.actionFields { border: 0; padding: 0; margin: 0; min-width: 0; }

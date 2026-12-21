@@ -65,6 +65,8 @@ export function hasExpectedSchema(definitions: readonly SchemaDefinition[]): boo
     /\bshow_on_map\b/i.test(rows.get("team_members") ?? "");
   return (
     hasRequiredTables &&
+    /\bedit_version\b/i.test(rows.get("publications") ?? "") &&
+    /AFTER\s+UPDATE\s+ON\s+publications\b/i.test(rows.get("publications_edit_version") ?? "") &&
     /\breport_details\b/i.test(rows.get("publication_revisions") ?? "") &&
     /\bbase_updated_at\b/i.test(rows.get("publication_drafts") ?? "") &&
     hasTeamLifecycle &&

@@ -185,7 +185,7 @@ if (process.argv.includes("--worker")) {
   for (const type of ["strategic","legal","markets"]) {
     const row=sql.prepare("SELECT * FROM publications WHERE type=? LIMIT 1").get(type);
     const path=(type==="markets"?"/markets/":"/reports/"+type+"/")+row.slug;
-    const patch=intent=>request("/api/admin/publications/"+row.id,"PATCH",JSON.stringify({intent}));
+    const patch=intent=>request("/api/admin/publications/"+row.id,"PATCH",JSON.stringify({intent,expectedVersion:sql.prepare("SELECT edit_version FROM publications WHERE id=?").get(row.id).edit_version}));
     assert.equal((await request(path,"GET",undefined,false)).status,404);
     assert.equal((await patch("publish")).status,409);
     const blocks=JSON.parse(row.web_body);
@@ -195,7 +195,7 @@ if (process.argv.includes("--worker")) {
     }
     blocks.push({type:"paragraph",id:"local-edit",content:[{text:"Test edit for local rendering"}]});
     const saved=await request("/api/admin/publications/"+row.id,"PATCH",JSON.stringify({
-      intent:"save",expectedUpdatedAt:row.updated_at,webBody:JSON.stringify(blocks),
+      intent:"save",expectedVersion:row.edit_version,webBody:JSON.stringify(blocks),
     }));
     assert.equal(saved.status,200);
     assert.equal((await patch("review")).status,200);

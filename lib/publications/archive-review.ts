@@ -30,7 +30,7 @@ async function fingerprint(blocks: ArticleBlock[]) {
 }
 
 type Draft = Pick<PublicationAdminRow, "id" | "status" | "source_pdf_key" | "parser_version" |
-  "web_body" | "updated_at" | "summary" | "advisors">;
+  "web_body" | "edit_version" | "updated_at" | "summary" | "advisors">;
 
 export async function reviewUpdate(row: Draft, review: Review) {
   if (!isWebImport(row) || row.id !== review.id || row.status !== "draft") return "skipped";
@@ -51,7 +51,7 @@ export async function reviewUpdate(row: Draft, review: Review) {
   if (await fingerprint(revised) !== review.after) throw new Error("Review mismatch");
   return {
     intent: "save",
-    expectedUpdatedAt: row.updated_at,
+    expectedVersion: row.edit_version,
     webBody: JSON.stringify(revised),
     ...(review.summary && { summary: review.summary }),
     ...(review.advisors && { advisors: review.advisors }),

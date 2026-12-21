@@ -1524,3 +1524,101 @@
   .teamRow > :nth-child(3) { grid-area: 1 / 2; justify-self: end; }
   .teamRow > :last-child { justify-self: end; }
 }
+
+/* User guide */
+.guideContents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 2rem;
+  margin: 0;
+  padding: 1.25rem 1.25rem 1.25rem 2.75rem;
+}
+
+.guideContents li::marker {
+  color: var(--admin-accent);
+  font-weight: 600;
+}
+
+.guideContents li {
+  padding: 0.3rem 0 0.3rem 0.25rem;
+}
+
+.guideContents a {
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.guideContents span {
+  display: block;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+}
+
+.guideSection {
+  scroll-margin-top: 1rem;
+}
+
+.guideTitle {
+  margin: 0.2rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.guideSummary {
+  max-width: 44rem;
+  margin: 0.35rem 0 0;
+  color: var(--admin-muted);
+  font-size: 0.98rem;
+}
+
+.guideBody {
+  max-width: 44rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--admin-line);
+  line-height: 1.6;
+}
+
+.guideBody h3 {
+  margin: 1.4rem 0 0.4rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.guideBody p {
+  margin: 0.75rem 0;
+}
+
+.guideBody ol,
+.guideBody ul {
+  margin: 0.6rem 0;
+  padding-left: 1.4rem;
+}
+
+.guideBody li {
+  margin: 0.35rem 0;
+}
+
+.guideBody li::marker {
+  color: var(--admin-accent);
+  font-weight: 600;
+}
+
+.guideBody .guideNote {
+  border-left: 3px solid var(--admin-accent);
+  border-radius: 0 var(--admin-radius-sm) var(--admin-radius-sm) 0;
+  background: var(--admin-accent-soft);
+  padding: 0.75rem 1rem;
+}
+
+.guideNote strong {
+  display: block;
+  color: var(--admin-accent-dark);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .guideContents { grid-template-columns: 1fr; }
+}

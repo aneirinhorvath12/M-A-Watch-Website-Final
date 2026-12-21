@@ -1803,6 +1803,37 @@ test("aggregate analytics reporting is Admin-only and appears in regular Admin n
   assert.match(html, /Cookie-free, first-party daily counters/i);
 });
 
+test("the user guide is in Admin navigation and is generated as a PDF for administrators only", async () => {
+  const anonymous = await fetchSecurityRoute("/api/admin/guide");
+  assert.equal(anonymous.status, 401);
+
+  const member = adminRow({ id: "user_member", email: "member@mawatch.test", role: "member" });
+  const denied = await fetchSecurityRoute("/api/admin/guide", {
+    d1: securityD1({ admins: [member] }),
+    identity: member,
+  });
+  assert.equal(denied.status, 401);
+
+  const admin = adminRow();
+  const d1 = securityD1({ admins: [admin] });
+  const page = await fetchSecurityRoute("/admin/guide", { d1, identity: admin, headers: { accept: "text/html" } });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Administration user guide/);
+  assert.match(html, /href="\/admin\/guide"/);
+  assert.match(html, /href="\/api\/admin\/guide\?download=1"/);
+  assert.match(html, /Homepage university map/);
+
+  const pdf = await fetchSecurityRoute("/api/admin/guide?download=1", { d1, identity: admin });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  assert.match(pdf.headers.get("content-disposition"), /^attachment; filename="ma-watch-admin-guide-\d{4}-\d{2}-\d{2}\.pdf"$/);
+  assert.match(pdf.headers.get("cache-control"), /no-store/);
+  const bytes = new Uint8Array(await pdf.arrayBuffer());
+  assert.equal(new TextDecoder().decode(bytes.slice(0, 5)), "%PDF-");
+  assert.ok(bytes.byteLength > 10_000);
+});
+
 test("Training is private by default and admins can show and hide it without a deployment", async () => {
   const admin = adminRow();
   const member = adminRow({ id: "user_member", email: "member@mawatch.test", role: "member" });

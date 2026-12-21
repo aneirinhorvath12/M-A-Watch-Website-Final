@@ -13,7 +13,8 @@ type IconName =
   | "team"
   | "content"
   | "users"
-  | "audit";
+  | "audit"
+  | "guide";
 
 type NavItem = { href: string; label: string; icon: IconName };
 
@@ -72,6 +73,12 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <path d="M10 5.75V10l2.75 1.75" />
     </>
   ),
+  guide: (
+    <>
+      <path d="M10 5.25C8.4 4.1 6.1 3.6 3 3.75v11.5c3.1-.15 5.4.35 7 1.5 1.6-1.15 3.9-1.65 7-1.5V3.75c-3.1-.15-5.4.35-7 1.5Z" />
+      <path d="M10 5.25v11.5" />
+    </>
+  ),
 };
 
 const OPERATIONS: NavItem[] = [
@@ -92,6 +99,8 @@ const USERS: NavItem[] = [{ href: "/admin/users", label: "User accounts", icon: 
 const GOVERNANCE: NavItem[] = [
   { href: "/admin/audit-log", label: "Audit history", icon: "audit" },
 ];
+
+const HELP: NavItem[] = [{ href: "/admin/guide", label: "User guide", icon: "guide" }];
 
 function active(pathname: string, href: string): boolean {
   if (href === "/admin") return pathname === href;
@@ -134,6 +143,8 @@ export function AdminNav({ superUser }: { superUser: boolean }) {
       <p className={styles.navSection}>Governance</p>
       {superUser ? <Links items={USERS} /> : null}
       <Links items={GOVERNANCE} />
+      <p className={styles.navSection}>Help</p>
+      <Links items={HELP} />
     </nav>
   );
 }

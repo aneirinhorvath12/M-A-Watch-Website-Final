@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -127,6 +128,10 @@ export const publicationRevisions = sqliteTable(
       table.publicationId,
       table.revisionNumber,
     ),
+    // Lets the retention clean-up rank autosaves without reading article bodies.
+    index("idx_publication_revisions_autosave")
+      .on(table.publicationId, table.revisionNumber)
+      .where(sql`note = 'Editorial save'`),
   ],
 );
 
@@ -312,6 +317,7 @@ export const auditLog = sqliteTable(
   (table) => [
     index("idx_audit_entity").on(table.entityType, table.entityId, table.createdAt),
     index("idx_audit_actor").on(table.actorId, table.createdAt),
+    index("idx_audit_created").on(table.createdAt),
   ],
 );
 
@@ -331,7 +337,18 @@ export const backgroundJobs = sqliteTable(
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
-  (table) => [index("idx_jobs_queue").on(table.status, table.runAfter)],
+  (table) => [
+    index("idx_jobs_queue").on(table.status, table.runAfter),
+    // SQLite uses these only for the exact expressions in lib/job-payload.ts.
+    index("idx_jobs_publication").on(
+      sql`CASE WHEN json_valid(payload) THEN json_extract(payload, '$.publicationId') END`,
+      table.createdAt,
+    ),
+    index("idx_jobs_applicant").on(
+      sql`CASE WHEN json_valid(payload) THEN COALESCE(json_extract(payload, '$.applicationId'), json_extract(payload, '$.data.applicationId')) END`,
+      table.createdAt,
+    ),
+  ],
 );
 
 export const analyticsDaily = sqliteTable(

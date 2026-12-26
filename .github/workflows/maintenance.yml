@@ -49,7 +49,7 @@ jobs:
             ([.summary.processed, .summary.succeeded, .summary.failed, .summary.skipped,
               .summary.awaitingConfiguration] | all(type == "number" and . >= 0))' \
             >/dev/null <<< "$result"
-          jq '.summary | {processed, succeeded, failed, skipped, deferred, awaitingConfiguration}' <<< "$result"
+          jq '.summary | {processed, succeeded, failed, skipped, deferred, awaitingConfiguration, retention}' <<< "$result"
           if jq -e '.summary.awaitingConfiguration > 0' >/dev/null <<< "$result"; then
             echo "::warning::Jobs need provider configuration."
           fi

@@ -5,6 +5,7 @@ import { PageHeader, Panel, StatusBadge, adminStyles as styles } from "@/compone
 import { requireAdmin } from "@/lib/admin-auth";
 import { APPLICANT_STATUSES, formatAdminDate, getApplicantAdmin, titleCaseStatus } from "@/lib/admin-data";
 import { writeAudit } from "@/lib/audit";
+import { jobApplicantSql } from "@/lib/job-payload";
 import { database, privateFiles } from "@/lib/platform";
 import { applicantDeletionJobId } from "@/lib/recruitment-policy";
 import {
@@ -55,7 +56,7 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
     cvRow?.cv_key ? privateFiles().head(cvRow.cv_key) : Promise.resolve(null),
     database().prepare(
       `SELECT status, error FROM background_jobs
-       WHERE type = 'file_scan' AND json_extract(payload, '$.applicationId') = ?
+       WHERE type = 'file_scan' AND ${jobApplicantSql()} = ?
        ORDER BY created_at DESC LIMIT 1`,
     ).bind(id).first<{ status: string; error: string | null }>(),
     database().prepare(

@@ -84,16 +84,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (action === "discard" || action === "withdraw") {
     if (action === "discard" && !draft) return apiError(conflict, 409);
     if (action === "withdraw" && draft) return apiError("Publish or discard your edits before taking this report offline.", 409);
+    // Taking a report offline keeps the version that was public in its history.
+    const revision = createId("revision");
     const change = action === "discard"
       ? db.prepare("DELETE FROM publication_drafts WHERE publication_id=? AND version=?").bind(id, draft!.version)
       : db.prepare(`UPDATE publications SET status='draft', published_at=NULL, updated_at=?, updated_by=?
-          WHERE id=? AND status='published' AND updated_at=?
-          AND NOT EXISTS (SELECT 1 FROM publication_drafts WHERE publication_id=?)`).bind(now, actor, id, live.updated_at, id);
-    const [result] = await db.batch([change, db.prepare(`INSERT INTO audit_log
+          WHERE id=? AND EXISTS (SELECT 1 FROM publication_revisions WHERE id=?)`).bind(now, actor, id, revision);
+    const results = await db.batch([
+      ...(action === "withdraw" ? [snapshotLive(revision, live, null, actor, now)] : []),
+      change,
+      db.prepare(`INSERT INTO audit_log
       (id,actor_id,action,entity_type,entity_id,metadata,created_at)
       SELECT ?,?,?,'publication',?,'{}',? WHERE changes()=1`)
-      .bind(createId("audit"), actor, "publication." + action, id, now)]);
-    if (!result.meta.changes) return apiError(conflict, 409);
+        .bind(createId("audit"), actor, "publication." + action, id, now),
+    ]);
+    if (!results.at(-1)?.meta.changes) return apiError(conflict, 409);
     if (draft) await releaseUnusedCover(id, copy.cover_image_key);
     return Response.json({ ok: true });
   }
@@ -130,6 +135,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   return Response.json({ ok: true, version });
 }
 
+// The snapshot doubles as the transaction guard. If the live report or its draft
+// changed, no snapshot is inserted, so every following statement is a no-op.
+function snapshotLive(revision: string, live: PublicationAdminRow, draft: Draft | null, actor: string, now: number) {
+  const { id } = live;
+  return database().prepare(`INSERT INTO publication_revisions
+      (id,publication_id,revision_number,source_pdf_key,web_body,parse_warnings,note,created_by,created_at,report_details)
+      SELECT ?,id,(SELECT COALESCE(MAX(revision_number),0)+1 FROM publication_revisions WHERE publication_id=?),
+        source_pdf_key,web_body,parse_warnings,'Previous live report',?,?,?
+      FROM publications WHERE id=? AND status='published' AND updated_at=? AND source_pdf_key IS ?
+        AND cover_image_key IS ? AND (SELECT version FROM publication_drafts WHERE publication_id=?) IS ?`)
+    .bind(revision, id, actor, now, JSON.stringify(reportFields(live)), id, live.updated_at, live.source_pdf_key,
+      live.cover_image_key, id, draft?.version ?? null);
+}
+
 async function publish(live: PublicationAdminRow, draft: Draft | null, copy: ReportCopy, actor: string, now: number) {
   if (!changedFields(live, copy).length) return apiError("This draft matches the live report.", 409);
   if (copy.title.trim().length < 3) return apiError("Add a report title before publishing.", 422);
@@ -148,17 +167,8 @@ async function publish(live: PublicationAdminRow, draft: Draft | null, copy: Rep
   const db = database();
   const revision = createId("revision");
   const id = live.id;
-  // The snapshot doubles as the transaction guard. If either version changed,
-  // no snapshot is inserted, so every following statement is a no-op.
   const statements = [
-    db.prepare(`INSERT INTO publication_revisions
-      (id,publication_id,revision_number,source_pdf_key,web_body,parse_warnings,note,created_by,created_at,report_details)
-      SELECT ?,id,(SELECT COALESCE(MAX(revision_number),0)+1 FROM publication_revisions WHERE publication_id=?),
-        source_pdf_key,web_body,parse_warnings,'Previous live report',?,?,?
-      FROM publications WHERE id=? AND status='published' AND updated_at=? AND source_pdf_key IS ?
-        AND cover_image_key IS ? AND (SELECT version FROM publication_drafts WHERE publication_id=?) IS ?`)
-      .bind(revision, id, actor, now, JSON.stringify(reportFields(live)), id, live.updated_at, live.source_pdf_key,
-        live.cover_image_key, id, draft?.version ?? null),
+    snapshotLive(revision, live, draft, actor, now),
     db.prepare(`UPDATE publications SET title=?,summary=?,authors=?,contributors=?,chapter=?,industry=?,advisors=?,publication_date=?,
         featured=?,cover_image_key=?,web_body=?,search_text=?,updated_at=?,updated_by=?,published_by=?
       WHERE id=? AND EXISTS (SELECT 1 FROM publication_revisions WHERE id=?)`)

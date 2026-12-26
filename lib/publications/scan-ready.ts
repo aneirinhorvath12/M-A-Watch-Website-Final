@@ -1,3 +1,4 @@
+import { jobPublicationSql } from "@/lib/job-payload";
 import { database, privateFiles } from "@/lib/platform";
 
 export async function scanReady(id: string, key: string | null): Promise<{ ok: boolean; error?: string }> {
@@ -6,7 +7,7 @@ export async function scanReady(id: string, key: string | null): Promise<{ ok: b
   if (!object) return { ok: false, error: "The source PDF could not be found in private storage." };
   const job = await database().prepare(
     `SELECT status FROM background_jobs
-     WHERE type = 'file_scan' AND json_extract(payload, '$.publicationId') = ?
+     WHERE type = 'file_scan' AND ${jobPublicationSql()} = ?
      ORDER BY created_at DESC LIMIT 1`,
   ).bind(id).first<{ status: string }>();
   if (job?.status !== "succeeded" || object.customMetadata?.scanStatus !== "clean") {

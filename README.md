@@ -77,6 +77,18 @@ Save work and reopen any unpublished report tabs after the release. A stale
 or missing version returns HTTP 409. Copy unsaved text before reloading an
 outdated tab. Live reports still use their private draft and preview workflow.
 
+### Job lookup and retention rollout
+
+Apply migration `0015_job_lookup_and_retention.sql` before serving this build.
+It adds four indexes and deletes nothing. It also renames the saves that were
+current when a report was published to "Published version", so they are never
+trimmed as autosaves. Readiness does not check for the indexes: without them
+the site still works, only more slowly.
+
+Retention clean-up ships switched off and only counts what it would remove.
+Follow [the activation steps](docs/operations.md#retention-clean-up) before
+setting `RETENTION_CLEANUP_ENABLED=true`.
+
 ## Required runtime decisions
 
 Copy `.env.example` for local names only. Hosted values must be set through the
@@ -91,6 +103,7 @@ Sites environment controls and must never be committed.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on the application form; both or neither (the secret is a secret) | Create the widget, then set both |
 | `INITIAL_SUPER_USER_EMAIL` | The only identity allowed to create the first Super User when the user table is empty | Required before first admin sign-in |
 | `MAINTENANCE_TOKEN` | Bearer secret for an external scheduler calling `POST /api/maintenance` | Required only for the HTTP scheduler path |
+| `RETENTION_CLEANUP_ENABLED` | Deletes audit records, report autosaves and document jobs past the published retention policy; any value other than exact `true` only counts them | Leave unset until the policy page is live and the counts are reviewed |
 | `MAINTENANCE_SCHEDULER_ENABLED` | Explicit assertion that one recurring maintenance scheduler is enabled and monitored | Set `true` only after provisioning and a successful test run |
 | `MAINTENANCE_HEARTBEAT_URL` | HTTPS check-in destination for completed scheduled maintenance | Monitoring destination not configured |
 | `MAINTENANCE_ALERT_WEBHOOK_URL`, `MAINTENANCE_ALERT_WEBHOOK_TOKEN` | Authenticated HTTPS incident destination for scheduler and aggregate job failures | Monitoring destination not configured |

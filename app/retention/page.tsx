@@ -45,8 +45,8 @@ const SCHEDULE: readonly ScheduleRow[] = [
   },
   {
     record: "Audit history of administrative actions not linked to an applicant",
-    period: "For as long as the website is operated, as a security and accountability record",
-    removal: "Reviewed every year",
+    period: "2 years, as a security and accountability record",
+    removal: "Automatic",
   },
   {
     record: "Team page profiles: name, role, team, photograph, biography and LinkedIn link",
@@ -54,9 +54,19 @@ const SCHEDULE: readonly ScheduleRow[] = [
     removal: "Manual. Photograph and biography deleted on request",
   },
   {
-    record: "Published reports, author names, source files and editing history",
-    period: "Kept as the society's public archive",
+    record: "Published reports, author names, source files, published versions and editorial milestones, such as a replaced source file or a restored version",
+    period: "Kept as part of the society's archive",
     removal: "Manual. Authors can ask us to review how their name appears",
+  },
+  {
+    record: "Automatic saves made while a report is being edited",
+    period: "The latest 50 for each report",
+    removal: "Automatic",
+  },
+  {
+    record: "Background processing records for uploaded files, such as security scans and PDF conversion",
+    period: "30 days after success, or 90 days after failure. The latest result for a report or application is kept for as long as we hold that report or application, because it shows whether the file is safe to open",
+    removal: "Automatic",
   },
   {
     record: "Emails sent to our contact address",
@@ -72,7 +82,7 @@ export default async function RetentionPage() {
     <PolicyLayout
       eyebrow="Policies"
       title="Data retention policy"
-      updated={`17 December 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
+      updated={`21 December 2026 · version ${CURRENT_APPLICATION_PRIVACY_VERSION}`}
       introduction={`This policy sets out how long M&A Watch keeps each type of information collected through this website and how it is deleted. Applications are kept for up to ${APPLICANT_RETENTION_DAYS} days from submission and then deleted automatically.`}
       sections={[
         {

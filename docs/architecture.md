@@ -12,7 +12,7 @@ The application is a single Next-compatible vinext codebase deployed as a Cloudf
 | Administrative identity | Hosting-provided sign-in identity plus a D1 invitation/role/status allowlist |
 | Authorisation | Server-side Admin/Super User guards on pages and mutations |
 | Background work | Durable D1 job outbox for parsing, scanning and email delivery, claimed by a Worker maintenance runner |
-| Audit | Append-only D1 audit records for security and material content/workflow actions |
+| Audit | Append-only D1 audit records for security and material content/workflow actions, kept for two years once retention clean-up is enabled |
 | Analytics | Cookie-free, same-origin daily aggregate D1 counters behind an explicit runtime gate |
 
 ## Security boundaries
@@ -40,7 +40,7 @@ The public form re-checks the open/closed setting at submission time. A stable s
 
 Only a runner that atomically changes a due job from Queued to Running may call a provider. Each claim receives a random fencing token. Every D1 completion, retry and record-side effect must still match that token, so an expired worker cannot overwrite a replacement worker. Running jobs have a five-minute lease and are re-queued after an interrupted Worker execution. Failures retry with bounded exponential backoff and become Failed after five attempts; permanent validation or malware results fail immediately. Every provider request carries a stable `Idempotency-Key` derived from the job type and identifier. Exactly-once external delivery still depends on the selected provider honouring that key.
 
-File-scan and parser completion apply only when the record still points to the same random R2 key, preventing a late job for a replaced source from overwriting the current revision. Parser output is always retained as a system candidate revision. It is applied to the current record only when the source key, Parsing state, expected update timestamp and empty body still match; concurrent editorial changes are preserved. A clean scan is recorded in both the durable job state and R2 custom metadata. Private downloads require both signals.
+File-scan and parser completion apply only when the record still points to the same random R2 key, preventing a late job for a replaced source from overwriting the current revision. Parser output is always retained as a system candidate revision. It is applied to the current record only when the source key, Parsing state, expected update timestamp and empty body still match; concurrent editorial changes are preserved. A clean scan is recorded in both the durable job state and R2 custom metadata. Private downloads require both signals, so retention clean-up never removes the newest scan or parser job of a report or applicant that still exists.
 
 An authorised editor can explicitly apply any retained revision from the private revision history. The mutation re-validates the selected block body and warning payload, snapshots the current body, then atomically restores the selected content to Draft, rebuilds bounded visible search text and records both revision identifiers and the actor in the audit log. Revision bodies are never returned by a public route.
 
